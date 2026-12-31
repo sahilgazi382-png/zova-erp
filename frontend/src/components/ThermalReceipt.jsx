@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Plus, Printer, X } from "lucide-react";
+import { CheckCircle2, FileText, Plus, Printer, RotateCcw, X } from "lucide-react";
 import { formatCurrency, formatDate, formatQty, getTaxLabels } from "../utils/format";
 
 const METHOD_LABELS = {
@@ -13,7 +13,14 @@ const METHOD_LABELS = {
   cheque: "Cheque",
 };
 
-function ReceiptSheet({ receipt, company }) {
+function formatTime(iso) {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function SaleReceiptSheet({ receipt, company }) {
   const tax = getTaxLabels(company);
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const fmtDate = (v) => formatDate(v, tax.dateFormat);
@@ -27,17 +34,11 @@ function ReceiptSheet({ receipt, company }) {
     Number(receipt.cgst_total || 0) +
       Number(receipt.sgst_total || 0) +
       Number(receipt.igst_total || 0);
-
-  const timeLabel = (() => {
-    if (!receipt.created_at) return "";
-    const dt = new Date(receipt.created_at);
-    if (Number.isNaN(dt.getTime())) return "";
-    return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  })();
+  const combinedDiscount =
+    Number(receipt.discount_total || 0) + Number(receipt.order_discount_total || 0);
 
   return (
     <div className="thermal-receipt-sheet w-full max-w-[304px] mx-auto bg-white text-slate-900 px-4 py-5 border border-slate-300 rounded-md text-[11px] leading-relaxed">
-      {/* Header */}
       <div className="text-center border-b border-dashed border-slate-400 pb-3 space-y-0.5">
         {company?.logo_url && (
           <img
@@ -59,7 +60,6 @@ function ReceiptSheet({ receipt, company }) {
         </div>
       </div>
 
-      {/* Meta */}
       <div className="py-2.5 border-b border-dashed border-slate-400 space-y-0.5 text-[10px]">
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Receipt #:</span>
@@ -69,7 +69,7 @@ function ReceiptSheet({ receipt, company }) {
           <span className="text-slate-600">Date:</span>
           <span>
             {fmtDate(receipt.invoice_date)}
-            {timeLabel ? ` ${timeLabel}` : ""}
+            {receipt.created_at ? ` ${formatTime(receipt.created_at)}` : ""}
           </span>
         </div>
         {receipt.cashier_name && (
@@ -80,11 +80,12 @@ function ReceiptSheet({ receipt, company }) {
         )}
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Customer:</span>
-          <span className="truncate font-semibold">{receipt.customer_name || "Walk-in Customer"}</span>
+          <span className="truncate font-semibold">
+            {receipt.customer_name || "Walk-in Customer"}
+          </span>
         </div>
       </div>
 
-      {/* Items */}
       <div className="py-2.5 border-b border-dashed border-slate-400">
         <div className="flex justify-between text-[10px] font-bold uppercase text-slate-700 pb-1 border-b border-slate-200 mb-1.5">
           <span>Item</span>
@@ -113,16 +114,15 @@ function ReceiptSheet({ receipt, company }) {
         </div>
       </div>
 
-      {/* Totals */}
       <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10.5px] tabular-nums">
         <div className="flex justify-between">
           <span className="text-slate-700">Subtotal</span>
           <span>{money(receipt.subtotal)}</span>
         </div>
-        {Number(receipt.discount_total) > 0 && (
+        {combinedDiscount > 0 && (
           <div className="flex justify-between text-slate-700">
-            <span>Discount</span>
-            <span>-{money(receipt.discount_total)}</span>
+            <span>Discount{Number(receipt.order_discount_total) > 0 ? " (incl. order)" : ""}</span>
+            <span>-{money(combinedDiscount)}</span>
           </div>
         )}
         {!tax.isNone && (
@@ -159,14 +159,11 @@ function ReceiptSheet({ receipt, company }) {
         </div>
       </div>
 
-      {/* Payments */}
       <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10px] tabular-nums">
         <div className="font-bold uppercase text-slate-700 mb-0.5">Payment</div>
         {payments.map((p, idx) => (
           <div key={`${p.method}-${idx}`} className="flex justify-between">
-            <span className="text-slate-700">
-              {METHOD_LABELS[p.method] || p.method}
-            </span>
+            <span className="text-slate-700">{METHOD_LABELS[p.method] || p.method}</span>
             <span>{money(p.amount)}</span>
           </div>
         ))}
@@ -182,22 +179,301 @@ function ReceiptSheet({ receipt, company }) {
         )}
       </div>
 
-      {/* Footer */}
+      {receipt.order_note && (
+        <div className="py-2 border-b border-dashed border-slate-400 text-[10px] text-slate-700">
+          <span className="font-bold">Note:</span> {receipt.order_note}
+        </div>
+      )}
+
       <div className="pt-3 text-center text-[10px] text-slate-600 space-y-1">
         {company?.invoice_footer ? (
           <div className="whitespace-pre-line">{company.invoice_footer}</div>
         ) : (
           <div>Thank you for shopping with us!</div>
         )}
-        <div className="text-[9px] text-slate-500 pt-1">
-          Powered by ZOVA ERP • PAID
-        </div>
+        <div className="text-[9px] text-slate-500 pt-1">Powered by ZOVA ERP • PAID</div>
       </div>
     </div>
   );
 }
 
-export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint = false }) {
+function RefundReceiptSheet({ receipt, company }) {
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const fmtDate = (v) => formatDate(v, tax.dateFormat);
+  const items = receipt.items || [];
+
+  return (
+    <div className="thermal-receipt-sheet w-full max-w-[304px] mx-auto bg-white text-slate-900 px-4 py-5 border border-slate-300 rounded-md text-[11px] leading-relaxed">
+      <div className="text-center border-b border-dashed border-slate-400 pb-3 space-y-0.5">
+        {company?.logo_url && (
+          <img
+            src={company.logo_url}
+            alt={company?.name || "Logo"}
+            className="max-h-10 max-w-[140px] object-contain mx-auto mb-1.5"
+          />
+        )}
+        <div className="text-sm font-bold tracking-tight uppercase text-black">
+          {company?.name || "ZOVA ERP"}
+        </div>
+        {company?.gstin && (
+          <div className="text-[10px] text-slate-700">
+            {tax.taxIdLabel}: {company.gstin}
+          </div>
+        )}
+        <div className="text-[10px] uppercase tracking-widest font-bold text-black pt-1">
+          *** REFUND RECEIPT ***
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-0.5 text-[10px]">
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Refund #:</span>
+          <span className="font-bold text-black">{receipt.refund_number}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Orig. Receipt:</span>
+          <span className="font-semibold">{receipt.invoice_number}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Date:</span>
+          <span>
+            {fmtDate(receipt.created_at)} {formatTime(receipt.created_at)}
+          </span>
+        </div>
+        {receipt.cashier_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Processed by:</span>
+            <span className="truncate">{receipt.cashier_name}</span>
+          </div>
+        )}
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Customer:</span>
+          <span className="truncate font-semibold">{receipt.customer_name}</span>
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400">
+        <div className="flex justify-between text-[10px] font-bold uppercase text-slate-700 pb-1 border-b border-slate-200 mb-1.5">
+          <span>Returned Item</span>
+          <span>Refund</span>
+        </div>
+        <div className="space-y-1.5">
+          {items.map((item, idx) => (
+            <div key={`${item.product_id}-${idx}`} className="flex justify-between gap-2 text-[10.5px]">
+              <span className="truncate">
+                {formatQty(item.qty)}x {item.description}
+              </span>
+              <span className="tabular-nums font-semibold shrink-0">
+                -{money(item.refund_line_total)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10.5px] tabular-nums">
+        <div className="flex justify-between">
+          <span className="text-slate-700">Subtotal</span>
+          <span>-{money(receipt.subtotal)}</span>
+        </div>
+        {!tax.isNone && Number(receipt.tax_total) > 0 && (
+          <div className="flex justify-between">
+            <span className="text-slate-700">{tax.taxName}</span>
+            <span>-{money(receipt.tax_total)}</span>
+          </div>
+        )}
+        <div className="flex justify-between text-sm font-bold text-black pt-1.5 border-t border-slate-300">
+          <span>REFUNDED</span>
+          <span>-{money(receipt.refund_total)}</span>
+        </div>
+        <div className="flex justify-between text-[10px] pt-1">
+          <span className="text-slate-600">Method</span>
+          <span className="font-semibold uppercase">
+            {METHOD_LABELS[receipt.refund_method] || receipt.refund_method}
+          </span>
+        </div>
+      </div>
+
+      {receipt.reason && (
+        <div className="py-2 border-b border-dashed border-slate-400 text-[10px] text-slate-700">
+          <span className="font-bold">Reason:</span> {receipt.reason}
+        </div>
+      )}
+
+      <div className="pt-3 text-center text-[9.5px] text-slate-600">
+        Stock restored to inventory • ZOVA ERP
+      </div>
+    </div>
+  );
+}
+
+function ZReportSheet({ session, company }) {
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const fmtDate = (v) => formatDate(v, tax.dateFormat);
+  const diff = Number(session.cash_difference || 0);
+
+  return (
+    <div className="thermal-receipt-sheet w-full max-w-[304px] mx-auto bg-white text-slate-900 px-4 py-5 border border-slate-300 rounded-md text-[11px] leading-relaxed">
+      <div className="text-center border-b border-dashed border-slate-400 pb-3 space-y-0.5">
+        <div className="text-sm font-bold tracking-tight uppercase text-black">
+          {company?.name || "ZOVA ERP"}
+        </div>
+        <div className="text-[11px] uppercase tracking-widest font-bold text-black pt-1">
+          Z-REPORT (SESSION SUMMARY)
+        </div>
+        <div className="text-[9.5px] text-slate-600 uppercase">
+          Status: {session.status}
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-0.5 text-[10px]">
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Session ID:</span>
+          <span className="font-mono font-semibold">{String(session.session_id || "").slice(0, 8).toUpperCase()}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Opened:</span>
+          <span>
+            {fmtDate(session.opened_at)} {formatTime(session.opened_at)}
+          </span>
+        </div>
+        {session.closed_at && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Closed:</span>
+            <span>
+              {fmtDate(session.closed_at)} {formatTime(session.closed_at)}
+            </span>
+          </div>
+        )}
+        {session.opened_by_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Opened by:</span>
+            <span className="truncate">{session.opened_by_name}</span>
+          </div>
+        )}
+        {session.closed_by_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Closed by:</span>
+            <span className="truncate">{session.closed_by_name}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10.5px] tabular-nums">
+        <div className="font-bold uppercase text-slate-700 text-[10px] mb-1">Sales Summary</div>
+        <div className="flex justify-between">
+          <span>Orders ({session.order_count})</span>
+          <span>{money(session.total_sales)}</span>
+        </div>
+        <div className="flex justify-between text-slate-700">
+          <span>Refunds ({session.refund_count})</span>
+          <span>-{money(session.total_refunds)}</span>
+        </div>
+        <div className="flex justify-between text-slate-700">
+          <span>Discounts</span>
+          <span>{money(session.total_discount)}</span>
+        </div>
+        {!tax.isNone && (
+          <div className="flex justify-between text-slate-700">
+            <span>{tax.taxName} Collected</span>
+            <span>{money(session.total_tax)}</span>
+          </div>
+        )}
+        <div className="flex justify-between font-bold text-black pt-1 border-t border-slate-300">
+          <span>NET SALES</span>
+          <span>{money(session.net_sales)}</span>
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10px] tabular-nums">
+        <div className="font-bold uppercase text-slate-700 mb-0.5">Payment Breakdown</div>
+        <div className="flex justify-between">
+          <span>Cash (net)</span>
+          <span>{money(Number(session.cash_sales || 0) - Number(session.cash_refunds || 0))}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Card (net)</span>
+          <span>{money(Number(session.card_sales || 0) - Number(session.card_refunds || 0))}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Digital / UPI (net)</span>
+          <span>{money(Number(session.digital_sales || 0) - Number(session.digital_refunds || 0))}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Bank (net)</span>
+          <span>{money(Number(session.bank_sales || 0) - Number(session.bank_refunds || 0))}</span>
+        </div>
+      </div>
+
+      <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10.5px] tabular-nums">
+        <div className="font-bold uppercase text-slate-700 text-[10px] mb-1">Cash Drawer</div>
+        <div className="flex justify-between">
+          <span>Opening Cash</span>
+          <span>{money(session.opening_cash)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>+ Cash Sales</span>
+          <span>{money(session.cash_sales)}</span>
+        </div>
+        {Number(session.cash_refunds) > 0 && (
+          <div className="flex justify-between">
+            <span>- Cash Refunds</span>
+            <span>-{money(session.cash_refunds)}</span>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <span>+ Cash In</span>
+          <span>{money(session.cash_in)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>- Cash Out</span>
+          <span>-{money(session.cash_out)}</span>
+        </div>
+        <div className="flex justify-between font-bold text-black pt-1 border-t border-slate-300">
+          <span>Expected Cash</span>
+          <span>{money(session.expected_cash)}</span>
+        </div>
+        {session.counted_cash !== null && session.counted_cash !== undefined && (
+          <>
+            <div className="flex justify-between font-semibold">
+              <span>Counted Cash</span>
+              <span>{money(session.counted_cash)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-black">
+              <span>Over / Short</span>
+              <span>
+                {diff > 0 ? "+" : ""}
+                {money(diff)}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+
+      {session.closing_note && (
+        <div className="py-2 border-b border-dashed border-slate-400 text-[10px] text-slate-700">
+          <span className="font-bold">Note:</span> {session.closing_note}
+        </div>
+      )}
+
+      <div className="pt-3 text-center text-[9.5px] text-slate-500">
+        End of Register Report • ZOVA ERP
+      </div>
+    </div>
+  );
+}
+
+export function ThermalReceipt({
+  mode = "sale",
+  receipt,
+  zReport,
+  company,
+  onClose,
+  onNewSale,
+  isReprint = false,
+}) {
   useEffect(() => {
     const clearPrintMode = () => {
       document.body.classList.remove("printing-receipt");
@@ -209,7 +485,8 @@ export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint
     };
   }, []);
 
-  if (!receipt || typeof document === "undefined") return null;
+  const payload = mode === "zreport" ? zReport : receipt;
+  if (!payload || typeof document === "undefined") return null;
 
   const handlePrint = () => {
     document.body.classList.add("printing-receipt");
@@ -218,9 +495,42 @@ export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint
     });
   };
 
+  const sheetNode =
+    mode === "zreport" ? (
+      <ZReportSheet session={zReport} company={company} />
+    ) : mode === "refund" ? (
+      <RefundReceiptSheet receipt={receipt} company={company} />
+    ) : (
+      <SaleReceiptSheet receipt={receipt} company={company} />
+    );
+
+  const headerTitle =
+    mode === "zreport"
+      ? "Z-Report Summary"
+      : mode === "refund"
+        ? "Refund Processed"
+        : isReprint
+          ? "Receipt Preview"
+          : "Sale Completed";
+
+  const headerRef =
+    mode === "zreport"
+      ? `Session ${String(zReport?.session_id || "").slice(0, 8).toUpperCase()}`
+      : mode === "refund"
+        ? receipt?.refund_number
+        : receipt?.invoice_number;
+
+  const HeaderIcon =
+    mode === "zreport" ? FileText : mode === "refund" ? RotateCcw : CheckCircle2;
+  const iconTone =
+    mode === "zreport"
+      ? "text-sky-400"
+      : mode === "refund"
+        ? "text-amber-400"
+        : "text-emerald-400";
+
   return (
     <>
-      {/* Screen Modal Preview */}
       <div
         className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
         onClick={(e) => {
@@ -228,16 +538,15 @@ export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint
         }}
       >
         <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-[#111113] border border-[#27272a] rounded-lg shadow-overlay">
-          {/* Header */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#27272a]">
             <div className="flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={1.8} />
+              <HeaderIcon className={`w-4 h-4 shrink-0 ${iconTone}`} strokeWidth={1.8} />
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-zinc-100 truncate">
-                  {isReprint ? "Receipt Preview" : "Sale Completed"}
+                  {headerTitle}
                 </h2>
                 <p className="text-[11px] font-mono text-zinc-500 truncate">
-                  {receipt.invoice_number}
+                  {headerRef}
                 </p>
               </div>
             </div>
@@ -251,12 +560,10 @@ export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint
             </button>
           </div>
 
-          {/* 80mm White Paper Preview */}
           <div className="p-4 sm:p-5 bg-[#09090b] flex justify-center">
-            <ReceiptSheet receipt={receipt} company={company} />
+            {sheetNode}
           </div>
 
-          {/* Actions */}
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 border-t border-[#27272a]">
             <button
               type="button"
@@ -265,25 +572,24 @@ export function ThermalReceipt({ receipt, company, onClose, onNewSale, isReprint
               className="btn-secondary min-h-[40px]"
             >
               <Printer className="w-4 h-4" strokeWidth={1.6} />
-              <span>Print Receipt</span>
+              <span>{mode === "zreport" ? "Print Z-Report" : "Print Receipt"}</span>
             </button>
             <button
               type="button"
               id="thermal-receipt-new-sale-btn"
-              onClick={onNewSale || onClose}
+              onClick={mode === "sale" && !isReprint ? onNewSale || onClose : onClose}
               className="btn-primary min-h-[40px]"
             >
-              <Plus className="w-4 h-4" strokeWidth={1.8} />
-              <span>{isReprint ? "Done" : "New Sale"}</span>
+              {mode === "sale" && !isReprint && <Plus className="w-4 h-4" strokeWidth={1.8} />}
+              <span>{mode === "sale" && !isReprint ? "New Sale" : "Done"}</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Dedicated 80mm Print Portal */}
       {createPortal(
         <div className="print-receipt-root" aria-hidden="true">
-          <ReceiptSheet receipt={receipt} company={company} />
+          {sheetNode}
         </div>,
         document.body
       )}

@@ -1134,6 +1134,9 @@ class PosCheckoutRequest(BaseModel):
     customer_name: Optional[str] = Field(default="Walk-in Customer", max_length=200)
     items: list[PosCartItemCreate] = Field(..., min_length=1)
     payments: list[PosPaymentSplitCreate] = Field(..., min_length=1)
+    order_discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+    order_discount_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
+    order_note: Optional[str] = Field(default=None, max_length=1000)
     notes: Optional[str] = Field(default=None, max_length=1000)
 
     @field_validator("customer_name")
@@ -1144,7 +1147,7 @@ class PosCheckoutRequest(BaseModel):
         cleaned = value.strip()
         return cleaned or "Walk-in Customer"
 
-    @field_validator("notes")
+    @field_validator("notes", "order_note")
     @classmethod
     def strip_notes(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -1159,6 +1162,7 @@ class PosReceiptItem(BaseModel):
     sku: Optional[str] = None
     hsn_code: Optional[str] = None
     qty: float
+    refunded_qty: float = 0.0
     unit_price: float
     original_unit_price: float
     discount_pct: float = 0.0
@@ -1184,11 +1188,13 @@ class PosReceiptResponse(BaseModel):
     invoice_date: str
     created_at: Optional[str] = None
     status: str = "paid"
+    session_id: Optional[str] = None
     customer_id: str
     customer_name: str
     cashier_name: Optional[str] = None
     subtotal: float
     discount_total: float = 0.0
+    order_discount_total: float = 0.0
     cgst_total: float = 0.0
     sgst_total: float = 0.0
     igst_total: float = 0.0
@@ -1196,6 +1202,9 @@ class PosReceiptResponse(BaseModel):
     grand_total: float
     amount_tendered: float
     change_due: float = 0.0
+    total_refunded: float = 0.0
+    refund_count: int = 0
+    order_note: Optional[str] = None
     notes: Optional[str] = None
     items: list[PosReceiptItem] = Field(default_factory=list)
     payments: list[PosReceiptPayment] = Field(default_factory=list)
@@ -1207,3 +1216,141 @@ class PosCheckoutResponse(BaseModel):
     change_due: float = 0.0
     amount_tendered: float
     discount_total: float = 0.0
+    order_discount_total: float = 0.0
+
+
+# --- Stage 14.1: POS Sessions, Cash Moves & Refunds ---
+
+
+class PosSessionOpenRequest(BaseModel):
+    opening_cash: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def strip_note(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PosCashMoveRequest(BaseModel):
+    type: Literal["in", "out"]
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    reason: str = Field(..., min_length=1, max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def strip_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Reason cannot be blank")
+        return cleaned
+
+
+class PosCashMoveResponse(BaseModel):
+    id: str
+    session_id: str
+    type: Literal["in", "out"]
+    amount: float
+    reason: str
+    by_name: Optional[str] = None
+    created_at: str
+
+
+class PosSessionCloseRequest(BaseModel):
+    counted_cash: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    closing_note: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("closing_note")
+    @classmethod
+    def strip_closing_note(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PosSessionSummary(BaseModel):
+    session_id: str
+    status: Literal["open", "closed"]
+    opened_by_name: Optional[str] = None
+    closed_by_name: Optional[str] = None
+    opened_at: str
+    closed_at: Optional[str] = None
+    opening_cash: float
+    opening_note: Optional[str] = None
+    closing_note: Optional[str] = None
+    order_count: int = 0
+    refund_count: int = 0
+    total_sales: float = 0.0
+    total_tax: float = 0.0
+    total_discount: float = 0.0
+    total_refunds: float = 0.0
+    net_sales: float = 0.0
+    cash_sales: float = 0.0
+    card_sales: float = 0.0
+    bank_sales: float = 0.0
+    digital_sales: float = 0.0
+    cash_refunds: float = 0.0
+    card_refunds: float = 0.0
+    bank_refunds: float = 0.0
+    digital_refunds: float = 0.0
+    cash_in: float = 0.0
+    cash_out: float = 0.0
+    expected_cash: float = 0.0
+    counted_cash: Optional[float] = None
+    cash_difference: Optional[float] = None
+    cash_moves: list[PosCashMoveResponse] = Field(default_factory=list)
+
+
+class PosRefundItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+
+
+class PosRefundRequest(BaseModel):
+    invoice_id: UUID
+    items: list[PosRefundItemCreate] = Field(..., min_length=1)
+    refund_method: Literal["cash", "card", "bank", "digital"] = "cash"
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def strip_reason(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PosRefundItemReceipt(BaseModel):
+    product_id: str
+    description: str
+    qty: float
+    taxable_amount: float
+    cgst_amount: float
+    sgst_amount: float
+    igst_amount: float
+    refund_line_total: float
+
+
+class PosRefundReceiptResponse(BaseModel):
+    refund_number: str
+    invoice_id: str
+    invoice_number: str
+    session_id: Optional[str] = None
+    customer_name: str
+    cashier_name: Optional[str] = None
+    refund_method: str
+    reason: Optional[str] = None
+    created_at: str
+    subtotal: float
+    cgst_total: float = 0.0
+    sgst_total: float = 0.0
+    igst_total: float = 0.0
+    tax_total: float = 0.0
+    refund_total: float
+    items: list[PosRefundItemReceipt] = Field(default_factory=list)
+

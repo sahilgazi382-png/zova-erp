@@ -616,9 +616,20 @@ export const api = {
   getSupplierLedger: (supplierId, params) =>
     apiRequest(`/ledger/suppliers/${supplierId}`, { params }),
 
-  // Point of Sale (Stage 14)
+  // Point of Sale (Stage 14 & 14.1)
   posCheckout: (payload) =>
     apiRequest("/pos/checkout", { method: "POST", body: payload }),
   getRecentPosOrders: (limit = 20) =>
     apiRequest("/pos/recent", { params: { limit } }),
+  getActivePosSession: () => apiRequest("/pos/session/active"),
+  openPosSession: (payload) =>
+    apiRequest("/pos/session/open", { method: "POST", body: payload }),
+  posCashMove: (payload) =>
+    apiRequest("/pos/session/cash-move", { method: "POST", body: payload }),
+  closePosSession: (payload) =>
+    apiRequest("/pos/session/close", { method: "POST", body: payload }),
+  getPosSessions: (limit = 20) =>
+    apiRequest("/pos/sessions", { params: { limit } }),
+  posRefund: (payload) =>
+    apiRequest("/pos/refund", { method: "POST", body: payload }),
 };
