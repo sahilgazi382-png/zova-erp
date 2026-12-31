@@ -51,7 +51,7 @@ export function QuotationsTab({
   const tax = getTaxLabels(company);
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const sym = getCurrencySymbol(tax.currencyCode);
-  const fmtDate = (v) => fmtDate(v, tax.dateFormat);
+  const fmtDate = (v) => formatDate(v, tax.dateFormat);
   const { showToast } = useToast();
 
   const [quotations, setQuotations] = useState([]);
