@@ -42,7 +42,17 @@ const MOBILE_NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const { user, company, subscription, isAdmin, logout } = useAuth();
+  const {
+    user,
+    company,
+    subscription,
+    isAdmin,
+    canManageSales,
+    canManageInventory,
+    canManageExpenses,
+    isViewer,
+    logout,
+  } = useAuth();
   const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -141,7 +151,7 @@ export function Layout() {
                 {subscription?.plan || "free"} plan
               </span>
               <span className="inline-flex items-center text-[10px] uppercase tracking-wider font-medium text-zinc-300 bg-[#18181b] border border-[#27272a] px-1.5 py-0.5 rounded">
-                {user?.role || (isAdmin ? "admin" : "staff")}
+                {isViewer ? "viewer · read-only" : user?.role || (isAdmin ? "admin" : "staff")}
               </span>
             </div>
           </div>
@@ -346,6 +356,9 @@ export function Layout() {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         isAdmin={isAdmin}
+        canManageSales={canManageSales}
+        canManageInventory={canManageInventory}
+        canManageExpenses={canManageExpenses}
       />
     </div>
   );

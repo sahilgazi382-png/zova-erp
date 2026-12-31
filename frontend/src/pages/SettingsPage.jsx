@@ -96,7 +96,7 @@ function formatAuditTime(isoStr, dateFormat) {
 }
 
 export function SettingsPage() {
-  const { user, company, subscription, isAdmin, updateCompany } = useAuth();
+  const { user, company, subscription, canManageSettings: isAdmin, updateCompany } = useAuth();
   const { showToast } = useToast();
   const confirm = useConfirm();
 

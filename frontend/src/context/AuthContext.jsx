@@ -97,7 +97,21 @@ export function AuthProvider({ children }) {
   const company = profile?.company || null;
   const subscription = profile?.subscription || null;
   const isAuthenticated = Boolean(token && user);
-  const isAdmin = user?.role === "admin" || user?.role === "owner";
+  const role = user?.role || "staff";
+  const isAdmin = role === "admin" || role === "owner";
+  const canManageSettings = role === "owner" || role === "admin";
+  const canManageSales =
+    role === "owner" || role === "admin" || role === "sales" || role === "accountant";
+  const canManageInventory =
+    role === "owner" || role === "admin" || role === "inventory_manager";
+  const canManagePurchases =
+    role === "owner" ||
+    role === "admin" ||
+    role === "inventory_manager" ||
+    role === "accountant";
+  const canManageExpenses =
+    role === "owner" || role === "admin" || role === "accountant";
+  const isViewer = role === "viewer";
 
   return (
     <AuthContext.Provider
@@ -108,6 +122,12 @@ export function AuthProvider({ children }) {
         subscription,
         isAuthenticated,
         isAdmin,
+        canManageSettings,
+        canManageSales,
+        canManageInventory,
+        canManagePurchases,
+        canManageExpenses,
+        isViewer,
         loading,
         login,
         signup,

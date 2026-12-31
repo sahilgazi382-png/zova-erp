@@ -92,7 +92,7 @@ const ERP_APPS = [
 ];
 
 export function AppsPage() {
-  const { company, subscription } = useAuth();
+  const { company, subscription, isViewer } = useAuth();
   const [query, setQuery] = useState("");
 
   const filteredApps = useMemo(() => {
@@ -111,9 +111,16 @@ export function AppsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[#27272a]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Apps
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+              Apps
+            </h1>
+            {isViewer && (
+              <span className="text-[10px] uppercase tracking-wider font-medium px-2 py-0.5 rounded-md bg-[#18181b] text-zinc-400 border border-[#27272a]">
+                Read-only
+              </span>
+            )}
+          </div>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
             {company?.name || "Workspace"}
             {subscription?.plan && (

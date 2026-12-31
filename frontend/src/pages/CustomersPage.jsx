@@ -31,7 +31,7 @@ const EMPTY_FORM = {
 };
 
 export function CustomersPage() {
-  const { company, isAdmin } = useAuth();
+  const { company, canManageSales: isAdmin } = useAuth();
   const tax = getTaxLabels(company);
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();

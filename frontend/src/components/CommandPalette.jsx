@@ -160,13 +160,24 @@ const QUICK_ACTIONS = [
   },
 ];
 
-export function CommandPalette({ open, onClose, isAdmin = true }) {
+export function CommandPalette({
+  open,
+  onClose,
+  isAdmin = true,
+  canManageSales,
+  canManageInventory,
+  canManageExpenses,
+}) {
   const navigate = useNavigate();
   const { isLight, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
   const itemRefs = useRef([]);
+
+  const allowSales = canManageSales ?? isAdmin;
+  const allowInventory = canManageInventory ?? isAdmin;
+  const allowExpenses = canManageExpenses ?? isAdmin;
 
   const allItems = useMemo(() => {
     const themeAction = {
@@ -178,10 +189,16 @@ export function CommandPalette({ open, onClose, isAdmin = true }) {
       keywords: "theme appearance color light dark mode toggle",
       action: toggleTheme,
     };
-    return isAdmin
-      ? [...QUICK_ACTIONS, themeAction, ...NAV_ITEMS]
-      : [themeAction, ...NAV_ITEMS];
-  }, [isAdmin, isLight, toggleTheme]);
+    const allowedQuickActions = QUICK_ACTIONS.filter((item) => {
+      if (item.id === "act-invoice" || item.id === "act-customer" || item.id === "act-lead") {
+        return allowSales;
+      }
+      if (item.id === "act-product") return allowInventory;
+      if (item.id === "act-expense") return allowExpenses;
+      return isAdmin;
+    });
+    return [...allowedQuickActions, themeAction, ...NAV_ITEMS];
+  }, [isAdmin, allowSales, allowInventory, allowExpenses, isLight, toggleTheme]);
 
   const executeItem = (item) => {
     if (!item) return;

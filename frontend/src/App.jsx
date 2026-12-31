@@ -17,6 +17,7 @@ import { LeadsPage } from "./pages/LeadsPage";
 import { LedgerPage } from "./pages/LedgerPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AppsPage } from "./pages/AppsPage";
+import { LegalPage } from "./pages/LegalPage";
 
 function LoadingScreen() {
   return (
@@ -59,6 +60,9 @@ export default function App() {
               <Routes>
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/signup" element={<AuthPage />} />
+                <Route path="/privacy" element={<LegalPage page="privacy" />} />
+                <Route path="/terms" element={<LegalPage page="terms" />} />
+                <Route path="/refund" element={<LegalPage page="refund" />} />
 
                 {/* Public Landing Page when logged out, Dashboard inside Layout when logged in */}
                 <Route path="/" element={<HomeGate />}>

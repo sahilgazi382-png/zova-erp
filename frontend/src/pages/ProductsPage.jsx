@@ -60,7 +60,7 @@ const MOVEMENT_TYPE_LABELS = {
 };
 
 export function ProductsPage() {
-  const { company, isAdmin } = useAuth();
+  const { company, canManageInventory: isAdmin } = useAuth();
   const tax = getTaxLabels(company);
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const sym = getCurrencySymbol(tax.currencyCode);

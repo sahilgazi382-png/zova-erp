@@ -21,10 +21,11 @@ import { RevenueChart } from "../components/RevenueChart";
 import { ChartSkeleton, KpiGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge, PlanBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
+import { OnboardingChecklist } from "../components/OnboardingChecklist";
 import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
 
 export function DashboardPage() {
-  const { user, company, subscription, isAdmin } = useAuth();
+  const { user, company, subscription, isAdmin, canManageSales } = useAuth();
   const { showToast } = useToast();
   const tax = getTaxLabels(company);
   const money = (v) => formatCurrency(v, tax.currencyCode);
@@ -159,7 +160,7 @@ export function DashboardPage() {
               />
               <span className="hidden sm:inline text-xs">Refresh</span>
             </button>
-            {isAdmin && (
+            {canManageSales && (
               <Link to="/invoices?new=1" className="btn-primary text-xs">
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
                 <span>New Invoice</span>
@@ -168,6 +169,15 @@ export function DashboardPage() {
           </>
         }
       />
+
+      {!loading && isAdmin && (
+        <OnboardingChecklist
+          company={company}
+          productsCount={products.length}
+          customersCount={customers.length}
+          invoicesCount={invoices.length}
+        />
+      )}
 
       {error && (
         <div className="rounded-md bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-xs text-rose-400 flex items-center justify-between gap-3">

@@ -418,7 +418,16 @@ export function LandingPage() {
             <span className="font-semibold text-zinc-300">ZOVA ERP</span>
             <span>• Global Billing, Inventory &amp; Accounting</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link to="/privacy" className="hover:text-zinc-200 transition-colors">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-zinc-200 transition-colors">
+              Terms
+            </Link>
+            <Link to="/refund" className="hover:text-zinc-200 transition-colors">
+              Refund Policy
+            </Link>
             <Link to="/login" className="hover:text-zinc-200 transition-colors">
               Sign In
             </Link>

@@ -58,7 +58,7 @@ function makeEmptyLine() {
 }
 
 export function PurchasesPage() {
-  const { company, isAdmin } = useAuth();
+  const { company, canManagePurchases: isAdmin } = useAuth();
   const tax = getTaxLabels(company);
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const sym = getCurrencySymbol(tax.currencyCode);
