@@ -47,14 +47,21 @@ export function CustomersPage() {
   const [saving, setSaving] = useState(false);
 
   const loadCustomers = useCallback(async () => {
-    setLoading(true);
+    const params = {
+      search: debouncedSearch.trim() || undefined,
+    };
+    const cached = api.peekCache("/customers", params);
+    if (Array.isArray(cached)) {
+      setCustomers(cached);
+    }
+    if (cached === undefined) setLoading(true);
     try {
-      const data = await api.listCustomers({
-        search: debouncedSearch.trim() || undefined,
-      });
+      const data = await api.listCustomers(params);
       setCustomers(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(err.message || "Failed to load customers", "error");
+      if (cached === undefined) {
+        showToast(err.message || "Failed to load customers", "error");
+      }
     } finally {
       setLoading(false);
     }
@@ -62,6 +69,12 @@ export function CustomersPage() {
 
   useEffect(() => {
     loadCustomers();
+  }, [loadCustomers]);
+
+  useEffect(() => {
+    const onRetry = () => loadCustomers();
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
   }, [loadCustomers]);
 
   const openCreateModal = useCallback(() => {

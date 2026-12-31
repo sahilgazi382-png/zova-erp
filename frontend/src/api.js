@@ -4,8 +4,257 @@ const API_BASE_URL = (
 
 const TOKEN_KEY = "zova_erp_token";
 const PROFILE_KEY = "zova_erp_profile";
+const CACHE_PREFIX = "zova_swr_";
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes SWR window
+const SLOW_THRESHOLD_MS = 4000; // Trigger cold-start wake-up banner after 4s
+const REQUEST_TIMEOUT_MS = 65000;
 
 let unauthorizedHandler = null;
+const memoryCache = new Map();
+const slowListeners = new Set();
+const errorListeners = new Set();
+let inFlightCount = 0;
+let slowTimer = null;
+let serverIsSlow = false;
+let lastServerError = "";
+
+function hashString(input) {
+  let h = 5381;
+  for (let i = 0; i < input.length; i += 1) {
+    h = (h * 33) ^ input.charCodeAt(i);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function getCacheNamespace() {
+  const token = getStoredToken();
+  const profile = getStoredProfile();
+  const companyId = profile?.company?.id || profile?.user?.company_id || "anon";
+  if (!token) return "";
+  return `${CACHE_PREFIX}${hashString(`${companyId}:${token.slice(-16)}`)}:`;
+}
+
+function buildUrlAndKey(path, params) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  let relKey = normalizedPath;
+  let url = `${API_BASE_URL}${normalizedPath}`;
+  if (params) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          searchParams.set(key, String(value));
+        }
+      });
+    const qs = searchParams.toString();
+    if (qs) {
+      relKey += `?${qs}`;
+      url += `?${qs}`;
+    }
+  }
+  return { url, relKey };
+}
+
+function readCacheEntry(relKey) {
+  const ns = getCacheNamespace();
+  if (!ns) return undefined;
+  const fullKey = `${ns}${relKey}`;
+
+  const mem = memoryCache.get(fullKey);
+  if (mem) {
+    if (Date.now() - mem.ts <= CACHE_TTL_MS) {
+      return mem.data;
+    }
+    memoryCache.delete(fullKey);
+  }
+
+  try {
+    const raw = localStorage.getItem(fullKey);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.ts !== "number") return undefined;
+    if (Date.now() - parsed.ts > CACHE_TTL_MS) {
+      localStorage.removeItem(fullKey);
+      return undefined;
+    }
+    memoryCache.set(fullKey, parsed);
+    return parsed.data;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCacheEntry(relKey, data) {
+  const ns = getCacheNamespace();
+  if (!ns) return;
+  const fullKey = `${ns}${relKey}`;
+  const entry = { ts: Date.now(), data };
+  memoryCache.set(fullKey, entry);
+  try {
+    localStorage.setItem(fullKey, JSON.stringify(entry));
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
+export function clearApiCache() {
+  memoryCache.clear();
+  try {
+    const keysToDelete = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) {
+        keysToDelete.push(k);
+      }
+    }
+    keysToDelete.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function invalidateCachePrefixes(prefixes) {
+  if (!Array.isArray(prefixes) || prefixes.length === 0) return;
+  const ns = getCacheNamespace();
+  if (!ns) return;
+
+  for (const key of Array.from(memoryCache.keys())) {
+    if (key.startsWith(ns)) {
+      const rel = key.slice(ns.length);
+      if (prefixes.some((p) => rel.startsWith(p))) {
+        memoryCache.delete(key);
+      }
+    }
+  }
+
+  try {
+    const keysToDelete = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(ns)) {
+        const rel = key.slice(ns.length);
+        if (prefixes.some((p) => rel.startsWith(p))) {
+          keysToDelete.push(key);
+        }
+      }
+    }
+    keysToDelete.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const INVALIDATION_MAP = {
+  "/invoices": ["/invoices", "/quotations", "/payments", "/reports", "/ledger", "/products", "/stock"],
+  "/quotations": ["/quotations", "/invoices", "/reports", "/ledger", "/products", "/stock"],
+  "/payments": ["/payments", "/invoices", "/reports", "/ledger"],
+  "/purchases": ["/purchases", "/reports", "/ledger", "/products", "/stock"],
+  "/products": ["/products", "/stock", "/reports"],
+  "/stock": ["/stock", "/products", "/reports"],
+  "/customers": ["/customers", "/ledger", "/reports"],
+  "/suppliers": ["/suppliers", "/ledger", "/reports"],
+  "/leads": ["/leads", "/customers", "/ledger", "/reports"],
+  "/expenses": ["/expenses", "/reports"],
+  "/auth": ["/auth/me"],
+  "/team": ["/team"],
+  "/enterprise": ["/enterprise"],
+};
+
+function invalidateForMutation(path) {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  const firstSegment = `/${normalized.split("/")[1] || ""}`;
+  const prefixes = INVALIDATION_MAP[firstSegment] || [firstSegment];
+  invalidateCachePrefixes(prefixes);
+}
+
+export function getCachedResponse(path, params) {
+  const { relKey } = buildUrlAndKey(path, params);
+  return readCacheEntry(relKey);
+}
+
+function notifySlowListeners() {
+  slowListeners.forEach((listener) => {
+    try {
+      listener(serverIsSlow);
+    } catch {
+      // ignore subscriber errors
+    }
+  });
+}
+
+function notifyErrorListeners() {
+  errorListeners.forEach((listener) => {
+    try {
+      listener(lastServerError);
+    } catch {
+      // ignore subscriber errors
+    }
+  });
+}
+
+export function clearServerError() {
+  if (lastServerError) {
+    lastServerError = "";
+    notifyErrorListeners();
+  }
+}
+
+function setServerError(msg) {
+  if (lastServerError !== msg) {
+    lastServerError = msg;
+    notifyErrorListeners();
+  }
+}
+
+function markRequestStart() {
+  inFlightCount += 1;
+  if (inFlightCount === 1 && !slowTimer && !serverIsSlow) {
+    slowTimer = window.setTimeout(() => {
+      slowTimer = null;
+      if (inFlightCount > 0) {
+        serverIsSlow = true;
+        notifySlowListeners();
+      }
+    }, SLOW_THRESHOLD_MS);
+  }
+}
+
+function markServerAwake() {
+  if (slowTimer) {
+    window.clearTimeout(slowTimer);
+    slowTimer = null;
+  }
+  if (serverIsSlow) {
+    serverIsSlow = false;
+    notifySlowListeners();
+  }
+}
+
+function markRequestEnd(receivedResponse) {
+  inFlightCount = Math.max(0, inFlightCount - 1);
+  if (receivedResponse || inFlightCount === 0) {
+    markServerAwake();
+  }
+}
+
+export function subscribeServerWakeup(listener) {
+  if (typeof listener !== "function") return () => {};
+  slowListeners.add(listener);
+  listener(serverIsSlow);
+  return () => {
+    slowListeners.delete(listener);
+  };
+}
+
+export function subscribeServerError(listener) {
+  if (typeof listener !== "function") return () => {};
+  errorListeners.add(listener);
+  listener(lastServerError);
+  return () => {
+    errorListeners.delete(listener);
+  };
+}
 
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
@@ -53,6 +302,8 @@ export function setStoredProfile(profile) {
 }
 
 export function clearAuthStorage() {
+  clearApiCache();
+  clearServerError();
   setStoredToken("");
   setStoredProfile(null);
 }
@@ -82,19 +333,9 @@ function extractErrorMessage(data, fallback) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = "GET", body, params, auth = true, headers = {} } = options;
-
-  let url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
-  if (params) {
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== "") {
-        searchParams.set(key, String(value));
-      }
-    });
-    const qs = searchParams.toString();
-    if (qs) url += `?${qs}`;
-  }
+  const { method = "GET", body, params, auth = true, headers = {}, cache = method === "GET" } = options;
+  const upperMethod = method.toUpperCase();
+  const { url, relKey } = buildUrlAndKey(path, params);
 
   const finalHeaders = {
     Accept: "application/json",
@@ -112,33 +353,70 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const response = await fetch(url, {
-    method,
-    headers: finalHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let receivedResponse = false;
 
-  const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await response.json().catch(() => null)
-    : await response.text().catch(() => null);
+  markRequestStart();
+  try {
+    const response = await fetch(url, {
+      method: upperMethod,
+      headers: finalHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+    receivedResponse = true;
 
-  if (!response.ok) {
-    const message = extractErrorMessage(
-      data,
-      `Request failed with status ${response.status}`
-    );
-    if (response.status === 401 && auth && typeof unauthorizedHandler === "function") {
-      unauthorizedHandler();
+    const contentType = response.headers.get("content-type") || "";
+    const data = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+
+    if (!response.ok) {
+      const message = extractErrorMessage(
+        data,
+        `Request failed with status ${response.status}`
+      );
+      if (response.status === 401 && auth && typeof unauthorizedHandler === "function") {
+        unauthorizedHandler();
+      } else if (response.status >= 500 && upperMethod === "GET" && auth) {
+        setServerError(message);
+      }
+      throw new ApiError(message, response.status, data);
     }
-    throw new ApiError(message, response.status, data);
-  }
 
-  return data;
+    clearServerError();
+
+    if (upperMethod === "GET" && cache && auth) {
+      writeCacheEntry(relKey, data);
+    } else if (upperMethod !== "GET" && auth) {
+      invalidateForMutation(path);
+    }
+
+    return data;
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      const msg = "Server took too long to respond. It may still be waking up — please retry.";
+      if (upperMethod === "GET" && auth) {
+        setServerError(msg);
+      }
+      throw new ApiError(msg, 504);
+    }
+    if (!(err instanceof ApiError) && upperMethod === "GET" && auth) {
+      setServerError("Unable to reach the server. Check your connection and retry.");
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
+    markRequestEnd(receivedResponse);
+  }
 }
 
 export const api = {
   baseUrl: API_BASE_URL,
+  peekCache: getCachedResponse,
+  clearCache: clearApiCache,
+  invalidateCache: invalidateCachePrefixes,
 
   // Auth
   signup: (payload) =>
@@ -202,32 +480,39 @@ export const api = {
   reportsSummary: () => apiRequest("/reports/summary"),
   downloadSalesCsv: async () => {
     const token = getStoredToken();
-    const response = await fetch(`${API_BASE_URL}/reports/sales-csv`, {
-      method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!response.ok) {
-      if (response.status === 401 && typeof unauthorizedHandler === "function") {
-        unauthorizedHandler();
+    markRequestStart();
+    let receivedResponse = false;
+    try {
+      const response = await fetch(`${API_BASE_URL}/reports/sales-csv`, {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      receivedResponse = true;
+      if (!response.ok) {
+        if (response.status === 401 && typeof unauthorizedHandler === "function") {
+          unauthorizedHandler();
+        }
+        const text = await response.text().catch(() => "");
+        throw new ApiError(text || `Export failed (${response.status})`, response.status);
       }
-      const text = await response.text().catch(() => "");
-      throw new ApiError(text || `Export failed (${response.status})`, response.status);
-    }
-    const blob = await response.blob();
-    const disposition = response.headers.get("content-disposition") || "";
-    const match = disposition.match(/filename="?([^";]+)"?/i);
-    const filename =
-      match?.[1] || `zova-sales-gstr1-${new Date().toISOString().slice(0, 10)}.csv`;
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const filename =
+        match?.[1] || `zova-sales-gstr1-${new Date().toISOString().slice(0, 10)}.csv`;
 
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-    return filename;
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      return filename;
+    } finally {
+      markRequestEnd(receivedResponse);
+    }
   },
 
   // Quotations
@@ -289,32 +574,39 @@ export const api = {
     apiRequest(`/enterprise/api-keys/${id}`, { method: "DELETE" }),
   downloadCompanyBackup: async () => {
     const token = getStoredToken();
-    const response = await fetch(`${API_BASE_URL}/enterprise/export`, {
-      method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!response.ok) {
-      if (response.status === 401 && typeof unauthorizedHandler === "function") {
-        unauthorizedHandler();
+    markRequestStart();
+    let receivedResponse = false;
+    try {
+      const response = await fetch(`${API_BASE_URL}/enterprise/export`, {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      receivedResponse = true;
+      if (!response.ok) {
+        if (response.status === 401 && typeof unauthorizedHandler === "function") {
+          unauthorizedHandler();
+        }
+        const text = await response.text().catch(() => "");
+        throw new ApiError(text || `Backup export failed (${response.status})`, response.status);
       }
-      const text = await response.text().catch(() => "");
-      throw new ApiError(text || `Backup export failed (${response.status})`, response.status);
-    }
-    const blob = await response.blob();
-    const disposition = response.headers.get("content-disposition") || "";
-    const match = disposition.match(/filename="?([^";]+)"?/i);
-    const filename =
-      match?.[1] || `zova-erp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const filename =
+        match?.[1] || `zova-erp-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-    return filename;
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      return filename;
+    } finally {
+      markRequestEnd(receivedResponse);
+    }
   },
 
   // Partner Ledger (Stage 13)

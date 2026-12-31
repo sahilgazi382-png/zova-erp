@@ -99,30 +99,44 @@ export function ProductsPage() {
   const [movementsLoading, setMovementsLoading] = useState(false);
 
   const loadProducts = useCallback(async () => {
-    setLoading(true);
+    const params = {
+      search: debouncedSearch.trim() || undefined,
+      low_stock: lowStockOnly ? "true" : undefined,
+    };
+    const cached = api.peekCache("/products", params);
+    if (Array.isArray(cached)) {
+      setProducts(cached);
+    }
+    if (cached === undefined) setLoading(true);
     try {
-      const data = await api.listProducts({
-        search: debouncedSearch.trim() || undefined,
-        low_stock: lowStockOnly ? "true" : undefined,
-      });
+      const data = await api.listProducts(params);
       setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(err.message || "Failed to load products", "error");
+      if (cached === undefined) {
+        showToast(err.message || "Failed to load products", "error");
+      }
     } finally {
       setLoading(false);
     }
   }, [debouncedSearch, lowStockOnly, showToast]);
 
   const loadMovements = useCallback(async () => {
-    setMovementsLoading(true);
+    const params = {
+      movement_type: movementTypeFilter || undefined,
+      limit: 100,
+    };
+    const cached = api.peekCache("/stock/movements", params);
+    if (Array.isArray(cached)) {
+      setMovements(cached);
+    }
+    if (cached === undefined) setMovementsLoading(true);
     try {
-      const data = await api.listStockMovements({
-        movement_type: movementTypeFilter || undefined,
-        limit: 100,
-      });
+      const data = await api.listStockMovements(params);
       setMovements(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(err.message || "Failed to load stock history", "error");
+      if (cached === undefined) {
+        showToast(err.message || "Failed to load stock history", "error");
+      }
     } finally {
       setMovementsLoading(false);
     }
@@ -137,6 +151,15 @@ export function ProductsPage() {
       loadMovements();
     }
   }, [activeTab, loadMovements]);
+
+  useEffect(() => {
+    const onRetry = () => {
+      loadProducts();
+      if (activeTab === "history") loadMovements();
+    };
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
+  }, [loadProducts, loadMovements, activeTab]);
 
   const openCreateModal = useCallback(() => {
     setEditing(null);

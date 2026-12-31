@@ -88,15 +88,22 @@ export function LeadsPage() {
   const [busyId, setBusyId] = useState(null);
 
   const loadLeads = useCallback(async () => {
-    setLoading(true);
+    const params = {
+      stage: stageFilter !== "all" ? stageFilter : undefined,
+      search: debouncedSearch.trim() || undefined,
+    };
+    const cached = api.peekCache("/leads", params);
+    if (Array.isArray(cached)) {
+      setLeads(cached);
+    }
+    if (cached === undefined) setLoading(true);
     try {
-      const data = await api.listLeads({
-        stage: stageFilter !== "all" ? stageFilter : undefined,
-        search: debouncedSearch.trim() || undefined,
-      });
+      const data = await api.listLeads(params);
       setLeads(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(err.message || "Failed to load leads", "error");
+      if (cached === undefined) {
+        showToast(err.message || "Failed to load leads", "error");
+      }
     } finally {
       setLoading(false);
     }
@@ -104,6 +111,12 @@ export function LeadsPage() {
 
   useEffect(() => {
     loadLeads();
+  }, [loadLeads]);
+
+  useEffect(() => {
+    const onRetry = () => loadLeads();
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
   }, [loadLeads]);
 
   const openCreateModal = useCallback(() => {

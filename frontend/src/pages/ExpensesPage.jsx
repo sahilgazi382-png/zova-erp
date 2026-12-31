@@ -67,14 +67,19 @@ export function ExpensesPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   const loadExpenses = useCallback(async () => {
-    setLoading(true);
+    const params = categoryFilter !== "All" ? { category: categoryFilter } : undefined;
+    const cached = api.peekCache("/expenses", params);
+    if (Array.isArray(cached)) {
+      setExpenses(cached);
+    }
+    if (cached === undefined) setLoading(true);
     try {
-      const data = await api.listExpenses(
-        categoryFilter !== "All" ? { category: categoryFilter } : undefined
-      );
+      const data = await api.listExpenses(params);
       setExpenses(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(err.message || "Failed to load expenses", "error");
+      if (cached === undefined) {
+        showToast(err.message || "Failed to load expenses", "error");
+      }
     } finally {
       setLoading(false);
     }
@@ -82,6 +87,12 @@ export function ExpensesPage() {
 
   useEffect(() => {
     loadExpenses();
+  }, [loadExpenses]);
+
+  useEffect(() => {
+    const onRetry = () => loadExpenses();
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
   }, [loadExpenses]);
 
   useEffect(() => {

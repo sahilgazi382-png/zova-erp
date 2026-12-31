@@ -20,6 +20,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { CommandPalette } from "./CommandPalette";
+import { ServerWakeupBanner } from "./ServerWakeupBanner";
 
 const SIDEBAR_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -309,6 +310,9 @@ export function Layout() {
           </button>
         </div>
       </header>
+
+      {/* Cold-Start Wake-Up Banner */}
+      <ServerWakeupBanner />
 
       {/* Main Content */}
       <main className="flex-1 pb-20 lg:pb-10 print:p-0 min-w-0">

@@ -98,20 +98,33 @@ export function PurchasesPage() {
   const [deletingSupplierId, setDeletingSupplierId] = useState(null);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    const billParams = statusFilter !== "all" ? { status: statusFilter } : undefined;
+    const supParams = debouncedSupplierSearch.trim()
+      ? { search: debouncedSupplierSearch.trim() }
+      : undefined;
+    const cachedBills = api.peekCache("/purchases", billParams);
+    const cachedSups = api.peekCache("/suppliers", supParams);
+    const cachedProds = api.peekCache("/products");
+
+    if (Array.isArray(cachedBills)) setBills(cachedBills);
+    if (Array.isArray(cachedSups)) setSuppliers(cachedSups);
+    if (Array.isArray(cachedProds)) setProducts(cachedProds);
+
+    const hasCache = cachedBills !== undefined || cachedSups !== undefined;
+    if (!hasCache) setLoading(true);
     try {
       const [billData, supData, prodData] = await Promise.all([
-        api.listPurchases(statusFilter !== "all" ? { status: statusFilter } : undefined),
-        api.listSuppliers(
-          debouncedSupplierSearch.trim() ? { search: debouncedSupplierSearch.trim() } : undefined
-        ),
+        api.listPurchases(billParams),
+        api.listSuppliers(supParams),
         api.listProducts(),
       ]);
       setBills(Array.isArray(billData) ? billData : []);
       setSuppliers(Array.isArray(supData) ? supData : []);
       setProducts(Array.isArray(prodData) ? prodData : []);
     } catch (err) {
-      showToast(err.message || "Failed to load purchases data", "error");
+      if (!hasCache) {
+        showToast(err.message || "Failed to load purchases data", "error");
+      }
     } finally {
       setLoading(false);
     }
@@ -119,6 +132,12 @@ export function PurchasesPage() {
 
   useEffect(() => {
     loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    const onRetry = () => loadAll();
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
   }, [loadAll]);
 
   const supplierMap = useMemo(

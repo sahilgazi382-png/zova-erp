@@ -22,6 +22,7 @@ import { ChartSkeleton, KpiGridSkeleton, ListSkeleton } from "../components/Skel
 import { InvoiceStatusBadge, PlanBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
 import { OnboardingChecklist } from "../components/OnboardingChecklist";
+import { useRetryListener } from "../hooks/useRetryListener";
 import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
 
 export function DashboardPage() {
@@ -31,16 +32,34 @@ export function DashboardPage() {
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const fmtDate = (v) => formatDate(v, tax.dateFormat);
 
-  const [products, setProducts] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [invoices, setInvoices] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => {
+    const c = api.peekCache("/products");
+    return Array.isArray(c) ? c : [];
+  });
+  const [customers, setCustomers] = useState(() => {
+    const c = api.peekCache("/customers");
+    return Array.isArray(c) ? c : [];
+  });
+  const [invoices, setInvoices] = useState(() => {
+    const c = api.peekCache("/invoices");
+    return Array.isArray(c) ? c : [];
+  });
+  const [summary, setSummary] = useState(() => api.peekCache("/reports/summary") || null);
+  const [loading, setLoading] = useState(
+    () =>
+      api.peekCache("/reports/summary") === undefined &&
+      api.peekCache("/products") === undefined
+  );
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
 
   const loadSummary = useCallback(async () => {
-    setLoading(true);
+    const hasCache =
+      api.peekCache("/reports/summary") !== undefined ||
+      api.peekCache("/products") !== undefined;
+    if (!hasCache) {
+      setLoading(true);
+    }
     setError("");
     try {
       const [prods, custs, invs, report] = await Promise.all([
@@ -54,7 +73,9 @@ export function DashboardPage() {
       setInvoices(Array.isArray(invs) ? invs : []);
       setSummary(report || null);
     } catch (err) {
-      setError(err.message || "Failed to load dashboard summary.");
+      if (!hasCache) {
+        setError(err.message || "Failed to load dashboard summary.");
+      }
     } finally {
       setLoading(false);
     }
@@ -63,6 +84,8 @@ export function DashboardPage() {
   useEffect(() => {
     loadSummary();
   }, [loadSummary]);
+
+  useRetryListener(loadSummary);
 
   const handleExportCsv = async () => {
     setExporting(true);

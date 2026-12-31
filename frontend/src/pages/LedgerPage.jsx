@@ -63,18 +63,27 @@ export function LedgerPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const [summary, setSummary] = useState(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summary, setSummary] = useState(() => api.peekCache("/ledger/summary") || null);
+  const [summaryLoading, setSummaryLoading] = useState(
+    () => api.peekCache("/ledger/summary") === undefined
+  );
   const [statement, setStatement] = useState(null);
   const [statementLoading, setStatementLoading] = useState(false);
 
   const loadSummary = useCallback(async () => {
-    setSummaryLoading(true);
+    const cached = api.peekCache("/ledger/summary");
+    if (cached) {
+      setSummary(cached);
+    } else {
+      setSummaryLoading(true);
+    }
     try {
       const data = await api.getLedgerSummary();
       setSummary(data || null);
     } catch (err) {
-      showToast(err.message || "Failed to load ledger summary", "error");
+      if (!cached) {
+        showToast(err.message || "Failed to load ledger summary", "error");
+      }
     } finally {
       setSummaryLoading(false);
     }
@@ -101,19 +110,30 @@ export function LedgerPage() {
       setStatement(null);
       return;
     }
-    setStatementLoading(true);
+    const params = {};
+    if (fromDate) params.from_date = fromDate;
+    if (toDate) params.to_date = toDate;
+    const cachePath =
+      partnerType === "supplier"
+        ? `/ledger/suppliers/${selectedId}`
+        : `/ledger/customers/${selectedId}`;
+    const cachedStmt = api.peekCache(cachePath, params);
+    if (cachedStmt) {
+      setStatement(cachedStmt);
+    } else {
+      setStatementLoading(true);
+    }
     try {
-      const params = {};
-      if (fromDate) params.from_date = fromDate;
-      if (toDate) params.to_date = toDate;
       const data =
         partnerType === "supplier"
           ? await api.getSupplierLedger(selectedId, params)
           : await api.getCustomerLedger(selectedId, params);
       setStatement(data || null);
     } catch (err) {
-      setStatement(null);
-      showToast(err.message || "Failed to load statement of account", "error");
+      if (!cachedStmt) {
+        setStatement(null);
+        showToast(err.message || "Failed to load statement of account", "error");
+      }
     } finally {
       setStatementLoading(false);
     }
@@ -122,6 +142,15 @@ export function LedgerPage() {
   useEffect(() => {
     loadStatement();
   }, [loadStatement]);
+
+  useEffect(() => {
+    const onRetry = () => {
+      loadSummary();
+      if (selectedId) loadStatement();
+    };
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
+  }, [loadSummary, loadStatement, selectedId]);
 
   useEffect(() => {
     const clearPrintMode = () => {

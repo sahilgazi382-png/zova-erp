@@ -132,18 +132,27 @@ export function InvoicesPage() {
   }, []);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
-    setRefsLoading(true);
+    const invParams = statusFilter !== "all" ? { status: statusFilter } : undefined;
+    const cachedInv = api.peekCache("/invoices", invParams);
+    const cachedCust = api.peekCache("/customers");
+    const cachedProd = api.peekCache("/products");
+    if (Array.isArray(cachedInv)) setInvoices(cachedInv);
+    if (Array.isArray(cachedCust)) setCustomers(cachedCust);
+    if (Array.isArray(cachedProd)) setProducts(cachedProd);
+
+    const hasCache = cachedInv !== undefined;
+    if (!hasCache) setLoading(true);
+    if (cachedCust === undefined || cachedProd === undefined) setRefsLoading(true);
     setRefsError("");
     try {
       const [invRes, custRes, prodRes] = await Promise.allSettled([
-        api.listInvoices(statusFilter !== "all" ? { status: statusFilter } : undefined),
+        api.listInvoices(invParams),
         api.listCustomers(),
         api.listProducts(),
       ]);
       if (invRes.status === "fulfilled") {
         setInvoices(Array.isArray(invRes.value) ? invRes.value : []);
-      } else {
+      } else if (!hasCache) {
         showToast(invRes.reason?.message || "Failed to load invoices", "error");
       }
       const refErrors = [];
@@ -157,7 +166,7 @@ export function InvoicesPage() {
       } else {
         refErrors.push(prodRes.reason?.message || "Failed to load products");
       }
-      if (refErrors.length > 0) {
+      if (refErrors.length > 0 && cachedCust === undefined && cachedProd === undefined) {
         const msg = refErrors.join(" • ");
         setRefsError(msg);
         showToast(msg, "error");
@@ -170,6 +179,12 @@ export function InvoicesPage() {
 
   useEffect(() => {
     loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    const onRetry = () => loadAll();
+    window.addEventListener("zova:retry", onRetry);
+    return () => window.removeEventListener("zova:retry", onRetry);
   }, [loadAll]);
 
   const openCreateModal = useCallback(() => {
