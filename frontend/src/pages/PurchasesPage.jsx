@@ -22,6 +22,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
+import { PageHeader } from "../components/PageHeader";
 import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -350,35 +351,31 @@ export function PurchasesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Purchases &amp; Suppliers
-          </h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            Track input GST purchase bills, auto stock-in inventory, and supplier GSTINs.
-          </p>
-        </div>
-
-        {isAdmin && (
-          <button
-            type="button"
-            id={activeTab === "bills" ? "new-purchase-btn" : "new-supplier-btn"}
-            onClick={activeTab === "bills" ? openCreateBillModal : openCreateSupplier}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{activeTab === "bills" ? "New Purchase Bill" : "Add Supplier"}</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        module="Purchases"
+        title="Purchases & Suppliers"
+        subtitle="Track input tax purchase bills, auto stock-in inventory, and supplier records."
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              id={activeTab === "bills" ? "new-purchase-btn" : "new-supplier-btn"}
+              onClick={activeTab === "bills" ? openCreateBillModal : openCreateSupplier}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.6} />
+              <span>{activeTab === "bills" ? "New Purchase Bill" : "Add Supplier"}</span>
+            </button>
+          )
+        }
+      />
 
       {/* Section Tabs */}
       <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
         <button
           type="button"
           onClick={() => setActiveTab("bills")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
             activeTab === "bills"
               ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
               : "text-zinc-400 hover:text-zinc-200 border border-transparent"
@@ -390,7 +387,7 @@ export function PurchasesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("suppliers")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
             activeTab === "suppliers"
               ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
               : "text-zinc-400 hover:text-zinc-200 border border-transparent"

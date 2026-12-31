@@ -24,6 +24,7 @@ import { ListSkeleton } from "../components/Skeleton";
 import { PrintableInvoice } from "../components/PrintableInvoice";
 import { QuotationsTab } from "../components/QuotationsTab";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
+import { PageHeader } from "../components/PageHeader";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -417,36 +418,33 @@ export function InvoicesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Sales &amp; Billing
-          </h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            GST invoices, payment tracking, printable A4 tax PDFs, and convertible quotations.
-          </p>
-        </div>
-        {isAdmin && (
-          <button
-            type="button"
-            id={activeTab === "invoices" ? "new-invoice-btn" : "new-quotation-btn"}
-            onClick={() =>
-              activeTab === "invoices" ? openCreateModal() : setQuoteCreateOpen(true)
-            }
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{activeTab === "invoices" ? "Create Invoice" : "New Quotation"}</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        module="Sales"
+        title="Sales & Billing"
+        subtitle="Tax invoices, payment tracking, printable A4 PDFs, and convertible quotations."
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              id={activeTab === "invoices" ? "new-invoice-btn" : "new-quotation-btn"}
+              onClick={() =>
+                activeTab === "invoices" ? openCreateModal() : setQuoteCreateOpen(true)
+              }
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.6} />
+              <span>{activeTab === "invoices" ? "Create Invoice" : "New Quotation"}</span>
+            </button>
+          )
+        }
+      />
 
       {/* Section Tabs */}
       <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
         <button
           type="button"
           onClick={() => setActiveTab("invoices")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
             activeTab === "invoices"
               ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
               : "text-zinc-400 hover:text-zinc-200 border border-transparent"
@@ -458,7 +456,7 @@ export function InvoicesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("quotations")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
             activeTab === "quotations"
               ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
               : "text-zinc-400 hover:text-zinc-200 border border-transparent"

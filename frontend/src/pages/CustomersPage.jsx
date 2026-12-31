@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
 import { CardGridSkeleton } from "../components/Skeleton";
+import { PageHeader } from "../components/PageHeader";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 import { getTaxLabels } from "../utils/format";
@@ -123,25 +124,24 @@ export function CustomersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">Customers</h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            Client directory with GSTIN and state codes for automated GST invoicing.
-          </p>
-        </div>
-        {isAdmin && (
-          <button
-            type="button"
-            id="add-customer-btn"
-            onClick={openCreateModal}
-            className="btn-primary self-start sm:self-auto min-h-[40px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Customer</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        module="Customers"
+        title="Customers"
+        subtitle="Client directory with tax IDs and state codes for automated billing."
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              id="add-customer-btn"
+              onClick={openCreateModal}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.6} />
+              <span>Add Customer</span>
+            </button>
+          )
+        }
+      />
 
       {/* Search */}
       <div className="surface-panel p-3.5">

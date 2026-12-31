@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -6,6 +7,7 @@ import {
   LayoutGrid,
   LogOut,
   Package,
+  Search,
   Settings,
   ShoppingBag,
   Target,
@@ -13,9 +15,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { CommandPalette } from "./CommandPalette";
 
 const SIDEBAR_ITEMS = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/products", label: "Products", icon: Package },
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/leads", label: "Leads", icon: Target },
@@ -26,7 +29,7 @@ const SIDEBAR_ITEMS = [
 ];
 
 const MOBILE_NAV_ITEMS = [
-  { to: "/", shortLabel: "Home", icon: LayoutDashboard, end: true },
+  { to: "/dashboard", shortLabel: "Home", icon: LayoutDashboard },
   { to: "/products", shortLabel: "Items", icon: Package },
   { to: "/invoices", shortLabel: "Bills", icon: FileText },
   { to: "/purchases", shortLabel: "Buy", icon: ShoppingBag },
@@ -36,6 +39,18 @@ const MOBILE_NAV_ITEMS = [
 export function Layout() {
   const { user, company, subscription, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -43,10 +58,10 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#09090b] text-zinc-100">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#09090b] text-zinc-100 overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 border-r border-[#27272a] bg-[#09090b] px-3 py-4 z-20">
-        <div className="flex items-center justify-between gap-2 px-1.5 mb-6">
+        <div className="flex items-center justify-between gap-2 px-1.5 mb-4">
           <div className="flex items-center gap-2 min-w-0">
             <NavLink
               to="/apps"
@@ -74,12 +89,27 @@ export function Layout() {
           </div>
         </div>
 
+        {/* Sidebar Command Trigger */}
+        <button
+          type="button"
+          id="sidebar-command-btn"
+          onClick={() => setPaletteOpen(true)}
+          className="mb-3 w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[36px] rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          <span className="inline-flex items-center gap-2 truncate">
+            <Search className="w-3.5 h-3.5 text-zinc-500 shrink-0" strokeWidth={1.6} />
+            <span>Quick search...</span>
+          </span>
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-500 shrink-0">
+            ⌘K
+          </kbd>
+        </button>
+
         <nav className="flex-1 space-y-0.5" aria-label="Main navigation">
-          {SIDEBAR_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          {SIDEBAR_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               className={({ isActive }) =>
                 `flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium transition-colors ${
                   isActive
@@ -105,7 +135,7 @@ export function Layout() {
                 {subscription?.plan || "free"} plan
               </span>
               <span className="inline-flex items-center text-[10px] uppercase tracking-wider font-medium text-zinc-300 bg-[#18181b] border border-[#27272a] px-1.5 py-0.5 rounded">
-                {isAdmin ? "admin" : user?.role || "staff"}
+                {user?.role || (isAdmin ? "admin" : "staff")}
               </span>
             </div>
           </div>
@@ -130,6 +160,37 @@ export function Layout() {
           </div>
         </div>
       </aside>
+
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-60">
+      {/* Desktop Top Header Strip */}
+      <header className="no-print hidden lg:flex sticky top-0 z-10 h-12 items-center justify-between px-6 lg:px-8 bg-[#09090b]/95 backdrop-blur-sm border-b border-[#27272a]">
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="text-zinc-300 font-medium truncate max-w-[260px]">
+            {company?.name || "Workspace"}
+          </span>
+          {company?.currency_code && (
+            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-400">
+              {company.currency_code}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          id="desktop-command-btn"
+          onClick={() => setPaletteOpen(true)}
+          className="inline-flex items-center gap-6 px-2.5 py-1.5 rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.6} />
+            <span>Jump to module or action...</span>
+          </span>
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-500">
+            Ctrl K
+          </kbd>
+        </button>
+      </header>
 
       {/* Mobile Top Header */}
       <header className="no-print lg:hidden sticky top-0 z-20 flex items-center justify-between px-3 h-14 bg-[#09090b] border-b border-[#27272a]">
@@ -158,7 +219,17 @@ export function Layout() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            id="mobile-command-btn"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command search"
+            title="Search"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-zinc-400 hover:bg-[#18181b] hover:text-zinc-100 transition-colors"
+          >
+            <Search className="w-4 h-4" strokeWidth={1.6} />
+          </button>
           {[
             { to: "/leads", label: "Leads", icon: Target },
             { to: "/expenses", label: "Expenses", icon: Wallet },
@@ -193,11 +264,12 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 lg:pl-60 pb-20 lg:pb-10 print:p-0">
+      <main className="flex-1 pb-20 lg:pb-10 print:p-0 min-w-0">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 print:max-w-none print:p-0">
           <Outlet />
         </div>
       </main>
+      </div>
 
       {/* Mobile Bottom Navigation Bar */}
       <nav
@@ -205,11 +277,10 @@ export function Layout() {
         className="no-print lg:hidden fixed bottom-0 inset-x-0 z-20 bg-[#09090b] border-t border-[#27272a] pb-safe"
       >
         <div className="grid grid-cols-5 px-1 pt-1.5">
-          {MOBILE_NAV_ITEMS.map(({ to, shortLabel, icon: Icon, end }) => (
+          {MOBILE_NAV_ITEMS.map(({ to, shortLabel, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-md text-[10px] font-medium transition-colors min-h-[48px] ${
                   isActive ? "text-zinc-100" : "text-zinc-500 hover:text-zinc-300"
@@ -232,6 +303,13 @@ export function Layout() {
           ))}
         </div>
       </nav>
+
+      {/* Global Command Palette */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }

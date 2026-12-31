@@ -7,6 +7,7 @@ import { useToast } from "../components/Toast";
 import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { ListSkeleton } from "../components/Skeleton";
+import { PageHeader } from "../components/PageHeader";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
   formatCurrency,
@@ -162,28 +163,27 @@ export function ExpensesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">Expenses</h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            Track rent, salaries, electricity, transport, and daily overheads for accurate Net Profit.
-          </p>
-        </div>
-        {isAdmin && (
-          <button
-            type="button"
-            id="add-expense-btn"
-            onClick={() => {
-              setForm({ ...EMPTY_FORM, expense_date: new Date().toISOString().slice(0, 10) });
-              setModalOpen(true);
-            }}
-            className="btn-primary self-start sm:self-auto min-h-[40px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Expense</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        module="Expenses"
+        title="Expenses"
+        subtitle="Track rent, salaries, electricity, transport, and daily overheads for accurate Net Profit."
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              id="add-expense-btn"
+              onClick={() => {
+                setForm({ ...EMPTY_FORM, expense_date: new Date().toISOString().slice(0, 10) });
+                setModalOpen(true);
+              }}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.6} />
+              <span>Add Expense</span>
+            </button>
+          )
+        }
+      />
 
       {/* Summary Banner */}
       <div className="surface-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

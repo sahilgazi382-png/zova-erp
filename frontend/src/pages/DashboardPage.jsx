@@ -20,6 +20,7 @@ import { useToast } from "../components/Toast";
 import { RevenueChart } from "../components/RevenueChart";
 import { ChartSkeleton, KpiGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge, PlanBadge } from "../components/StatusBadge";
+import { PageHeader } from "../components/PageHeader";
 import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
 
 export function DashboardPage() {
@@ -131,45 +132,42 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#27272a]">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              {company?.name || "Dashboard"}
-            </h1>
-            <PlanBadge plan={subscription?.plan} status={subscription?.status} />
-          </div>
-          <p className="text-xs text-zinc-400 mt-1">
+      <PageHeader
+        module="Dashboard"
+        title={company?.name || "Dashboard"}
+        badge={<PlanBadge plan={subscription?.plan} status={subscription?.status} />}
+        subtitle={
+          <>
             {user?.full_name || user?.email}
             {company?.state_code && (
               <span className="font-mono text-zinc-500"> • State {company.state_code}</span>
             )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={loadSummary}
-            className="btn-secondary px-3"
-            disabled={loading}
-            aria-label="Refresh dashboard"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
-              strokeWidth={1.6}
-            />
-            <span className="hidden sm:inline text-xs">Refresh</span>
-          </button>
-          {isAdmin && (
-            <Link to="/invoices?new=1" className="btn-primary text-xs">
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
-              <span>New Invoice</span>
-            </Link>
-          )}
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={loadSummary}
+              className="btn-secondary px-3"
+              disabled={loading}
+              aria-label="Refresh dashboard"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+                strokeWidth={1.6}
+              />
+              <span className="hidden sm:inline text-xs">Refresh</span>
+            </button>
+            {isAdmin && (
+              <Link to="/invoices?new=1" className="btn-primary text-xs">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <span>New Invoice</span>
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {error && (
         <div className="rounded-md bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-xs text-rose-400 flex items-center justify-between gap-3">

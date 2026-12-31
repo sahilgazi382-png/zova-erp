@@ -19,6 +19,7 @@ import { useToast } from "../components/Toast";
 import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { CardGridSkeleton } from "../components/Skeleton";
+import { PageHeader } from "../components/PageHeader";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
   formatCurrency,
@@ -229,28 +230,24 @@ export function LeadsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            CRM Leads Pipeline
-          </h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            Track inquiries from first contact to won customer in one tap.
-          </p>
-        </div>
-
-        {isAdmin && (
-          <button
-            type="button"
-            id="add-lead-btn"
-            onClick={openCreateModal}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Lead</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        module="CRM"
+        title="CRM Leads Pipeline"
+        subtitle="Track inquiries from first contact to won customer in one tap."
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              id="add-lead-btn"
+              onClick={openCreateModal}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.6} />
+              <span>Add Lead</span>
+            </button>
+          )
+        }
+      />
 
       {/* Pipeline Summary */}
       <div className="surface-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

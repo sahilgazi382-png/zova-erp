@@ -29,6 +29,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { ListSkeleton } from "../components/Skeleton";
 import { PlanBadge } from "../components/StatusBadge";
+import { PageHeader } from "../components/PageHeader";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 import {
   COUNTRIES,
@@ -391,14 +392,11 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-          Settings
-        </h1>
-        <p className="text-sm text-zinc-400 mt-0.5">
-          Localization, tax regime, invoice branding, bank details, RBAC roles, audit logs, and backups.
-        </p>
-      </div>
+      <PageHeader
+        module="Settings"
+        title="Settings"
+        subtitle="Localization, tax regime, invoice branding, bank details, RBAC roles, audit logs, and backups."
+      />
 
       {/* Horizontal Tabs */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[#27272a]">
@@ -1128,36 +1126,36 @@ export function SettingsPage() {
               </p>
             </div>
           ) : (
-            <div className="border border-[#27272a] rounded-lg overflow-hidden">
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#18181b] border-b border-[#27272a] text-zinc-400">
+            <div className="table-shell">
+              <div className="hidden md:block overflow-x-auto max-h-[540px] overflow-y-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="table-head">
                     <tr>
-                      <th className="py-2.5 px-3 font-medium">Timestamp</th>
-                      <th className="py-2.5 px-3 font-medium">User</th>
-                      <th className="py-2.5 px-3 font-medium">Entity</th>
-                      <th className="py-2.5 px-3 font-medium">Action</th>
-                      <th className="py-2.5 px-3 font-medium">Summary</th>
+                      <th className="py-2.5 px-3.5 font-medium">Timestamp</th>
+                      <th className="py-2.5 px-3.5 font-medium">User</th>
+                      <th className="py-2.5 px-3.5 font-medium">Entity</th>
+                      <th className="py-2.5 px-3.5 font-medium">Action</th>
+                      <th className="py-2.5 px-3.5 font-medium">Summary</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#27272a]">
+                  <tbody>
                     {auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-[#18181b]/60 transition-colors">
-                        <td className="py-2.5 px-3 font-mono text-zinc-400 whitespace-nowrap tabular-nums">
+                      <tr key={log.id} className="table-row">
+                        <td className="py-2.5 px-3.5 font-mono text-zinc-400 whitespace-nowrap tabular-nums">
                           {formatAuditTime(log.created_at, dateFormat)}
                         </td>
-                        <td className="py-2.5 px-3 text-zinc-200 whitespace-nowrap">
+                        <td className="py-2.5 px-3.5 text-zinc-200 whitespace-nowrap">
                           {log.user_name || log.user_email || "System"}
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#18181b] text-zinc-300 border border-[#27272a] capitalize">
                             {log.entity_type.replace("_", " ")}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-emerald-400">
+                        <td className="py-2.5 px-3.5 whitespace-nowrap font-mono text-[11px] text-emerald-400">
                           {log.action}
                         </td>
-                        <td className="py-2.5 px-3 text-zinc-300">{log.summary}</td>
+                        <td className="py-2.5 px-3.5 text-zinc-300">{log.summary}</td>
                       </tr>
                     ))}
                   </tbody>
