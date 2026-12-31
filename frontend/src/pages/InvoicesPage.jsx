@@ -6,8 +6,10 @@ import {
   FileSpreadsheet,
   FileText,
   IndianRupee,
+  Loader2,
   Plus,
   Printer,
+  Search,
   Send,
   Trash2,
   XCircle,
@@ -15,11 +17,14 @@ import {
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
+import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
+import { ListSkeleton } from "../components/Skeleton";
 import { PrintableInvoice } from "../components/PrintableInvoice";
 import { QuotationsTab } from "../components/QuotationsTab";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
   calculateInvoicePreview,
   formatDate,
@@ -49,6 +54,7 @@ function makeEmptyLine() {
 export function InvoicesPage() {
   const { company, isAdmin } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useState(
@@ -59,7 +65,12 @@ export function InvoicesPage() {
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const paramStatus = searchParams.get("status");
+    return paramStatus && STATUS_FILTERS.includes(paramStatus) ? paramStatus : "all";
+  });
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  const debouncedInvoiceSearch = useDebouncedValue(invoiceSearch, 280);
   const [loading, setLoading] = useState(true);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -114,8 +125,13 @@ export function InvoicesPage() {
   }, []);
 
   useEffect(() => {
+    const paramStatus = searchParams.get("status");
     if (searchParams.get("new") === "1" && isAdmin) {
       openCreateModal();
+      setSearchParams({}, { replace: true });
+    } else if (paramStatus && STATUS_FILTERS.includes(paramStatus)) {
+      setActiveTab("invoices");
+      setStatusFilter(paramStatus);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, isAdmin, openCreateModal, setSearchParams]);
@@ -128,6 +144,19 @@ export function InvoicesPage() {
     () => Object.fromEntries(products.map((p) => [p.id, p])),
     [products]
   );
+
+  const filteredInvoices = useMemo(() => {
+    const q = debouncedInvoiceSearch.trim().toLowerCase();
+    if (!q) return invoices;
+    return invoices.filter((inv) => {
+      const custName = (customerMap[inv.customer_id]?.name || "").toLowerCase();
+      return (
+        String(inv.invoice_number || "").toLowerCase().includes(q) ||
+        custName.includes(q) ||
+        String(inv.place_of_supply || "").toLowerCase().includes(q)
+      );
+    });
+  }, [invoices, debouncedInvoiceSearch, customerMap]);
 
   const handleCustomerChange = (nextId) => {
     setCustomerId(nextId);
@@ -217,15 +246,17 @@ export function InvoicesPage() {
   };
 
   const handleStatusChange = async (invoice, nextStatus) => {
-    if (
-      nextStatus === "cancelled" &&
-      !window.confirm(
-        `Cancel invoice ${invoice.invoice_number}?${
-          invoice.status === "issued" ? " Product stock will be restored." : ""
-        }`
-      )
-    ) {
-      return;
+    if (nextStatus === "cancelled") {
+      const ok = await confirm({
+        title: `Cancel invoice ${invoice.invoice_number}?`,
+        message:
+          invoice.status === "issued"
+            ? "Product stock deducted for this invoice will be restored to inventory."
+            : "This draft invoice will be marked as cancelled.",
+        confirmLabel: "Cancel Invoice",
+        variant: "danger",
+      });
+      if (!ok) return;
     }
     setUpdatingId(invoice.id);
     try {
@@ -394,6 +425,21 @@ export function InvoicesPage() {
         />
       ) : (
         <>
+          {/* Search Bar */}
+          <div className="glass-panel p-3.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                id="invoice-search-input"
+                placeholder="Search by invoice #, customer name, or place of supply..."
+                value={invoiceSearch}
+                onChange={(e) => setInvoiceSearch(e.target.value)}
+                className="input-field pl-10"
+              />
+            </div>
+          </div>
+
           {/* Status Filter Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {STATUS_FILTERS.map((st) => (
@@ -414,22 +460,45 @@ export function InvoicesPage() {
 
           {/* List */}
       {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading invoices...
-        </div>
-      ) : invoices.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <FileText className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No invoices found</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {statusFilter !== "all"
-              ? `No ${statusFilter} invoices yet.`
-              : "Create your first GST sales invoice to get started."}
-          </p>
+        <ListSkeleton count={4} />
+      ) : filteredInvoices.length === 0 ? (
+        <div className="glass-panel p-10 text-center space-y-3">
+          <FileText className="w-9 h-9 text-slate-600 mx-auto" />
+          <div>
+            <p className="text-sm font-semibold text-slate-200">No invoices found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {invoiceSearch || statusFilter !== "all"
+                ? "Try clearing your search or status filter."
+                : "Create your first GST sales invoice to get started."}
+            </p>
+          </div>
+          {invoiceSearch || statusFilter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setInvoiceSearch("");
+                setStatusFilter("all");
+              }}
+              className="btn-secondary min-h-[42px] text-xs mx-auto"
+            >
+              Clear filters
+            </button>
+          ) : (
+            isAdmin && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="btn-primary min-h-[42px] text-xs mx-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create First Invoice</span>
+              </button>
+            )
+          )}
         </div>
       ) : (
         <div className="space-y-3">
-          {invoices.map((inv) => {
+          {filteredInvoices.map((inv) => {
             const cust = customerMap[inv.customer_id];
             const isInter = Number(inv.igst_total) > 0;
             const busy = updatingId === inv.id;
@@ -491,7 +560,11 @@ export function InvoicesPage() {
                           onClick={() => handleStatusChange(inv, "issued")}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors disabled:opacity-50"
                         >
-                          <Send className="w-3.5 h-3.5" />
+                          {busy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Send className="w-3.5 h-3.5" />
+                          )}
                           <span>Issue</span>
                         </button>
                       )}
@@ -502,7 +575,11 @@ export function InvoicesPage() {
                           onClick={() => handleStatusChange(inv, "paid")}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {busy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
                           <span>Mark Paid</span>
                         </button>
                       )}
@@ -747,7 +824,7 @@ export function InvoicesPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
               disabled={submitting}
             >
               Close
@@ -756,17 +833,22 @@ export function InvoicesPage() {
               type="button"
               onClick={() => handleCreateInvoice("draft")}
               disabled={submitting}
-              className="btn-secondary border-slate-600/70"
+              className="btn-secondary min-h-[42px] border-slate-600/70"
             >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Save as Draft</span>
             </button>
             <button
               type="button"
               onClick={() => handleCreateInvoice("issued")}
               disabled={submitting}
-              className="btn-primary"
+              className="btn-primary min-h-[42px]"
             >
-              <Send className="w-4 h-4" />
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
               <span>{submitting ? "Saving..." : "Issue Invoice"}</span>
             </button>
           </div>
@@ -799,9 +881,7 @@ export function InvoicesPage() {
             </div>
 
             {detailLoading ? (
-              <div className="py-8 text-center text-sm text-slate-400">
-                Loading line items...
-              </div>
+              <ListSkeleton count={2} />
             ) : (
               <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
                 {(selectedInvoice.items || []).map((item) => (
@@ -1050,12 +1130,13 @@ export function InvoicesPage() {
             <button
               type="button"
               onClick={() => setPaymentModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={recordingPay} className="btn-primary">
-              {recordingPay ? "Saving..." : "Save Payment"}
+            <button type="submit" disabled={recordingPay} className="btn-primary min-h-[42px]">
+              {recordingPay && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{recordingPay ? "Saving..." : "Save Payment"}</span>
             </button>
           </div>
         </form>

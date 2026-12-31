@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Edit3,
   Eye,
+  Loader2,
   Mail,
   MapPin,
   PackageCheck,
@@ -17,9 +18,12 @@ import {
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
+import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
+import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStates";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
   calculateInvoicePreview,
   formatDate,
@@ -51,13 +55,17 @@ function makeEmptyLine() {
 export function PurchasesPage() {
   const { company, isAdmin } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const [activeTab, setActiveTab] = useState("bills");
   const [bills, setBills] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [products, setProducts] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [billSearch, setBillSearch] = useState("");
+  const debouncedBillSearch = useDebouncedValue(billSearch, 280);
   const [supplierSearch, setSupplierSearch] = useState("");
+  const debouncedSupplierSearch = useDebouncedValue(supplierSearch, 280);
   const [loading, setLoading] = useState(true);
 
   // Purchase bill modal
@@ -78,13 +86,16 @@ export function PurchasesPage() {
   const [editingSupplier, setEditingSupplier] = useState(null);
   const [supplierForm, setSupplierForm] = useState(EMPTY_SUPPLIER);
   const [savingSupplier, setSavingSupplier] = useState(false);
+  const [deletingSupplierId, setDeletingSupplierId] = useState(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
       const [billData, supData, prodData] = await Promise.all([
         api.listPurchases(statusFilter !== "all" ? { status: statusFilter } : undefined),
-        api.listSuppliers(supplierSearch.trim() ? { search: supplierSearch.trim() } : undefined),
+        api.listSuppliers(
+          debouncedSupplierSearch.trim() ? { search: debouncedSupplierSearch.trim() } : undefined
+        ),
         api.listProducts(),
       ]);
       setBills(Array.isArray(billData) ? billData : []);
@@ -95,11 +106,10 @@ export function PurchasesPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, supplierSearch, showToast]);
+  }, [statusFilter, debouncedSupplierSearch, showToast]);
 
   useEffect(() => {
-    const timer = setTimeout(loadAll, 180);
-    return () => clearTimeout(timer);
+    loadAll();
   }, [loadAll]);
 
   const supplierMap = useMemo(
@@ -110,6 +120,18 @@ export function PurchasesPage() {
     () => Object.fromEntries(products.map((p) => [p.id, p])),
     [products]
   );
+
+  const filteredBills = useMemo(() => {
+    const q = debouncedBillSearch.trim().toLowerCase();
+    if (!q) return bills;
+    return bills.filter((bill) => {
+      const supName = (supplierMap[bill.supplier_id]?.name || "").toLowerCase();
+      return (
+        String(bill.bill_number || "").toLowerCase().includes(q) ||
+        supName.includes(q)
+      );
+    });
+  }, [bills, debouncedBillSearch, supplierMap]);
 
   // Purchase bill handlers
   const openCreateBillModal = () => {
@@ -206,15 +228,17 @@ export function PurchasesPage() {
   };
 
   const handleBillStatusChange = async (bill, nextStatus) => {
-    if (
-      nextStatus === "cancelled" &&
-      !window.confirm(
-        `Cancel purchase bill ${bill.bill_number}?${
-          bill.status === "received" ? " Added stock will be deducted back." : ""
-        }`
-      )
-    ) {
-      return;
+    if (nextStatus === "cancelled") {
+      const ok = await confirm({
+        title: `Cancel bill ${bill.bill_number}?`,
+        message:
+          bill.status === "received"
+            ? "Stock added from this bill will be deducted back from inventory."
+            : "This draft purchase bill will be marked as cancelled.",
+        confirmLabel: "Cancel Bill",
+        variant: "danger",
+      });
+      if (!ok) return;
     }
     setUpdatingId(bill.id);
     try {
@@ -266,6 +290,10 @@ export function PurchasesPage() {
 
   const handleSaveSupplier = async (e) => {
     e.preventDefault();
+    if (!supplierForm.name.trim()) {
+      showToast("Supplier name is required", "error");
+      return;
+    }
     setSavingSupplier(true);
     const payload = {
       name: supplierForm.name.trim(),
@@ -294,13 +322,22 @@ export function PurchasesPage() {
   };
 
   const handleDeleteSupplier = async (supplier) => {
-    if (!window.confirm(`Archive supplier "${supplier.name}"?`)) return;
+    const ok = await confirm({
+      title: `Archive "${supplier.name}"?`,
+      message: "This supplier will be hidden from active supplier lists and new purchase bills.",
+      confirmLabel: "Archive",
+      variant: "danger",
+    });
+    if (!ok) return;
+    setDeletingSupplierId(supplier.id);
     try {
       await api.deleteSupplier(supplier.id);
       showToast(`Archived ${supplier.name}`, "success");
       loadAll();
     } catch (err) {
       showToast(err.message || "Failed to archive supplier", "error");
+    } finally {
+      setDeletingSupplierId(null);
     }
   };
 
@@ -359,6 +396,20 @@ export function PurchasesPage() {
 
       {activeTab === "bills" ? (
         <>
+          <div className="glass-panel p-3.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                id="purchase-search-input"
+                placeholder="Search bills by number or supplier name..."
+                value={billSearch}
+                onChange={(e) => setBillSearch(e.target.value)}
+                className="input-field pl-10"
+              />
+            </div>
+          </div>
+
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {BILL_STATUS_FILTERS.map((st) => (
               <button
@@ -377,20 +428,45 @@ export function PurchasesPage() {
           </div>
 
           {loading ? (
-            <div className="glass-panel p-10 text-center text-sm text-slate-400">
-              Loading purchase bills...
-            </div>
-          ) : bills.length === 0 ? (
-            <div className="glass-panel p-10 text-center">
-              <ShoppingBag className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-              <p className="text-sm font-semibold text-slate-200">No purchase bills yet</p>
-              <p className="text-xs text-slate-500 mt-1">
-                Add a supplier first, then record bills to automatically add product stock and track Input GST.
-              </p>
+            <ListSkeleton count={4} />
+          ) : filteredBills.length === 0 ? (
+            <div className="glass-panel p-10 text-center space-y-3">
+              <ShoppingBag className="w-9 h-9 text-slate-600 mx-auto" />
+              <div>
+                <p className="text-sm font-semibold text-slate-200">No purchase bills found</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {billSearch || statusFilter !== "all"
+                    ? "Try clearing your search or status filter."
+                    : "Add a supplier first, then record bills to automatically add product stock and track Input GST."}
+                </p>
+              </div>
+              {billSearch || statusFilter !== "all" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBillSearch("");
+                    setStatusFilter("all");
+                  }}
+                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                >
+                  Clear filters
+                </button>
+              ) : (
+                isAdmin && (
+                  <button
+                    type="button"
+                    onClick={openCreateBillModal}
+                    className="btn-primary min-h-[42px] text-xs mx-auto"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Create First Purchase Bill</span>
+                  </button>
+                )
+              )}
             </div>
           ) : (
             <div className="space-y-3">
-              {bills.map((bill) => {
+              {filteredBills.map((bill) => {
                 const sup = supplierMap[bill.supplier_id];
                 const isInter = Number(bill.igst_total) > 0;
                 const busy = updatingId === bill.id;
@@ -446,7 +522,11 @@ export function PurchasesPage() {
                               onClick={() => handleBillStatusChange(bill, "received")}
                               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 px-3 py-1.5 text-xs font-semibold text-teal-300 transition-colors disabled:opacity-50"
                             >
-                              <PackageCheck className="w-3.5 h-3.5" />
+                              {busy ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <PackageCheck className="w-3.5 h-3.5" />
+                              )}
                               <span>Receive &amp; Stock In</span>
                             </button>
                           )}
@@ -457,7 +537,11 @@ export function PurchasesPage() {
                               onClick={() => handleBillStatusChange(bill, "paid")}
                               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {busy ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              )}
                               <span>Mark Paid</span>
                             </button>
                           )}
@@ -497,16 +581,38 @@ export function PurchasesPage() {
           </div>
 
           {loading ? (
-            <div className="glass-panel p-10 text-center text-sm text-slate-400">
-              Loading suppliers...
-            </div>
+            <CardGridSkeleton count={4} />
           ) : suppliers.length === 0 ? (
-            <div className="glass-panel p-10 text-center">
-              <Truck className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-              <p className="text-sm font-semibold text-slate-200">No suppliers found</p>
-              <p className="text-xs text-slate-500 mt-1">
-                Add suppliers with their GSTIN and state code to record purchase bills.
-              </p>
+            <div className="glass-panel p-10 text-center space-y-3">
+              <Truck className="w-9 h-9 text-slate-600 mx-auto" />
+              <div>
+                <p className="text-sm font-semibold text-slate-200">No suppliers found</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {supplierSearch
+                    ? "Try clearing your supplier search."
+                    : "Add suppliers with their GSTIN and state code to record purchase bills."}
+                </p>
+              </div>
+              {supplierSearch ? (
+                <button
+                  type="button"
+                  onClick={() => setSupplierSearch("")}
+                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                >
+                  Clear search
+                </button>
+              ) : (
+                isAdmin && (
+                  <button
+                    type="button"
+                    onClick={openCreateSupplier}
+                    className="btn-primary min-h-[42px] text-xs mx-auto"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add First Supplier</span>
+                  </button>
+                )
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -550,11 +656,16 @@ export function PurchasesPage() {
                         </button>
                         <button
                           type="button"
+                          disabled={deletingSupplierId === sup.id}
                           onClick={() => handleDeleteSupplier(sup)}
                           className="btn-danger py-1.5 px-2.5 text-xs"
                           aria-label={`Delete ${sup.name}`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          {deletingSupplierId === sup.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       </div>
                     )}
@@ -796,7 +907,7 @@ export function PurchasesPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
               disabled={submitting}
             >
               Close
@@ -805,17 +916,22 @@ export function PurchasesPage() {
               type="button"
               onClick={() => handleCreateBill("draft")}
               disabled={submitting}
-              className="btn-secondary border-slate-600/70"
+              className="btn-secondary min-h-[42px] border-slate-600/70"
             >
-              Save as Draft
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Save as Draft</span>
             </button>
             <button
               type="button"
               onClick={() => handleCreateBill("received")}
               disabled={submitting}
-              className="btn-primary"
+              className="btn-primary min-h-[42px]"
             >
-              <PackageCheck className="w-4 h-4" />
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <PackageCheck className="w-4 h-4" />
+              )}
               <span>{submitting ? "Saving..." : "Receive & Stock In"}</span>
             </button>
           </div>
@@ -841,9 +957,7 @@ export function PurchasesPage() {
             <InvoiceStatusBadge status={selectedBill.status} />
 
             {detailLoading ? (
-              <div className="py-8 text-center text-sm text-slate-400">
-                Loading bill items...
-              </div>
+              <ListSkeleton count={2} />
             ) : (
               <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
                 {(selectedBill.items || []).map((item) => (
@@ -1020,16 +1134,19 @@ export function PurchasesPage() {
             <button
               type="button"
               onClick={() => setSupplierModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={savingSupplier} className="btn-primary">
-              {savingSupplier
-                ? "Saving..."
-                : editingSupplier
-                ? "Save Changes"
-                : "Add Supplier"}
+            <button type="submit" disabled={savingSupplier} className="btn-primary min-h-[42px]">
+              {savingSupplier && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>
+                {savingSupplier
+                  ? "Saving..."
+                  : editingSupplier
+                  ? "Save Changes"
+                  : "Add Supplier"}
+              </span>
             </button>
           </div>
         </form>

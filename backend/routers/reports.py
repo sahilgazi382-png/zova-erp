@@ -59,7 +59,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
         )
         exp_res = (
             admin_client.table("expenses")
-            .select("amount")
+            .select("expense_date, amount")
             .eq("company_id", company_id)
             .execute()
         )
@@ -114,7 +114,12 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
         month_key = str(inv.get("invoice_date", ""))[:7]
         if month_key:
             bucket = monthly_map.setdefault(
-                month_key, {"sales": Decimal("0.00"), "purchases": Decimal("0.00")}
+                month_key,
+                {
+                    "sales": Decimal("0.00"),
+                    "purchases": Decimal("0.00"),
+                    "expenses": Decimal("0.00"),
+                },
             )
             bucket["sales"] += grand
 
@@ -136,10 +141,21 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
             paid_for_inv = payments_by_invoice.get(inv_id, Decimal("0.00"))
             total_receivables += max(grand - paid_for_inv, Decimal("0.00"))
 
-    total_expenses = sum(
-        (Decimal(str(exp.get("amount", 0))) for exp in expenses),
-        Decimal("0.00"),
-    )
+    total_expenses = Decimal("0.00")
+    for exp in expenses:
+        amt = Decimal(str(exp.get("amount", 0)))
+        total_expenses += amt
+        month_key = str(exp.get("expense_date", ""))[:7]
+        if month_key:
+            bucket = monthly_map.setdefault(
+                month_key,
+                {
+                    "sales": Decimal("0.00"),
+                    "purchases": Decimal("0.00"),
+                    "expenses": Decimal("0.00"),
+                },
+            )
+            bucket["expenses"] += amt
 
     total_purchases = Decimal("0.00")
     purchases_taxable = Decimal("0.00")
@@ -165,7 +181,12 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
         month_key = str(bill.get("bill_date", ""))[:7]
         if month_key:
             bucket = monthly_map.setdefault(
-                month_key, {"sales": Decimal("0.00"), "purchases": Decimal("0.00")}
+                month_key,
+                {
+                    "sales": Decimal("0.00"),
+                    "purchases": Decimal("0.00"),
+                    "expenses": Decimal("0.00"),
+                },
             )
             bucket["purchases"] += grand
 
@@ -184,6 +205,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
             month=month,
             sales=float(_q2(vals["sales"])),
             purchases=float(_q2(vals["purchases"])),
+            expenses=float(_q2(vals["expenses"])),
         )
         for month, vals in sorted(monthly_map.items())
     ]

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowRightCircle,
   CheckCircle2,
   Edit3,
+  Loader2,
   Mail,
   Phone,
   Plus,
@@ -14,7 +16,10 @@ import {
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
+import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
+import { CardGridSkeleton } from "../components/Skeleton";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { formatINR } from "../utils/format";
 
 const STAGES = [
@@ -59,10 +64,13 @@ const EMPTY_FORM = {
 export function LeadsPage() {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [leads, setLeads] = useState([]);
   const [stageFilter, setStageFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 280);
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -76,7 +84,7 @@ export function LeadsPage() {
     try {
       const data = await api.listLeads({
         stage: stageFilter !== "all" ? stageFilter : undefined,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
       });
       setLeads(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -84,18 +92,24 @@ export function LeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [stageFilter, search, showToast]);
+  }, [stageFilter, debouncedSearch, showToast]);
 
   useEffect(() => {
-    const timer = setTimeout(loadLeads, 200);
-    return () => clearTimeout(timer);
+    loadLeads();
   }, [loadLeads]);
 
-  const openCreateModal = () => {
+  const openCreateModal = useCallback(() => {
     setEditing(null);
     setForm(EMPTY_FORM);
     setModalOpen(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get("new") === "1" && isAdmin) {
+      openCreateModal();
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, isAdmin, openCreateModal, setSearchParams]);
 
   const openEditModal = (lead) => {
     setEditing(lead);
@@ -115,6 +129,14 @@ export function LeadsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!form.name.trim()) {
+      showToast("Lead name is required", "error");
+      return;
+    }
+    if (form.expected_value !== "" && Number(form.expected_value) < 0) {
+      showToast("Expected value cannot be negative", "error");
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name.trim(),
@@ -175,7 +197,13 @@ export function LeadsPage() {
   };
 
   const handleDelete = async (lead) => {
-    if (!window.confirm(`Delete lead "${lead.name}"?`)) return;
+    const ok = await confirm({
+      title: `Delete "${lead.name}"?`,
+      message: "This lead will be permanently removed from your CRM pipeline.",
+      confirmLabel: "Delete Lead",
+      variant: "danger",
+    });
+    if (!ok) return;
     setBusyId(lead.id);
     try {
       await api.deleteLead(lead.id);
@@ -273,16 +301,41 @@ export function LeadsPage() {
 
       {/* Leads List */}
       {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading leads...
-        </div>
+        <CardGridSkeleton count={4} />
       ) : leads.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <Target className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No leads found</p>
-          <p className="text-xs text-slate-500 mt-1">
-            Add your first sales inquiry to track follow-ups and convert leads to customers.
-          </p>
+        <div className="glass-panel p-10 text-center space-y-3">
+          <Target className="w-9 h-9 text-slate-600 mx-auto" />
+          <div>
+            <p className="text-sm font-semibold text-slate-200">No leads found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {search || stageFilter !== "all"
+                ? "Try clearing your search or stage filter."
+                : "Add your first sales inquiry to track follow-ups and convert leads to customers."}
+            </p>
+          </div>
+          {search || stageFilter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStageFilter("all");
+              }}
+              className="btn-secondary min-h-[42px] text-xs mx-auto"
+            >
+              Clear filters
+            </button>
+          ) : (
+            isAdmin && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="btn-primary min-h-[42px] text-xs mx-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add First Lead</span>
+              </button>
+            )
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -565,12 +618,13 @@ export function LeadsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving..." : editing ? "Save Lead" : "Add Lead"}
+            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{saving ? "Saving..." : editing ? "Save Lead" : "Add Lead"}</span>
             </button>
           </div>
         </form>

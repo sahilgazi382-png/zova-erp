@@ -5,6 +5,7 @@ import {
   ArrowUpDown,
   Edit3,
   History,
+  Loader2,
   Package,
   Plus,
   Search,
@@ -13,9 +14,12 @@ import {
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
+import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
+import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { GstBadge } from "../components/StatusBadge";
 import { GST_RATES } from "../constants/indianStates";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { formatDate, formatINR, formatQty } from "../utils/format";
 
 const EMPTY_FORM = {
@@ -51,6 +55,7 @@ const MOVEMENT_TYPE_LABELS = {
 export function ProductsPage() {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useState("inventory");
@@ -58,7 +63,10 @@ export function ProductsPage() {
   // Inventory state
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const debouncedSearch = useDebouncedValue(search, 280);
+  const [lowStockOnly, setLowStockOnly] = useState(
+    () => searchParams.get("low_stock") === "1"
+  );
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -83,7 +91,7 @@ export function ProductsPage() {
     setLoading(true);
     try {
       const data = await api.listProducts({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         low_stock: lowStockOnly ? "true" : undefined,
       });
       setProducts(Array.isArray(data) ? data : []);
@@ -92,7 +100,7 @@ export function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, lowStockOnly, showToast]);
+  }, [debouncedSearch, lowStockOnly, showToast]);
 
   const loadMovements = useCallback(async () => {
     setMovementsLoading(true);
@@ -110,8 +118,7 @@ export function ProductsPage() {
   }, [movementTypeFilter, showToast]);
 
   useEffect(() => {
-    const timer = setTimeout(loadProducts, 200);
-    return () => clearTimeout(timer);
+    loadProducts();
   }, [loadProducts]);
 
   useEffect(() => {
@@ -129,6 +136,10 @@ export function ProductsPage() {
   useEffect(() => {
     if (searchParams.get("new") === "1" && isAdmin) {
       openCreateModal();
+      setSearchParams({}, { replace: true });
+    } else if (searchParams.get("low_stock") === "1") {
+      setActiveTab("inventory");
+      setLowStockOnly(true);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, isAdmin, openCreateModal, setSearchParams]);
@@ -158,6 +169,14 @@ export function ProductsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!form.name.trim()) {
+      showToast("Product name is required", "error");
+      return;
+    }
+    if (Number(form.sale_price || 0) < 0 || Number(form.purchase_price || 0) < 0) {
+      showToast("Prices cannot be negative", "error");
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name.trim(),
@@ -191,6 +210,10 @@ export function ProductsPage() {
   const handleAdjustSubmit = async (e) => {
     e.preventDefault();
     if (!adjustProduct) return;
+    if (!adjustQty || Number(adjustQty) <= 0) {
+      showToast("Enter a quantity greater than 0", "error");
+      return;
+    }
     setAdjusting(true);
     try {
       const move = await api.adjustStock({
@@ -214,9 +237,13 @@ export function ProductsPage() {
   };
 
   const handleDelete = async (product) => {
-    if (!window.confirm(`Archive "${product.name}"? It will be hidden from active inventory.`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Archive "${product.name}"?`,
+      message: "It will be hidden from active inventory and new invoices.",
+      confirmLabel: "Archive",
+      variant: "danger",
+    });
+    if (!ok) return;
     setDeletingId(product.id);
     try {
       await api.deleteProduct(product.id);
@@ -301,16 +328,25 @@ export function ProductsPage() {
           </div>
 
           {movementsLoading ? (
-            <div className="glass-panel p-10 text-center text-sm text-slate-400">
-              Loading stock movement log...
-            </div>
+            <ListSkeleton count={4} />
           ) : movements.length === 0 ? (
-            <div className="glass-panel p-10 text-center">
-              <History className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-              <p className="text-sm font-semibold text-slate-200">No stock movements yet</p>
-              <p className="text-xs text-slate-500 mt-1">
-                Issued invoices, received purchase bills, and manual adjustments are logged here automatically.
-              </p>
+            <div className="glass-panel p-10 text-center space-y-3">
+              <History className="w-9 h-9 text-slate-600 mx-auto" />
+              <div>
+                <p className="text-sm font-semibold text-slate-200">No stock movements yet</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Issued invoices, received purchase bills, and manual adjustments are logged here automatically.
+                </p>
+              </div>
+              {movementTypeFilter && (
+                <button
+                  type="button"
+                  onClick={() => setMovementTypeFilter("")}
+                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                >
+                  Show all movement types
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -384,7 +420,7 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => setLowStockOnly((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border transition-colors shrink-0 ${
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 min-h-[42px] text-sm font-medium border transition-colors shrink-0 ${
                 lowStockOnly
                   ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
                   : "bg-obsidian-950/75 text-slate-300 border-slate-700/60 hover:border-slate-600"
@@ -397,18 +433,41 @@ export function ProductsPage() {
 
           {/* List */}
           {loading ? (
-            <div className="glass-panel p-10 text-center text-sm text-slate-400">
-              Loading products...
-            </div>
+            <CardGridSkeleton count={4} />
           ) : products.length === 0 ? (
-            <div className="glass-panel p-10 text-center">
-              <Package className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-              <p className="text-sm font-semibold text-slate-200">No products found</p>
-              <p className="text-xs text-slate-500 mt-1">
-                {search || lowStockOnly
-                  ? "Try clearing your search or low-stock filter."
-                  : "Add your first product with HSN code and GST slab to start billing."}
-              </p>
+            <div className="glass-panel p-10 text-center space-y-3">
+              <Package className="w-9 h-9 text-slate-600 mx-auto" />
+              <div>
+                <p className="text-sm font-semibold text-slate-200">No products found</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {search || lowStockOnly
+                    ? "Try clearing your search or low-stock filter."
+                    : "Add your first product with HSN code and GST slab to start billing."}
+                </p>
+              </div>
+              {search || lowStockOnly ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setLowStockOnly(false);
+                  }}
+                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                >
+                  Clear filters
+                </button>
+              ) : (
+                isAdmin && (
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="btn-primary min-h-[42px] text-xs mx-auto"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add First Product</span>
+                  </button>
+                )
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -492,8 +551,12 @@ export function ProductsPage() {
                           onClick={() => handleDelete(product)}
                           className="btn-danger py-1.5 px-3 text-xs"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === product.id ? "..." : "Delete"}</span>
+                          {deletingId === product.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{deletingId === product.id ? "Archiving..." : "Delete"}</span>
                         </button>
                       </div>
                     )}
@@ -660,12 +723,13 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving..." : editing ? "Save Changes" : "Create Product"}
+            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{saving ? "Saving..." : editing ? "Save Changes" : "Create Product"}</span>
             </button>
           </div>
         </form>
@@ -737,12 +801,13 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => setAdjustProduct(null)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={adjusting} className="btn-primary">
-              {adjusting ? "Updating..." : "Record Adjustment"}
+            <button type="submit" disabled={adjusting} className="btn-primary min-h-[42px]">
+              {adjusting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{adjusting ? "Updating..." : "Record Adjustment"}</span>
             </button>
           </div>
         </form>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Edit3,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -13,6 +14,8 @@ import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
+import { CardGridSkeleton } from "../components/Skeleton";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 
 const EMPTY_FORM = {
@@ -31,6 +34,7 @@ export function CustomersPage() {
 
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 280);
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,7 +46,7 @@ export function CustomersPage() {
     setLoading(true);
     try {
       const data = await api.listCustomers({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
       });
       setCustomers(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -50,11 +54,10 @@ export function CustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, showToast]);
+  }, [debouncedSearch, showToast]);
 
   useEffect(() => {
-    const timer = setTimeout(loadCustomers, 200);
-    return () => clearTimeout(timer);
+    loadCustomers();
   }, [loadCustomers]);
 
   const openCreateModal = useCallback(() => {
@@ -85,6 +88,10 @@ export function CustomersPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!form.name.trim()) {
+      showToast("Customer name is required", "error");
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name.trim(),
@@ -126,7 +133,7 @@ export function CustomersPage() {
             type="button"
             id="add-customer-btn"
             onClick={openCreateModal}
-            className="btn-primary self-start sm:self-auto"
+            className="btn-primary self-start sm:self-auto min-h-[42px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Customer</span>
@@ -151,18 +158,28 @@ export function CustomersPage() {
 
       {/* List */}
       {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading customers...
-        </div>
+        <CardGridSkeleton count={4} />
       ) : customers.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <Users className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No customers found</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {search
-              ? "Try a different search term."
-              : "Add your first customer with state code for accurate CGST/SGST vs IGST billing."}
-          </p>
+        <div className="glass-panel p-10 text-center space-y-3">
+          <Users className="w-9 h-9 text-slate-600 mx-auto" />
+          <div>
+            <p className="text-sm font-semibold text-slate-200">No customers found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {search
+                ? "Try a different search term."
+                : "Add your first customer with state code for accurate CGST/SGST vs IGST billing."}
+            </p>
+          </div>
+          {isAdmin && !search && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="btn-primary py-2 text-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add First Customer</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -197,7 +214,7 @@ export function CustomersPage() {
                   <button
                     type="button"
                     onClick={() => openEditModal(customer)}
-                    className="btn-secondary py-1.5 px-2.5 text-xs shrink-0"
+                    className="btn-secondary py-2 px-3 text-xs shrink-0 min-h-[38px]"
                     aria-label={`Edit ${customer.name}`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -334,16 +351,18 @@ export function CustomersPage() {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-800/80">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
+              disabled={saving}
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving..." : editing ? "Save Changes" : "Add Customer"}
+            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{saving ? "Saving..." : editing ? "Save Changes" : "Add Customer"}</span>
             </button>
           </div>
         </form>

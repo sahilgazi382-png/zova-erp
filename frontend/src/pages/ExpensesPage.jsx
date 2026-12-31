@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Wallet } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Loader2, Plus, Search, Trash2, Wallet } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
+import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
+import { ListSkeleton } from "../components/Skeleton";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { formatDate, formatINR } from "../utils/format";
 
 const CATEGORIES = ["Rent", "Electricity", "Salary", "Transport", "Marketing", "Other"];
@@ -37,9 +41,14 @@ const EMPTY_FORM = {
 export function ExpensesPage() {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [expenses, setExpenses] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const [monthFilter, setMonthFilter] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,10 +74,41 @@ export function ExpensesPage() {
     loadExpenses();
   }, [loadExpenses]);
 
-  const totalAmount = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  useEffect(() => {
+    if (searchParams.get("new") === "1" && isAdmin) {
+      setForm({ ...EMPTY_FORM, expense_date: new Date().toISOString().slice(0, 10) });
+      setModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, isAdmin, setSearchParams]);
+
+  const filteredExpenses = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return expenses.filter((e) => {
+      if (monthFilter && !String(e.expense_date || "").startsWith(monthFilter)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (e.title || "").toLowerCase().includes(q) ||
+        (e.notes || "").toLowerCase().includes(q) ||
+        (e.category || "").toLowerCase().includes(q)
+      );
+    });
+  }, [expenses, debouncedSearch, monthFilter]);
+
+  const totalAmount = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (!form.title.trim()) {
+      showToast("Please enter an expense title", "error");
+      return;
+    }
+    if (!(Number(form.amount) > 0)) {
+      showToast("Amount must be greater than 0", "error");
+      return;
+    }
     setSaving(true);
     try {
       await api.createExpense({
@@ -91,9 +131,14 @@ export function ExpensesPage() {
   };
 
   const handleDelete = async (expense) => {
-    if (!window.confirm(`Delete expense "${expense.title}" (${formatINR(expense.amount)})?`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: "Delete expense?",
+      message: `Remove "${expense.title}" (${formatINR(expense.amount)})? This will update your Net Profit report.`,
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     setDeletingId(expense.id);
     try {
       await api.deleteExpense(expense.id);
@@ -123,7 +168,7 @@ export function ExpensesPage() {
               setForm({ ...EMPTY_FORM, expense_date: new Date().toISOString().slice(0, 10) });
               setModalOpen(true);
             }}
-            className="btn-primary self-start sm:self-auto"
+            className="btn-primary self-start sm:self-auto min-h-[42px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Expense</span>
@@ -140,6 +185,7 @@ export function ExpensesPage() {
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {categoryFilter === "All" ? "Total Expenses" : `${categoryFilter} Spend`}
+              {monthFilter ? ` • ${monthFilter}` : ""}
             </div>
             <div className="font-mono text-2xl font-extrabold text-rose-300 tabular-nums">
               {formatINR(totalAmount)}
@@ -147,7 +193,39 @@ export function ExpensesPage() {
           </div>
         </div>
         <div className="text-xs text-slate-400 font-mono">
-          {expenses.length} {expenses.length === 1 ? "entry" : "entries"}
+          {filteredExpenses.length} {filteredExpenses.length === 1 ? "entry" : "entries"}
+        </div>
+      </div>
+
+      {/* Search & Month Filter */}
+      <div className="glass-panel p-3.5 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            placeholder="Search by title, notes, or category..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="input-field pl-10"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="month"
+            aria-label="Filter by month"
+            value={monthFilter}
+            onChange={(e) => setMonthFilter(e.target.value)}
+            className="input-field font-mono sm:w-44"
+          />
+          {monthFilter && (
+            <button
+              type="button"
+              onClick={() => setMonthFilter("")}
+              className="btn-secondary py-2 px-3 text-xs min-h-[42px]"
+            >
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
@@ -158,7 +236,7 @@ export function ExpensesPage() {
             key={cat}
             type="button"
             onClick={() => setCategoryFilter(cat)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
               categoryFilter === cat
                 ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
                 : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
@@ -171,22 +249,32 @@ export function ExpensesPage() {
 
       {/* List */}
       {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading expenses...
-        </div>
-      ) : expenses.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <Wallet className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No expenses recorded</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {categoryFilter !== "All"
-              ? `No expenses logged under ${categoryFilter}.`
-              : "Log operating expenses to see real net profit on your dashboard."}
-          </p>
+        <ListSkeleton count={4} />
+      ) : filteredExpenses.length === 0 ? (
+        <div className="glass-panel p-10 text-center space-y-3">
+          <Wallet className="w-9 h-9 text-slate-600 mx-auto" />
+          <div>
+            <p className="text-sm font-semibold text-slate-200">No expenses found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {search || monthFilter || categoryFilter !== "All"
+                ? "Try clearing your search or filter selections."
+                : "Log operating expenses to see real net profit on your dashboard."}
+            </p>
+          </div>
+          {isAdmin && !search && !monthFilter && categoryFilter === "All" && (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="btn-primary py-2 text-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Record First Expense</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
-          {expenses.map((exp) => {
+          {filteredExpenses.map((exp) => {
             const catClass = CATEGORY_STYLES[exp.category] || CATEGORY_STYLES.Other;
             return (
               <div
@@ -205,7 +293,8 @@ export function ExpensesPage() {
                     </span>
                   </div>
                   <div className="text-xs text-slate-400 mt-1 font-mono">
-                    {formatDate(exp.expense_date)} • {String(exp.payment_mode || "cash").replace("_", " ").toUpperCase()}
+                    {formatDate(exp.expense_date)} •{" "}
+                    {String(exp.payment_mode || "cash").replace("_", " ").toUpperCase()}
                     {exp.notes && <span className="font-sans text-slate-500"> • {exp.notes}</span>}
                   </div>
                 </div>
@@ -219,10 +308,14 @@ export function ExpensesPage() {
                       type="button"
                       disabled={deletingId === exp.id}
                       onClick={() => handleDelete(exp)}
-                      className="btn-danger py-1.5 px-2.5 text-xs"
+                      className="btn-danger py-2 px-3 text-xs min-h-[38px]"
                       aria-label={`Delete ${exp.title}`}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      {deletingId === exp.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   )}
                 </div>
@@ -337,16 +430,18 @@ export function ExpensesPage() {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-800/80">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
+              disabled={saving}
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving..." : "Save Expense"}
+            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{saving ? "Saving..." : "Save Expense"}</span>
             </button>
           </div>
         </form>

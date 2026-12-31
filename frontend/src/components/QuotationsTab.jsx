@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   FileSpreadsheet,
+  Loader2,
   Plus,
   Send,
   Trash2,
@@ -13,6 +14,7 @@ import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "./Toast";
 import { Modal } from "./Modal";
+import { ListSkeleton } from "./Skeleton";
 import { InvoiceStatusBadge } from "./StatusBadge";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
 import {
@@ -233,16 +235,38 @@ export function QuotationsTab({
       </div>
 
       {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading quotations...
-        </div>
+        <ListSkeleton count={3} />
       ) : quotations.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <FileSpreadsheet className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No quotations found</p>
-          <p className="text-xs text-slate-500 mt-1">
-            Send a GST estimate to a customer and convert it to an invoice in one tap.
-          </p>
+        <div className="glass-panel p-10 text-center space-y-3">
+          <FileSpreadsheet className="w-9 h-9 text-slate-600 mx-auto" />
+          <div>
+            <p className="text-sm font-semibold text-slate-200">No quotations found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {statusFilter !== "all"
+                ? `No ${statusFilter} quotations yet.`
+                : "Send a GST estimate to a customer and convert it to an invoice in one tap."}
+            </p>
+          </div>
+          {statusFilter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className="btn-secondary min-h-[42px] text-xs mx-auto"
+            >
+              Show all quotations
+            </button>
+          ) : (
+            isAdmin && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="btn-primary min-h-[42px] text-xs mx-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create First Quotation</span>
+              </button>
+            )
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -570,7 +594,7 @@ export function QuotationsTab({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
               disabled={submitting}
             >
               Cancel
@@ -579,9 +603,10 @@ export function QuotationsTab({
               type="button"
               onClick={handleCreateQuotation}
               disabled={submitting}
-              className="btn-primary"
+              className="btn-primary min-h-[42px]"
             >
-              {submitting ? "Creating..." : "Save Quotation"}
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{submitting ? "Creating..." : "Save Quotation"}</span>
             </button>
           </div>
         </div>
@@ -606,9 +631,7 @@ export function QuotationsTab({
             <InvoiceStatusBadge status={selectedQuote.status} />
 
             {detailLoading ? (
-              <div className="py-8 text-center text-sm text-slate-400">
-                Loading items...
-              </div>
+              <ListSkeleton count={2} />
             ) : (
               <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
                 {(selectedQuote.items || []).map((item) => (
@@ -667,7 +690,7 @@ export function QuotationsTab({
                     type="button"
                     disabled={busyId === selectedQuote.id}
                     onClick={() => handleConvert(selectedQuote, "draft")}
-                    className="btn-secondary"
+                    className="btn-secondary min-h-[42px]"
                   >
                     Convert as Draft
                   </button>
@@ -675,9 +698,13 @@ export function QuotationsTab({
                     type="button"
                     disabled={busyId === selectedQuote.id}
                     onClick={() => handleConvert(selectedQuote, "issued")}
-                    className="btn-primary"
+                    className="btn-primary min-h-[42px]"
                   >
-                    <ArrowRightCircle className="w-4 h-4" />
+                    {busyId === selectedQuote.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <ArrowRightCircle className="w-4 h-4" />
+                    )}
                     <span>Convert &amp; Issue Invoice</span>
                   </button>
                 </div>

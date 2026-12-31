@@ -3,6 +3,7 @@ import {
   Building2,
   CheckCircle2,
   Info,
+  Loader2,
   Save,
   ShieldCheck,
   UserCheck,
@@ -14,6 +15,7 @@ import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
+import { ListSkeleton } from "../components/Skeleton";
 import { PlanBadge } from "../components/StatusBadge";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 
@@ -231,9 +233,13 @@ export function SettingsPage() {
                 type="submit"
                 id="save-company-settings-btn"
                 disabled={saving}
-                className="btn-primary"
+                className="btn-primary min-h-[42px]"
               >
-                <Save className="w-4 h-4" />
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
                 <span>{saving ? "Saving..." : "Save Settings"}</span>
               </button>
             </div>
@@ -296,9 +302,7 @@ export function SettingsPage() {
 
           {/* Members List */}
           {teamLoading ? (
-            <div className="py-8 text-center text-sm text-slate-400">
-              Loading team members...
-            </div>
+            <ListSkeleton count={2} />
           ) : team.length === 0 ? (
             <div className="py-8 text-center text-sm text-slate-400">
               No team members found.
@@ -521,12 +525,13 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setMemberModalOpen(false)}
-              className="btn-secondary"
+              className="btn-secondary min-h-[42px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={creatingMember} className="btn-primary">
-              {creatingMember ? "Adding..." : "Create Account"}
+            <button type="submit" disabled={creatingMember} className="btn-primary min-h-[42px]">
+              {creatingMember && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{creatingMember ? "Adding..." : "Create Account"}</span>
             </button>
           </div>
         </form>

@@ -5,8 +5,9 @@ import secrets
 from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from auth import create_auth_client, get_current_user, get_supabase_client, require_admin
 from routers.customers import router as customers_router
@@ -36,7 +37,42 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.9.0")
+app = FastAPI(title="ZOVA ERP API", version="0.9.1")
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    code = getattr(exc, "code", None)
+    message = str(exc).lower()
+
+    if code == "22P02" or "invalid input syntax for type uuid" in message:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": "Invalid identifier or input format"},
+        )
+    if code == "23505" or "duplicate key" in message or "unique constraint" in message:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": "A record with these unique details already exists"},
+        )
+    if code == "23503" or "foreign key constraint" in message:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": "Operation references a missing or linked record"},
+        )
+    if code == "23514" or "check constraint" in message:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": "One or more field values violate data constraints"},
+        )
+
+    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An unexpected internal error occurred. Please try again."},
+    )
+
+
 app.include_router(products_router)
 app.include_router(stock_router)
 app.include_router(customers_router)

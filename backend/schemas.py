@@ -589,6 +589,7 @@ class MonthlySummaryPoint(BaseModel):
     month: str
     sales: float
     purchases: float
+    expenses: float = 0.0
 
 
 class ReportsSummaryResponse(BaseModel):
