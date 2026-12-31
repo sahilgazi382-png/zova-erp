@@ -316,4 +316,11 @@ export const api = {
     window.URL.revokeObjectURL(url);
     return filename;
   },
+
+  // Partner Ledger (Stage 13)
+  getLedgerSummary: () => apiRequest("/ledger/summary"),
+  getCustomerLedger: (customerId, params) =>
+    apiRequest(`/ledger/customers/${customerId}`, { params }),
+  getSupplierLedger: (supplierId, params) =>
+    apiRequest(`/ledger/suppliers/${supplierId}`, { params }),
 };

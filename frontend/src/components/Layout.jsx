@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
+  BookOpen,
   Building2,
   FileText,
   LayoutDashboard,
@@ -27,6 +28,7 @@ const SIDEBAR_ITEMS = [
   { to: "/leads", label: "Leads", icon: Target },
   { to: "/invoices", label: "Invoices", icon: FileText },
   { to: "/purchases", label: "Purchases", icon: ShoppingBag },
+  { to: "/ledger", label: "Ledger", icon: BookOpen },
   { to: "/expenses", label: "Expenses", icon: Wallet },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

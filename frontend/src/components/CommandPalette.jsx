@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  BookOpen,
   CornerDownLeft,
   FileText,
   LayoutDashboard,
@@ -54,6 +55,15 @@ const NAV_ITEMS = [
     to: "/purchases",
     icon: ShoppingBag,
     keywords: "vendor po buy supplier bill input tax",
+  },
+  {
+    id: "nav-ledger",
+    group: "Navigation",
+    label: "Partner Ledger",
+    hint: "Customer & supplier statements, ageing",
+    to: "/ledger",
+    icon: BookOpen,
+    keywords: "statement account receivable payable ageing debit credit balance",
   },
   {
     id: "nav-products",

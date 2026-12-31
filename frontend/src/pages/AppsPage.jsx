@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
+  BookOpen,
   FileText,
   LayoutDashboard,
   Package,
@@ -63,6 +64,14 @@ const ERP_APPS = [
     to: "/products",
     icon: Package,
     category: "Operations",
+  },
+  {
+    id: "ledger",
+    name: "Ledger",
+    description: "Partner statements, balances & ageing",
+    to: "/ledger",
+    icon: BookOpen,
+    category: "Finance",
   },
   {
     id: "expenses",

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  BookOpen,
   CheckCircle2,
   Edit3,
   Eye,
@@ -730,31 +732,42 @@ export function PurchasesPage() {
                       </div>
                     </div>
 
-                    {isAdmin && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditSupplier(sup)}
-                          className="btn-secondary py-1.5 px-2.5 text-xs"
-                          aria-label={`Edit ${sup.name}`}
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingSupplierId === sup.id}
-                          onClick={() => handleDeleteSupplier(sup)}
-                          className="btn-danger py-1.5 px-2.5 text-xs"
-                          aria-label={`Delete ${sup.name}`}
-                        >
-                          {deletingSupplierId === sup.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Link
+                        to={`/ledger?type=supplier&id=${sup.id}`}
+                        className="btn-secondary py-1.5 px-2.5 text-xs min-h-[36px]"
+                        title={`View ledger for ${sup.name}`}
+                        aria-label={`View ledger for ${sup.name}`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <span className="hidden sm:inline">View Ledger</span>
+                      </Link>
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditSupplier(sup)}
+                            className="btn-secondary py-1.5 px-2.5 text-xs min-h-[36px]"
+                            aria-label={`Edit ${sup.name}`}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingSupplierId === sup.id}
+                            onClick={() => handleDeleteSupplier(sup)}
+                            className="btn-danger py-1.5 px-2.5 text-xs min-h-[36px]"
+                            aria-label={`Delete ${sup.name}`}
+                          >
+                            {deletingSupplierId === sup.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5 text-xs text-zinc-300 pt-2 border-t border-[#27272a]/80">

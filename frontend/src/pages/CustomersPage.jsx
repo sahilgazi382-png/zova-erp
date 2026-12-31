@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
+  BookOpen,
   Edit3,
   Loader2,
   Mail,
@@ -212,17 +213,28 @@ export function CustomersPage() {
                     )}
                   </div>
                 </div>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(customer)}
-                    className="btn-secondary py-2 px-3 text-xs shrink-0 min-h-[38px]"
-                    aria-label={`Edit ${customer.name}`}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Link
+                    to={`/ledger?type=customer&id=${customer.id}`}
+                    className="btn-secondary py-2 px-2.5 text-xs min-h-[38px]"
+                    title={`View ledger for ${customer.name}`}
+                    aria-label={`View ledger for ${customer.name}`}
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Edit</span>
-                  </button>
-                )}
+                    <BookOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span className="hidden sm:inline">View Ledger</span>
+                  </Link>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(customer)}
+                      className="btn-secondary py-2 px-2.5 text-xs min-h-[38px]"
+                      aria-label={`Edit ${customer.name}`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      <span className="hidden sm:inline">Edit</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-1.5 text-xs text-zinc-300 pt-2 border-t border-[#27272a]/80">
