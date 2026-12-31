@@ -1,5 +1,7 @@
+from datetime import date
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -23,6 +25,8 @@ class CompanyInfo(BaseModel):
     id: str
     name: str
     slug: str
+    gstin: Optional[str] = None
+    state_code: Optional[str] = None
     is_active: bool = True
 
 
@@ -175,3 +179,198 @@ class ProductResponse(BaseModel):
     is_active: bool
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
+
+
+class CustomerCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = Field(default=None, max_length=20)
+    state_code: Optional[str] = Field(default=None, max_length=10)
+    billing_address: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("phone", "billing_address")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+    @field_validator("gstin", "state_code")
+    @classmethod
+    def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class CustomerUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = Field(default=None, max_length=20)
+    state_code: Optional[str] = Field(default=None, max_length=10)
+    billing_address: Optional[str] = Field(default=None, max_length=500)
+    is_active: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def strip_optional_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("phone", "billing_address")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+    @field_validator("gstin", "state_code")
+    @classmethod
+    def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class CustomerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    name: str
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    gstin: Optional[str] = None
+    state_code: Optional[str] = None
+    billing_address: Optional[str] = None
+    is_active: bool
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class InvoiceItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    description: Optional[str] = Field(default=None, max_length=250)
+    hsn_code: Optional[str] = Field(default=None, max_length=20)
+    gst_rate: Optional[Decimal] = None
+
+    @field_validator("description", "hsn_code")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("gst_rate")
+    @classmethod
+    def validate_optional_gst(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if value not in VALID_GST_RATES:
+            raise ValueError("gst_rate must be one of 0, 5, 12, 18, 28")
+        return value.quantize(Decimal("0.01"))
+
+
+class InvoiceCreate(BaseModel):
+    customer_id: UUID
+    invoice_number: Optional[str] = Field(default=None, max_length=64)
+    invoice_date: Optional[date] = None
+    status: Literal["draft", "issued"] = "draft"
+    place_of_supply: Optional[str] = Field(default=None, max_length=10)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    items: list[InvoiceItemCreate] = Field(..., min_length=1)
+
+    @field_validator("invoice_number", "notes")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("place_of_supply")
+    @classmethod
+    def normalize_state_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class InvoiceStatusUpdate(BaseModel):
+    status: Literal["draft", "issued", "paid", "cancelled"]
+
+
+class InvoiceItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    invoice_id: str
+    product_id: str
+    description: str
+    hsn_code: Optional[str] = None
+    qty: float
+    unit_price: float
+    gst_rate: float
+    taxable_amount: float
+    cgst_amount: float
+    sgst_amount: float
+    igst_amount: float
+    line_total: float
+
+
+class InvoiceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    customer_id: str
+    invoice_number: str
+    invoice_date: str
+    status: str
+    place_of_supply: Optional[str] = None
+    subtotal: float
+    cgst_total: float
+    sgst_total: float
+    igst_total: float
+    grand_total: float
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+    items: Optional[list[InvoiceItemResponse]] = None

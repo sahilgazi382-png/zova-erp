@@ -9,6 +9,8 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from auth import create_auth_client, get_current_user, get_supabase_client
+from routers.customers import router as customers_router
+from routers.invoices import router as invoices_router
 from routers.products import router as products_router
 from schemas import (
     AuthResponse,
@@ -24,8 +26,10 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.3.0")
+app = FastAPI(title="ZOVA ERP API", version="0.4.0")
 app.include_router(products_router)
+app.include_router(customers_router)
+app.include_router(invoices_router)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
@@ -68,6 +72,8 @@ def _build_company_info(row: dict) -> CompanyInfo:
         id=str(row["id"]),
         name=row["name"],
         slug=row["slug"],
+        gstin=row.get("gstin"),
+        state_code=row.get("state_code"),
         is_active=bool(row.get("is_active", True)),
     )
 
@@ -132,7 +138,7 @@ def _fetch_company_and_subscription(
 ) -> tuple[CompanyInfo, Optional[SubscriptionInfo]]:
     company_res = (
         admin_client.table("companies")
-        .select("id, name, slug, is_active")
+        .select("id, name, slug, gstin, state_code, is_active")
         .eq("id", company_id)
         .limit(1)
         .execute()
