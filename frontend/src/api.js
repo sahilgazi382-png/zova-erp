@@ -177,4 +177,56 @@ export const api = {
       method: "PATCH",
       body: { status },
     }),
+
+  // Suppliers
+  listSuppliers: (params) => apiRequest("/suppliers", { params }),
+  getSupplier: (id) => apiRequest(`/suppliers/${id}`),
+  createSupplier: (payload) =>
+    apiRequest("/suppliers", { method: "POST", body: payload }),
+  updateSupplier: (id, payload) =>
+    apiRequest(`/suppliers/${id}`, { method: "PATCH", body: payload }),
+  deleteSupplier: (id) => apiRequest(`/suppliers/${id}`, { method: "DELETE" }),
+
+  // Purchase Bills
+  listPurchases: (params) => apiRequest("/purchases", { params }),
+  getPurchase: (id) => apiRequest(`/purchases/${id}`),
+  createPurchase: (payload) =>
+    apiRequest("/purchases", { method: "POST", body: payload }),
+  updatePurchaseStatus: (id, status) =>
+    apiRequest(`/purchases/${id}/status`, {
+      method: "PATCH",
+      body: { status },
+    }),
+
+  // Reports
+  reportsSummary: () => apiRequest("/reports/summary"),
+  downloadSalesCsv: async () => {
+    const token = getStoredToken();
+    const response = await fetch(`${API_BASE_URL}/reports/sales-csv`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) {
+      if (response.status === 401 && typeof unauthorizedHandler === "function") {
+        unauthorizedHandler();
+      }
+      const text = await response.text().catch(() => "");
+      throw new ApiError(text || `Export failed (${response.status})`, response.status);
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename =
+      match?.[1] || `zova-sales-gstr1-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return filename;
+  },
 };

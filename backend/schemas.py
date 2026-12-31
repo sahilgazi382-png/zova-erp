@@ -398,3 +398,214 @@ class InvoiceResponse(BaseModel):
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
     items: Optional[list[InvoiceItemResponse]] = None
+
+
+class SupplierCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = Field(default=None, max_length=20)
+    state_code: Optional[str] = Field(default=None, max_length=10)
+    address: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("phone", "address")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+    @field_validator("gstin", "state_code")
+    @classmethod
+    def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class SupplierUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = Field(default=None, max_length=20)
+    state_code: Optional[str] = Field(default=None, max_length=10)
+    address: Optional[str] = Field(default=None, max_length=500)
+    is_active: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def strip_optional_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("phone", "address")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+    @field_validator("gstin", "state_code")
+    @classmethod
+    def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class SupplierResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    name: str
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    gstin: Optional[str] = None
+    state_code: Optional[str] = None
+    address: Optional[str] = None
+    is_active: bool
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class PurchaseBillItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_cost: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    description: Optional[str] = Field(default=None, max_length=250)
+    hsn_code: Optional[str] = Field(default=None, max_length=20)
+    gst_rate: Optional[Decimal] = None
+
+    @field_validator("description", "hsn_code")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("gst_rate")
+    @classmethod
+    def validate_optional_gst(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if value not in VALID_GST_RATES:
+            raise ValueError("gst_rate must be one of 0, 5, 12, 18, 28")
+        return value.quantize(Decimal("0.01"))
+
+
+class PurchaseBillCreate(BaseModel):
+    supplier_id: UUID
+    bill_number: Optional[str] = Field(default=None, max_length=64)
+    bill_date: Optional[date] = None
+    status: Literal["draft", "received"] = "draft"
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    items: list[PurchaseBillItemCreate] = Field(..., min_length=1)
+
+    @field_validator("bill_number", "notes")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PurchaseBillStatusUpdate(BaseModel):
+    status: Literal["draft", "received", "paid", "cancelled"]
+
+
+class PurchaseBillItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    bill_id: str
+    product_id: str
+    description: str
+    hsn_code: Optional[str] = None
+    qty: float
+    unit_cost: float
+    gst_rate: float
+    taxable_amount: float
+    cgst_amount: float
+    sgst_amount: float
+    igst_amount: float
+    line_total: float
+
+
+class PurchaseBillResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    supplier_id: str
+    bill_number: str
+    bill_date: str
+    status: str
+    subtotal: float
+    cgst_total: float
+    sgst_total: float
+    igst_total: float
+    grand_total: float
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+    items: Optional[list[PurchaseBillItemResponse]] = None
+
+
+class MonthlySummaryPoint(BaseModel):
+    month: str
+    sales: float
+    purchases: float
+
+
+class ReportsSummaryResponse(BaseModel):
+    total_sales: float
+    sales_taxable: float
+    output_gst: float
+    paid_sales: float
+    total_purchases: float
+    purchases_taxable: float
+    input_gst: float
+    gross_profit_estimate: float
+    net_gst_payable: float
+    total_invoices: int
+    total_purchase_bills: int
+    total_products: int
+    low_stock_count: int
+    sales_by_status: dict[str, int]
+    purchases_by_status: dict[str, int]
+    monthly: list[MonthlySummaryPoint]
+

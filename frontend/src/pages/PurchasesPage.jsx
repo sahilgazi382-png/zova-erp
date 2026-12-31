@@ -1,0 +1,1039 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  Edit3,
+  Eye,
+  Mail,
+  MapPin,
+  PackageCheck,
+  Phone,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  XCircle,
+} from "lucide-react";
+import { api } from "../api";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../components/Toast";
+import { Modal } from "../components/Modal";
+import { InvoiceStatusBadge } from "../components/StatusBadge";
+import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStates";
+import {
+  calculateInvoicePreview,
+  formatDate,
+  formatINR,
+  formatQty,
+} from "../utils/format";
+
+const BILL_STATUS_FILTERS = ["all", "draft", "received", "paid", "cancelled"];
+
+const EMPTY_SUPPLIER = {
+  name: "",
+  phone: "",
+  email: "",
+  gstin: "",
+  state_code: "",
+  address: "",
+};
+
+function makeEmptyLine() {
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    product_id: "",
+    qty: "1",
+    unit_cost: "",
+    gst_rate: "18",
+  };
+}
+
+export function PurchasesPage() {
+  const { company, isAdmin } = useAuth();
+  const { showToast } = useToast();
+
+  const [activeTab, setActiveTab] = useState("bills");
+  const [bills, setBills] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [supplierSearch, setSupplierSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  // Purchase bill modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [supplierId, setSupplierId] = useState("");
+  const [billNumber, setBillNumber] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState([makeEmptyLine()]);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Bill detail modal
+  const [selectedBill, setSelectedBill] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  // Supplier modal
+  const [supplierModalOpen, setSupplierModalOpen] = useState(false);
+  const [editingSupplier, setEditingSupplier] = useState(null);
+  const [supplierForm, setSupplierForm] = useState(EMPTY_SUPPLIER);
+  const [savingSupplier, setSavingSupplier] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [billData, supData, prodData] = await Promise.all([
+        api.listPurchases(statusFilter !== "all" ? { status: statusFilter } : undefined),
+        api.listSuppliers(supplierSearch.trim() ? { search: supplierSearch.trim() } : undefined),
+        api.listProducts(),
+      ]);
+      setBills(Array.isArray(billData) ? billData : []);
+      setSuppliers(Array.isArray(supData) ? supData : []);
+      setProducts(Array.isArray(prodData) ? prodData : []);
+    } catch (err) {
+      showToast(err.message || "Failed to load purchases data", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, supplierSearch, showToast]);
+
+  useEffect(() => {
+    const timer = setTimeout(loadAll, 180);
+    return () => clearTimeout(timer);
+  }, [loadAll]);
+
+  const supplierMap = useMemo(
+    () => Object.fromEntries(suppliers.map((s) => [s.id, s])),
+    [suppliers]
+  );
+  const productMap = useMemo(
+    () => Object.fromEntries(products.map((p) => [p.id, p])),
+    [products]
+  );
+
+  // Purchase bill handlers
+  const openCreateBillModal = () => {
+    setSupplierId("");
+    setBillNumber("");
+    setNotes("");
+    setLines([makeEmptyLine()]);
+    setCreateOpen(true);
+  };
+
+  const handleLineProductChange = (lineKey, nextProductId) => {
+    const prod = productMap[nextProductId];
+    setLines((prev) =>
+      prev.map((line) =>
+        line.key === lineKey
+          ? {
+              ...line,
+              product_id: nextProductId,
+              unit_cost: prod ? String(prod.purchase_price) : line.unit_cost,
+              gst_rate: prod ? String(Number(prod.gst_rate)) : line.gst_rate,
+            }
+          : line
+      )
+    );
+  };
+
+  const handleLineFieldChange = (lineKey, field, value) => {
+    setLines((prev) =>
+      prev.map((line) => (line.key === lineKey ? { ...line, [field]: value } : line))
+    );
+  };
+
+  const addLine = () => setLines((prev) => [...prev, makeEmptyLine()]);
+  const removeLine = (lineKey) =>
+    setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== lineKey) : prev));
+
+  const selectedSupplier = supplierMap[supplierId];
+  const preview = useMemo(
+    () =>
+      calculateInvoicePreview({
+        items: lines.map((l) => ({
+          qty: l.qty,
+          unit_price: l.unit_cost,
+          gst_rate: l.gst_rate,
+        })),
+        companyStateCode: company?.state_code,
+        supplyStateCode: selectedSupplier?.state_code,
+      }),
+    [lines, company?.state_code, selectedSupplier?.state_code]
+  );
+
+  const handleCreateBill = async (targetStatus) => {
+    if (!supplierId) {
+      showToast("Please select a supplier", "error");
+      return;
+    }
+    const validItems = lines.filter((l) => l.product_id && Number(l.qty) > 0);
+    if (validItems.length === 0) {
+      showToast("Add at least one product line item with quantity > 0", "error");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        supplier_id: supplierId,
+        bill_number: billNumber.trim() || null,
+        status: targetStatus,
+        notes: notes.trim() || null,
+        items: validItems.map((line) => ({
+          product_id: line.product_id,
+          qty: Number(line.qty),
+          unit_cost: line.unit_cost !== "" ? Number(line.unit_cost) : undefined,
+          gst_rate: Number(line.gst_rate),
+        })),
+      };
+
+      const created = await api.createPurchase(payload);
+      showToast(
+        `Bill ${created.bill_number} ${
+          targetStatus === "received"
+            ? "received & stock added"
+            : "saved as draft"
+        }`,
+        "success"
+      );
+      setCreateOpen(false);
+      loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to create purchase bill", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBillStatusChange = async (bill, nextStatus) => {
+    if (
+      nextStatus === "cancelled" &&
+      !window.confirm(
+        `Cancel purchase bill ${bill.bill_number}?${
+          bill.status === "received" ? " Added stock will be deducted back." : ""
+        }`
+      )
+    ) {
+      return;
+    }
+    setUpdatingId(bill.id);
+    try {
+      const updated = await api.updatePurchaseStatus(bill.id, nextStatus);
+      showToast(`Bill ${updated.bill_number} marked as ${nextStatus}`, "success");
+      if (selectedBill?.id === bill.id) {
+        setSelectedBill(updated);
+      }
+      loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to update bill status", "error");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const openBillDetail = async (bill) => {
+    setDetailLoading(true);
+    setSelectedBill(bill);
+    try {
+      const full = await api.getPurchase(bill.id);
+      setSelectedBill(full);
+    } catch (err) {
+      showToast(err.message || "Failed to load bill details", "error");
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  // Supplier handlers
+  const openCreateSupplier = () => {
+    setEditingSupplier(null);
+    setSupplierForm(EMPTY_SUPPLIER);
+    setSupplierModalOpen(true);
+  };
+
+  const openEditSupplier = (supplier) => {
+    setEditingSupplier(supplier);
+    setSupplierForm({
+      name: supplier.name || "",
+      phone: supplier.phone || "",
+      email: supplier.email || "",
+      gstin: supplier.gstin || "",
+      state_code: supplier.state_code || "",
+      address: supplier.address || "",
+    });
+    setSupplierModalOpen(true);
+  };
+
+  const handleSaveSupplier = async (e) => {
+    e.preventDefault();
+    setSavingSupplier(true);
+    const payload = {
+      name: supplierForm.name.trim(),
+      phone: supplierForm.phone.trim() || null,
+      email: supplierForm.email.trim() || null,
+      gstin: supplierForm.gstin.trim().toUpperCase() || null,
+      state_code: supplierForm.state_code.trim().toUpperCase() || null,
+      address: supplierForm.address.trim() || null,
+    };
+
+    try {
+      if (editingSupplier) {
+        await api.updateSupplier(editingSupplier.id, payload);
+        showToast("Supplier updated", "success");
+      } else {
+        await api.createSupplier(payload);
+        showToast("Supplier added", "success");
+      }
+      setSupplierModalOpen(false);
+      loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to save supplier", "error");
+    } finally {
+      setSavingSupplier(false);
+    }
+  };
+
+  const handleDeleteSupplier = async (supplier) => {
+    if (!window.confirm(`Archive supplier "${supplier.name}"?`)) return;
+    try {
+      await api.deleteSupplier(supplier.id);
+      showToast(`Archived ${supplier.name}`, "success");
+      loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to archive supplier", "error");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+            Purchases &amp; Suppliers
+          </h1>
+          <p className="text-sm text-slate-400 mt-0.5">
+            Track input GST purchase bills, auto stock-in inventory, and supplier GSTINs.
+          </p>
+        </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            id={activeTab === "bills" ? "new-purchase-btn" : "new-supplier-btn"}
+            onClick={activeTab === "bills" ? openCreateBillModal : openCreateSupplier}
+            className="btn-primary self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{activeTab === "bills" ? "New Purchase Bill" : "Add Supplier"}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Section Tabs */}
+      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-xl bg-obsidian-950/80 border border-slate-800/80">
+        <button
+          type="button"
+          onClick={() => setActiveTab("bills")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "bills"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
+          }`}
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span>Purchase Bills ({bills.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("suppliers")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "suppliers"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
+          }`}
+        >
+          <Truck className="w-4 h-4" />
+          <span>Suppliers ({suppliers.length})</span>
+        </button>
+      </div>
+
+      {activeTab === "bills" ? (
+        <>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {BILL_STATUS_FILTERS.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
+                  statusFilter === st
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                    : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="glass-panel p-10 text-center text-sm text-slate-400">
+              Loading purchase bills...
+            </div>
+          ) : bills.length === 0 ? (
+            <div className="glass-panel p-10 text-center">
+              <ShoppingBag className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+              <p className="text-sm font-semibold text-slate-200">No purchase bills yet</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Add a supplier first, then record bills to automatically add product stock and track Input GST.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {bills.map((bill) => {
+                const sup = supplierMap[bill.supplier_id];
+                const isInter = Number(bill.igst_total) > 0;
+                const busy = updatingId === bill.id;
+                return (
+                  <div
+                    key={bill.id}
+                    className="glass-panel p-4 flex flex-col gap-3.5 hover:border-slate-600/60 transition-colors"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-base font-bold text-slate-100">
+                            {bill.bill_number}
+                          </span>
+                          <InvoiceStatusBadge status={bill.status} />
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/60">
+                            {isInter ? "IGST Input" : "CGST+SGST Input"}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400 mt-1.5">
+                          <span className="text-slate-200 font-medium">
+                            {sup?.name || "Supplier"}
+                          </span>{" "}
+                          • {formatDate(bill.bill_date)}
+                        </div>
+                      </div>
+                      <div className="sm:text-right shrink-0">
+                        <div className="font-mono text-lg font-extrabold text-amber-300 tabular-nums">
+                          {formatINR(bill.grand_total)}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          Taxable {formatINR(bill.subtotal)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/70">
+                      <button
+                        type="button"
+                        onClick={() => openBillDetail(bill)}
+                        className="btn-secondary py-1.5 px-3 text-xs"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Items</span>
+                      </button>
+
+                      {isAdmin && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {bill.status === "draft" && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleBillStatusChange(bill, "received")}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 px-3 py-1.5 text-xs font-semibold text-teal-300 transition-colors disabled:opacity-50"
+                            >
+                              <PackageCheck className="w-3.5 h-3.5" />
+                              <span>Receive &amp; Stock In</span>
+                            </button>
+                          )}
+                          {bill.status === "received" && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleBillStatusChange(bill, "paid")}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Mark Paid</span>
+                            </button>
+                          )}
+                          {(bill.status === "draft" || bill.status === "received") && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleBillStatusChange(bill, "cancelled")}
+                              className="btn-danger py-1.5 px-3 text-xs"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Cancel</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="glass-panel p-3.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                placeholder="Search suppliers by name, phone, email, or GSTIN..."
+                value={supplierSearch}
+                onChange={(e) => setSupplierSearch(e.target.value)}
+                className="input-field pl-10"
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="glass-panel p-10 text-center text-sm text-slate-400">
+              Loading suppliers...
+            </div>
+          ) : suppliers.length === 0 ? (
+            <div className="glass-panel p-10 text-center">
+              <Truck className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+              <p className="text-sm font-semibold text-slate-200">No suppliers found</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Add suppliers with their GSTIN and state code to record purchase bills.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {suppliers.map((sup) => (
+                <div
+                  key={sup.id}
+                  className="glass-panel p-4 flex flex-col justify-between gap-3.5 hover:border-slate-600/60 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-100 truncate">
+                        {sup.name}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                        {sup.gstin ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-amber-500/12 text-amber-300 border border-amber-500/25">
+                            GSTIN: {sup.gstin}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-slate-800 text-slate-400 border border-slate-700/60">
+                            Unregistered
+                          </span>
+                        )}
+                        {sup.state_code && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                            State {sup.state_code}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditSupplier(sup)}
+                          className="btn-secondary py-1.5 px-2.5 text-xs"
+                          aria-label={`Edit ${sup.name}`}
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSupplier(sup)}
+                          className="btn-danger py-1.5 px-2.5 text-xs"
+                          aria-label={`Delete ${sup.name}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-slate-800/70">
+                    {sup.phone && (
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span className="font-mono">{sup.phone}</span>
+                      </div>
+                    )}
+                    {sup.email && (
+                      <div className="flex items-center gap-2 truncate">
+                        <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span className="truncate">{sup.email}</span>
+                      </div>
+                    )}
+                    {(sup.address || sup.state_code) && (
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                        <span className="text-slate-400">
+                          {sup.address || getStateLabel(sup.state_code)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Create Purchase Bill Modal */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="New Purchase Bill"
+        subtitle="Mark as Received to automatically increment product stock levels."
+        size="xl"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="po-supplier" className="label-text">
+                Supplier *
+              </label>
+              <select
+                id="po-supplier"
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="input-field"
+              >
+                <option value="">Select supplier...</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.state_code ? `(State ${s.state_code})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="po-number" className="label-text">
+                Bill Number (Optional)
+              </label>
+              <input
+                id="po-number"
+                type="text"
+                placeholder="Auto: PO-YYYYMMDD-XXXX"
+                value={billNumber}
+                onChange={(e) => setBillNumber(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="label-text mb-0">Purchased Items</span>
+              <button
+                type="button"
+                onClick={addLine}
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Item</span>
+              </button>
+            </div>
+
+            {lines.map((line, index) => {
+              const linePreview = preview.lines[index] || { line_total: 0, taxable_amount: 0 };
+              const prod = productMap[line.product_id];
+              return (
+                <div
+                  key={line.key}
+                  className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3 space-y-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Product line ${index + 1}`}
+                      value={line.product_id}
+                      onChange={(e) => handleLineProductChange(line.key, e.target.value)}
+                      className="input-field py-2 text-xs flex-1"
+                    >
+                      <option value="">Select product...</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} — Cost {formatINR(p.purchase_price)} (Stock: {formatQty(p.stock_qty)})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => removeLine(line.key)}
+                      disabled={lines.length === 1}
+                      className="p-2 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        Qty {prod ? `(${prod.unit})` : ""}
+                      </span>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={line.qty}
+                        onChange={(e) => handleLineFieldChange(line.key, "qty", e.target.value)}
+                        className="input-field py-1.5 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        Unit Cost (₹)
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.unit_cost}
+                        onChange={(e) =>
+                          handleLineFieldChange(line.key, "unit_cost", e.target.value)
+                        }
+                        placeholder="0.00"
+                        className="input-field py-1.5 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        GST %
+                      </span>
+                      <select
+                        value={line.gst_rate}
+                        onChange={(e) =>
+                          handleLineFieldChange(line.key, "gst_rate", e.target.value)
+                        }
+                        className="input-field py-1.5 text-xs font-mono"
+                      >
+                        {GST_RATES.map((r) => (
+                          <option key={r} value={String(r)}>
+                            {r}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1">
+                    <span>Taxable: {formatINR(linePreview.taxable_amount || 0)}</span>
+                    <span className="text-slate-200 font-semibold">
+                      Line: {formatINR(linePreview.line_total || 0)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div>
+            <label htmlFor="po-notes" className="label-text">
+              Notes (Optional)
+            </label>
+            <textarea
+              id="po-notes"
+              rows={2}
+              placeholder="Supplier reference, transport details..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input-field resize-none text-xs"
+            />
+          </div>
+
+          {/* Input GST Preview */}
+          <div className="rounded-xl bg-amber-500/8 border border-amber-500/25 p-4 space-y-1.5 font-mono text-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-sans text-xs font-bold uppercase tracking-wider text-amber-300">
+                Input GST Summary
+              </span>
+              <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30 text-[11px]">
+                {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
+              </span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>Subtotal (Taxable)</span>
+              <span className="tabular-nums">{formatINR(preview.subtotal)}</span>
+            </div>
+            {preview.isInterState ? (
+              <div className="flex justify-between text-slate-300">
+                <span>IGST (Input Credit)</span>
+                <span className="tabular-nums">{formatINR(preview.igstTotal)}</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between text-slate-300">
+                  <span>CGST (Input Credit)</span>
+                  <span className="tabular-nums">{formatINR(preview.cgstTotal)}</span>
+                </div>
+                <div className="flex justify-between text-slate-300">
+                  <span>SGST (Input Credit)</span>
+                  <span className="tabular-nums">{formatINR(preview.sgstTotal)}</span>
+                </div>
+              </>
+            )}
+            <div className="flex justify-between text-sm font-bold text-slate-50 pt-2 mt-1 border-t border-amber-500/25">
+              <span>Grand Total</span>
+              <span className="tabular-nums text-amber-300">
+                {formatINR(preview.grandTotal)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="btn-secondary"
+              disabled={submitting}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreateBill("draft")}
+              disabled={submitting}
+              className="btn-secondary border-slate-600/70"
+            >
+              Save as Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreateBill("received")}
+              disabled={submitting}
+              className="btn-primary"
+            >
+              <PackageCheck className="w-4 h-4" />
+              <span>{submitting ? "Saving..." : "Receive & Stock In"}</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Bill Detail Modal */}
+      <Modal
+        open={Boolean(selectedBill)}
+        onClose={() => setSelectedBill(null)}
+        title={selectedBill ? selectedBill.bill_number : "Purchase Bill"}
+        subtitle={
+          selectedBill
+            ? `${supplierMap[selectedBill.supplier_id]?.name || "Supplier"} • ${formatDate(
+                selectedBill.bill_date
+              )}`
+            : ""
+        }
+        size="lg"
+      >
+        {selectedBill && (
+          <div className="space-y-4">
+            <InvoiceStatusBadge status={selectedBill.status} />
+
+            {detailLoading ? (
+              <div className="py-8 text-center text-sm text-slate-400">
+                Loading bill items...
+              </div>
+            ) : (
+              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
+                {(selectedBill.items || []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-100">{item.description}</div>
+                      <div className="font-mono text-slate-400 mt-1">
+                        {formatQty(item.qty)} × {formatINR(item.unit_cost)} • GST{" "}
+                        {Number(item.gst_rate)}%
+                        {item.hsn_code ? ` • HSN ${item.hsn_code}` : ""}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-bold text-slate-100 tabular-nums">
+                        {formatINR(item.line_total)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {Number(item.igst_amount) > 0
+                          ? `IGST ${formatINR(item.igst_amount)}`
+                          : `C ${formatINR(item.cgst_amount)} + S ${formatINR(
+                              item.sgst_amount
+                            )}`}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-xl bg-obsidian-950/60 border border-slate-800/80 p-3.5 font-mono text-xs space-y-1.5">
+              <div className="flex justify-between text-slate-300">
+                <span>Subtotal</span>
+                <span>{formatINR(selectedBill.subtotal)}</span>
+              </div>
+              {Number(selectedBill.igst_total) > 0 ? (
+                <div className="flex justify-between text-slate-300">
+                  <span>IGST Input</span>
+                  <span>{formatINR(selectedBill.igst_total)}</span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between text-slate-300">
+                    <span>CGST Input</span>
+                    <span>{formatINR(selectedBill.cgst_total)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-300">
+                    <span>SGST Input</span>
+                    <span>{formatINR(selectedBill.sgst_total)}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between text-sm font-bold text-amber-300 pt-2 border-t border-slate-800">
+                <span>Grand Total</span>
+                <span>{formatINR(selectedBill.grand_total)}</span>
+              </div>
+            </div>
+
+            {selectedBill.notes && (
+              <p className="text-xs text-slate-400 bg-obsidian-950/50 rounded-xl p-3 border border-slate-800/70">
+                {selectedBill.notes}
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Supplier Add / Edit Modal */}
+      <Modal
+        open={supplierModalOpen}
+        onClose={() => setSupplierModalOpen(false)}
+        title={editingSupplier ? "Edit Supplier" : "Add Supplier"}
+        subtitle="Add vendor GSTIN and state code for accurate Input Tax Credit tracking."
+      >
+        <form onSubmit={handleSaveSupplier} className="space-y-4">
+          <div>
+            <label htmlFor="sup-name" className="label-text">
+              Supplier Name *
+            </label>
+            <input
+              id="sup-name"
+              type="text"
+              required
+              placeholder="e.g. Apex Wholesale Distributors"
+              value={supplierForm.name}
+              onChange={(e) => setSupplierForm({ ...supplierForm, name: e.target.value })}
+              className="input-field"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="sup-phone" className="label-text">
+                Phone
+              </label>
+              <input
+                id="sup-phone"
+                type="tel"
+                placeholder="+91 98765 43210"
+                value={supplierForm.phone}
+                onChange={(e) => setSupplierForm({ ...supplierForm, phone: e.target.value })}
+                className="input-field font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="sup-email" className="label-text">
+                Email
+              </label>
+              <input
+                id="sup-email"
+                type="email"
+                placeholder="accounts@supplier.com"
+                value={supplierForm.email}
+                onChange={(e) => setSupplierForm({ ...supplierForm, email: e.target.value })}
+                className="input-field"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="sup-gstin" className="label-text">
+                GSTIN
+              </label>
+              <input
+                id="sup-gstin"
+                type="text"
+                maxLength={20}
+                placeholder="e.g. 27ABCDE1234F1Z5"
+                value={supplierForm.gstin}
+                onChange={(e) =>
+                  setSupplierForm({ ...supplierForm, gstin: e.target.value.toUpperCase() })
+                }
+                className="input-field font-mono uppercase"
+              />
+            </div>
+            <div>
+              <label htmlFor="sup-state" className="label-text">
+                State Code
+              </label>
+              <select
+                id="sup-state"
+                value={supplierForm.state_code}
+                onChange={(e) => setSupplierForm({ ...supplierForm, state_code: e.target.value })}
+                className="input-field"
+              >
+                <option value="">Select state...</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code} — {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="sup-address" className="label-text">
+              Address
+            </label>
+            <textarea
+              id="sup-address"
+              rows={2}
+              placeholder="Warehouse/billing address"
+              value={supplierForm.address}
+              onChange={(e) => setSupplierForm({ ...supplierForm, address: e.target.value })}
+              className="input-field resize-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setSupplierModalOpen(false)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={savingSupplier} className="btn-primary">
+              {savingSupplier
+                ? "Saving..."
+                : editingSupplier
+                ? "Save Changes"
+                : "Add Supplier"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 const INVOICE_STYLES = {
   draft: "bg-slate-500/15 text-slate-300 border-slate-500/30",
   issued: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  received: "bg-teal-500/15 text-teal-300 border-teal-500/30",
   paid: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
   cancelled: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };

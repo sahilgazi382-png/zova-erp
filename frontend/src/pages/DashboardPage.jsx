@@ -3,38 +3,48 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
+  Download,
   FileText,
   IndianRupee,
   Package,
   Plus,
   RefreshCw,
+  ShoppingBag,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../components/Toast";
 import { InvoiceStatusBadge, PlanBadge } from "../components/StatusBadge";
 import { formatDate, formatINR } from "../utils/format";
 
 export function DashboardPage() {
   const { user, company, subscription, isAdmin } = useAuth();
+  const { showToast } = useToast();
+
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
 
   const loadSummary = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [prods, custs, invs] = await Promise.all([
+      const [prods, custs, invs, report] = await Promise.all([
         api.listProducts(),
         api.listCustomers(),
         api.listInvoices(),
+        api.reportsSummary(),
       ]);
       setProducts(Array.isArray(prods) ? prods : []);
       setCustomers(Array.isArray(custs) ? custs : []);
       setInvoices(Array.isArray(invs) ? invs : []);
+      setSummary(report || null);
     } catch (err) {
       setError(err.message || "Failed to load dashboard summary.");
     } finally {
@@ -46,18 +56,29 @@ export function DashboardPage() {
     loadSummary();
   }, [loadSummary]);
 
-  const lowStockCount = products.filter(
-    (p) => Number(p.stock_qty) <= Number(p.low_stock_threshold)
-  ).length;
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const filename = await api.downloadSalesCsv();
+      showToast(`Downloaded ${filename}`, "success");
+    } catch (err) {
+      showToast(err.message || "Failed to export sales CSV", "error");
+    } finally {
+      setExporting(false);
+    }
+  };
 
-  const activeInvoices = invoices.filter((i) => i.status !== "cancelled");
-  const totalRevenue = activeInvoices.reduce(
-    (sum, inv) => sum + (Number(inv.grand_total) || 0),
-    0
-  );
-  const paidRevenue = invoices
-    .filter((i) => i.status === "paid")
-    .reduce((sum, inv) => sum + (Number(inv.grand_total) || 0), 0);
+  const lowStockCount =
+    summary?.low_stock_count ??
+    products.filter((p) => Number(p.stock_qty) <= Number(p.low_stock_threshold)).length;
+
+  const totalRevenue = summary?.total_sales ?? 0;
+  const paidRevenue = summary?.paid_sales ?? 0;
+  const totalPurchases = summary?.total_purchases ?? 0;
+  const outputGst = summary?.output_gst ?? 0;
+  const inputGst = summary?.input_gst ?? 0;
+  const netGstPayable = summary?.net_gst_payable ?? 0;
+  const grossProfit = summary?.gross_profit_estimate ?? 0;
 
   const recentInvoices = invoices.slice(0, 5);
   const customerMap = Object.fromEntries(customers.map((c) => [c.id, c.name]));
@@ -109,7 +130,10 @@ export function DashboardPage() {
             <PlanBadge plan={subscription?.plan} status={subscription?.status} />
           </div>
           <p className="text-sm text-slate-400">
-            Welcome back, <span className="text-slate-200 font-medium">{user?.full_name || user?.email}</span>
+            Welcome back,{" "}
+            <span className="text-slate-200 font-medium">
+              {user?.full_name || user?.email}
+            </span>
             {company?.state_code && (
               <span className="ml-2 text-xs font-mono text-slate-400">
                 • State {company.state_code}
@@ -188,12 +212,84 @@ export function DashboardPage() {
         ))}
       </section>
 
+      {/* GST & Profit Reports */}
+      <section className="glass-panel p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <span>GST &amp; Profit Reports</span>
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Live output vs input tax credit summary and GSTR-1 ready sales export.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="export-sales-csv-btn"
+            onClick={handleExportCsv}
+            disabled={exporting}
+            className="btn-secondary py-2 text-xs border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/15 self-start sm:self-auto"
+          >
+            <Download className="w-4 h-4" />
+            <span>{exporting ? "Exporting..." : "Export Sales CSV (GSTR-1)"}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Net GST Payable
+            </div>
+            <div
+              className={`font-mono text-xl font-extrabold tabular-nums mt-1.5 ${
+                netGstPayable > 0 ? "text-amber-300" : "text-emerald-300"
+              }`}
+            >
+              {loading ? "—" : formatINR(Math.abs(netGstPayable))}
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono mt-1">
+              {netGstPayable < 0 ? "ITC Credit • " : ""}
+              Out {formatINR(outputGst)} − In {formatINR(inputGst)}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Total Purchases
+            </div>
+            <div className="font-mono text-xl font-extrabold text-slate-100 tabular-nums mt-1.5">
+              {loading ? "—" : formatINR(totalPurchases)}
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono mt-1">
+              {summary?.total_purchase_bills ?? 0} bills • Input GST {formatINR(inputGst)}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Gross Profit Estimate
+            </div>
+            <div
+              className={`font-mono text-xl font-extrabold tabular-nums mt-1.5 ${
+                grossProfit >= 0 ? "text-emerald-300" : "text-rose-300"
+              }`}
+            >
+              {loading ? "—" : formatINR(grossProfit)}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              Taxable sales minus taxable purchases
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Quick Actions */}
       <section className="glass-panel p-4 sm:p-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 mb-3.5">
           Quick Actions
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <Link
             to="/invoices?new=1"
             className="glass-card p-3.5 flex items-center justify-between hover:border-emerald-500/40 hover:bg-emerald-500/5"
@@ -203,8 +299,24 @@ export function DashboardPage() {
                 <FileText className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-100">Create GST Invoice</div>
-                <div className="text-xs text-slate-400">Auto CGST/SGST or IGST</div>
+                <div className="text-sm font-semibold text-slate-100">Create Invoice</div>
+                <div className="text-xs text-slate-400">CGST/SGST or IGST</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-slate-500" />
+          </Link>
+
+          <Link
+            to="/purchases"
+            className="glass-card p-3.5 flex items-center justify-between hover:border-emerald-500/40 hover:bg-emerald-500/5"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-300 flex items-center justify-center">
+                <ShoppingBag className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-slate-100">Purchase Bills</div>
+                <div className="text-xs text-slate-400">Auto stock-in &amp; ITC</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-slate-500" />
@@ -220,7 +332,7 @@ export function DashboardPage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-100">Add Product</div>
-                <div className="text-xs text-slate-400">HSN code, GST slab & stock</div>
+                <div className="text-xs text-slate-400">HSN &amp; GST slab</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-slate-500" />
@@ -236,7 +348,7 @@ export function DashboardPage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-100">Add Customer</div>
-                <div className="text-xs text-slate-400">GSTIN & state billing</div>
+                <div className="text-xs text-slate-400">GSTIN &amp; state</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-slate-500" />

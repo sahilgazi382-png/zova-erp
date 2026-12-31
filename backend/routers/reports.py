@@ -1,0 +1,244 @@
+import csv
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+import io
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
+
+from auth import get_current_user, get_supabase_client
+from schemas import MonthlySummaryPoint, ReportsSummaryResponse, UserProfile
+
+router = APIRouter(prefix="/reports", tags=["reports"])
+
+
+def _q2(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _safe_csv_cell(value: str) -> str:
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
+def _get_client_or_503():
+    try:
+        return get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/summary", response_model=ReportsSummaryResponse)
+def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
+    admin_client = _get_client_or_503()
+    company_id = current_user.company_id
+
+    try:
+        inv_res = (
+            admin_client.table("invoices")
+            .select("invoice_date, status, subtotal, cgst_total, sgst_total, igst_total, grand_total")
+            .eq("company_id", company_id)
+            .execute()
+        )
+        bill_res = (
+            admin_client.table("purchase_bills")
+            .select("bill_date, status, subtotal, cgst_total, sgst_total, igst_total, grand_total")
+            .eq("company_id", company_id)
+            .execute()
+        )
+        prod_res = (
+            admin_client.table("products")
+            .select("stock_qty, low_stock_threshold")
+            .eq("company_id", company_id)
+            .eq("is_active", True)
+            .execute()
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to compute reports summary: {exc}",
+        ) from exc
+
+    invoices = inv_res.data or []
+    bills = bill_res.data or []
+    products = prod_res.data or []
+
+    sales_by_status = {"draft": 0, "issued": 0, "paid": 0, "cancelled": 0}
+    purchases_by_status = {"draft": 0, "received": 0, "paid": 0, "cancelled": 0}
+    monthly_map: dict[str, dict[str, Decimal]] = {}
+
+    total_sales = Decimal("0.00")
+    sales_taxable = Decimal("0.00")
+    output_gst = Decimal("0.00")
+    paid_sales = Decimal("0.00")
+
+    for inv in invoices:
+        st = inv.get("status", "draft")
+        sales_by_status[st] = sales_by_status.get(st, 0) + 1
+        if st == "cancelled":
+            continue
+
+        grand = Decimal(str(inv.get("grand_total", 0)))
+        taxable = Decimal(str(inv.get("subtotal", 0)))
+        gst = (
+            Decimal(str(inv.get("cgst_total", 0)))
+            + Decimal(str(inv.get("sgst_total", 0)))
+            + Decimal(str(inv.get("igst_total", 0)))
+        )
+        total_sales += grand
+        sales_taxable += taxable
+        output_gst += gst
+        if st == "paid":
+            paid_sales += grand
+
+        month_key = str(inv.get("invoice_date", ""))[:7]
+        if month_key:
+            bucket = monthly_map.setdefault(
+                month_key, {"sales": Decimal("0.00"), "purchases": Decimal("0.00")}
+            )
+            bucket["sales"] += grand
+
+    total_purchases = Decimal("0.00")
+    purchases_taxable = Decimal("0.00")
+    input_gst = Decimal("0.00")
+
+    for bill in bills:
+        st = bill.get("status", "draft")
+        purchases_by_status[st] = purchases_by_status.get(st, 0) + 1
+        if st == "cancelled":
+            continue
+
+        grand = Decimal(str(bill.get("grand_total", 0)))
+        taxable = Decimal(str(bill.get("subtotal", 0)))
+        gst = (
+            Decimal(str(bill.get("cgst_total", 0)))
+            + Decimal(str(bill.get("sgst_total", 0)))
+            + Decimal(str(bill.get("igst_total", 0)))
+        )
+        total_purchases += grand
+        purchases_taxable += taxable
+        input_gst += gst
+
+        month_key = str(bill.get("bill_date", ""))[:7]
+        if month_key:
+            bucket = monthly_map.setdefault(
+                month_key, {"sales": Decimal("0.00"), "purchases": Decimal("0.00")}
+            )
+            bucket["purchases"] += grand
+
+    low_stock_count = sum(
+        1
+        for p in products
+        if Decimal(str(p["stock_qty"])) <= Decimal(str(p["low_stock_threshold"]))
+    )
+
+    gross_profit_estimate = _q2(sales_taxable - purchases_taxable)
+    net_gst_payable = _q2(output_gst - input_gst)
+
+    monthly_points = [
+        MonthlySummaryPoint(
+            month=month,
+            sales=float(_q2(vals["sales"])),
+            purchases=float(_q2(vals["purchases"])),
+        )
+        for month, vals in sorted(monthly_map.items())
+    ]
+
+    return ReportsSummaryResponse(
+        total_sales=float(_q2(total_sales)),
+        sales_taxable=float(_q2(sales_taxable)),
+        output_gst=float(_q2(output_gst)),
+        paid_sales=float(_q2(paid_sales)),
+        total_purchases=float(_q2(total_purchases)),
+        purchases_taxable=float(_q2(purchases_taxable)),
+        input_gst=float(_q2(input_gst)),
+        gross_profit_estimate=float(gross_profit_estimate),
+        net_gst_payable=float(net_gst_payable),
+        total_invoices=len(invoices),
+        total_purchase_bills=len(bills),
+        total_products=len(products),
+        low_stock_count=low_stock_count,
+        sales_by_status=sales_by_status,
+        purchases_by_status=purchases_by_status,
+        monthly=monthly_points,
+    )
+
+
+@router.get("/sales-csv")
+def export_sales_csv(current_user: UserProfile = Depends(get_current_user)):
+    admin_client = _get_client_or_503()
+    company_id = current_user.company_id
+
+    try:
+        inv_res = (
+            admin_client.table("invoices")
+            .select(
+                "invoice_number, invoice_date, customer_id, place_of_supply, "
+                "subtotal, cgst_total, sgst_total, igst_total, grand_total, status"
+            )
+            .eq("company_id", company_id)
+            .neq("status", "cancelled")
+            .order("invoice_date", desc=False)
+            .execute()
+        )
+        cust_res = (
+            admin_client.table("customers")
+            .select("id, name, gstin")
+            .eq("company_id", company_id)
+            .execute()
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to export sales CSV: {exc}",
+        ) from exc
+
+    customers_map = {str(c["id"]): c for c in (cust_res.data or [])}
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "invoice_number",
+            "date",
+            "customer",
+            "gstin",
+            "place_of_supply",
+            "taxable",
+            "cgst",
+            "sgst",
+            "igst",
+            "grand_total",
+            "status",
+        ]
+    )
+
+    for inv in inv_res.data or []:
+        cust = customers_map.get(str(inv.get("customer_id")), {})
+        writer.writerow(
+            [
+                _safe_csv_cell(str(inv.get("invoice_number", ""))),
+                str(inv.get("invoice_date", "")),
+                _safe_csv_cell(str(cust.get("name", ""))),
+                _safe_csv_cell(str(cust.get("gstin") or "")),
+                _safe_csv_cell(str(inv.get("place_of_supply") or "")),
+                f"{_q2(Decimal(str(inv.get('subtotal', 0)))):.2f}",
+                f"{_q2(Decimal(str(inv.get('cgst_total', 0)))):.2f}",
+                f"{_q2(Decimal(str(inv.get('sgst_total', 0)))):.2f}",
+                f"{_q2(Decimal(str(inv.get('igst_total', 0)))):.2f}",
+                f"{_q2(Decimal(str(inv.get('grand_total', 0)))):.2f}",
+                str(inv.get("status", "")),
+            ]
+        )
+
+    csv_bytes = output.getvalue().encode("utf-8-sig")
+    filename = f"zova-sales-gstr1-{date.today().isoformat()}.csv"
+    return StreamingResponse(
+        iter([csv_bytes]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

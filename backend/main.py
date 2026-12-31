@@ -12,6 +12,9 @@ from auth import create_auth_client, get_current_user, get_supabase_client, requ
 from routers.customers import router as customers_router
 from routers.invoices import router as invoices_router
 from routers.products import router as products_router
+from routers.purchases import router as purchases_router
+from routers.reports import router as reports_router
+from routers.suppliers import router as suppliers_router
 from schemas import (
     AuthResponse,
     CompanyInfo,
@@ -27,10 +30,13 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.5.0")
+app = FastAPI(title="ZOVA ERP API", version="0.6.0")
 app.include_router(products_router)
 app.include_router(customers_router)
 app.include_router(invoices_router)
+app.include_router(suppliers_router)
+app.include_router(purchases_router)
+app.include_router(reports_router)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
