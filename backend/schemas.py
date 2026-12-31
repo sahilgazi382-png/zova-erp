@@ -1928,5 +1928,314 @@ class RecurringRunDueResponse(BaseModel):
     generated_orders: list[dict] = Field(default_factory=list)
 
 
+# =========================================================
+# Stage 16: Enterprise Odoo Sales & CRM Pack (v1.6.0)
+# =========================================================
+
+SalesOrderStatus = Literal[
+    "draft",
+    "sent",
+    "pending_approval",
+    "confirmed",
+    "partially_delivered",
+    "delivered",
+    "invoiced",
+    "locked",
+    "cancelled",
+]
+
+SalesPaymentTerms = Literal["immediate", "net_15", "net_30", "net_60"]
+
+CrmPipelineStage = Literal[
+    "new",
+    "contacted",
+    "qualified",
+    "proposal",
+    "negotiation",
+    "won",
+    "lost",
+]
+
+
+class SalesOrderItemCreate(BaseModel):
+    product_id: UUID
+    description: Optional[str] = Field(default=None, max_length=250)
+    ordered_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    tax_rate: Optional[Decimal] = Field(default=None, ge=0, le=100)
+    discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+
+
+class SalesOrderCreate(BaseModel):
+    customer_id: UUID
+    currency_code: Optional[str] = Field(default=None, max_length=8)
+    salesperson_id: Optional[UUID] = None
+    salesperson_name: Optional[str] = Field(default=None, max_length=120)
+    team_id: Optional[str] = Field(default=None, max_length=64)
+    team_name: Optional[str] = Field(default=None, max_length=120)
+    payment_terms: SalesPaymentTerms = "immediate"
+    validity_date: Optional[str] = Field(default=None, max_length=32)
+    expected_delivery_date: Optional[str] = Field(default=None, max_length=32)
+    pricelist_id: Optional[str] = Field(default=None, max_length=64)
+    shipping_address: Optional[str] = Field(default=None, max_length=500)
+    place_of_supply: Optional[str] = Field(default=None, max_length=64)
+    source_lead_id: Optional[UUID] = None
+    notes: Optional[str] = Field(default=None, max_length=1500)
+    items: list[SalesOrderItemCreate] = Field(..., min_length=1)
+
+    @field_validator("shipping_address", "notes", "salesperson_name", "team_id", "team_name", "pricelist_id", "place_of_supply")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class SalesOrderStateUpdate(BaseModel):
+    status: SalesOrderStatus
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class SalesOrderItemResponse(BaseModel):
+    product_id: str
+    description: str
+    sku: Optional[str] = None
+    hsn_code: Optional[str] = None
+    ordered_qty: float
+    delivered_qty: float = 0.0
+    invoiced_qty: float = 0.0
+    returned_qty: float = 0.0
+    unit_price: float
+    original_unit_price: float
+    discount_pct: float = 0.0
+    tax_rate: float
+    taxable_amount: float
+    cgst_amount: float = 0.0
+    sgst_amount: float = 0.0
+    igst_amount: float = 0.0
+    line_total: float
+
+
+class SalesOrderResponse(BaseModel):
+    id: str
+    order_number: str
+    status: SalesOrderStatus
+    customer_id: str
+    customer_name: str
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
+    customer_gstin: Optional[str] = None
+    customer_state_code: Optional[str] = None
+    currency_code: str = "INR"
+    salesperson_id: Optional[str] = None
+    salesperson_name: Optional[str] = None
+    team_id: Optional[str] = None
+    team_name: Optional[str] = None
+    payment_terms: str = "immediate"
+    validity_date: Optional[str] = None
+    expected_delivery_date: Optional[str] = None
+    pricelist_id: Optional[str] = None
+    pricelist_name: Optional[str] = None
+    shipping_address: Optional[str] = None
+    place_of_supply: Optional[str] = None
+    source_lead_id: Optional[str] = None
+    subtotal: float = 0.0
+    discount_total: float = 0.0
+    max_discount_pct: float = 0.0
+    cgst_total: float = 0.0
+    sgst_total: float = 0.0
+    igst_total: float = 0.0
+    tax_total: float = 0.0
+    grand_total: float = 0.0
+    requires_approval: bool = False
+    required_approval_role: Optional[str] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[str] = None
+    match_status: str = "pending_delivery"
+    linked_invoice_ids: list[str] = Field(default_factory=list)
+    linked_invoice_numbers: list[str] = Field(default_factory=list)
+    deliveries: list[dict] = Field(default_factory=list)
+    credit_notes: list[dict] = Field(default_factory=list)
+    notes: Optional[str] = None
+    created_at: str
+    updated_at: Optional[str] = None
+    items: list[SalesOrderItemResponse] = Field(default_factory=list)
+
+
+class SalesDeliverLine(BaseModel):
+    product_id: UUID
+    deliver_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    lot_note: Optional[str] = Field(default=None, max_length=250)
+
+
+class SalesDeliverRequest(BaseModel):
+    items: list[SalesDeliverLine] = Field(..., min_length=1)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class SalesCreateInvoiceRequest(BaseModel):
+    invoice_date: Optional[str] = Field(default=None, max_length=32)
+    invoice_mode: Literal["delivered", "ordered"] = "delivered"
+    status: Literal["draft", "issued"] = "issued"
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class SalesCreditNoteLine(BaseModel):
+    product_id: UUID
+    return_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class SalesCreditNoteRequest(BaseModel):
+    items: list[SalesCreditNoteLine] = Field(..., min_length=1)
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class SalesPricelistUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=2, max_length=120)
+    customer_tier: Optional[str] = Field(default=None, max_length=64)
+    discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=90)
+    active: bool = True
+    overrides: dict[str, Decimal] = Field(default_factory=dict)
+
+
+class SalesPricelistResponse(BaseModel):
+    id: str
+    name: str
+    customer_tier: Optional[str] = None
+    discount_pct: float = 0.0
+    active: bool = True
+    overrides: dict[str, float] = Field(default_factory=dict)
+    updated_at: Optional[str] = None
+
+
+class SalesApprovalRulesUpsertRequest(BaseModel):
+    max_auto_discount_pct: Decimal = Field(default=Decimal("10.00"), ge=0, le=100)
+    max_auto_order_value: Optional[Decimal] = Field(default=None, ge=0)
+    owner_discount_threshold_pct: Decimal = Field(default=Decimal("25.00"), ge=0, le=100)
+    owner_value_threshold: Optional[Decimal] = Field(default=None, ge=0)
+
+
+class SalesApprovalRulesResponse(BaseModel):
+    max_auto_discount_pct: float = 10.0
+    max_auto_order_value: Optional[float] = None
+    owner_discount_threshold_pct: float = 25.0
+    owner_value_threshold: Optional[float] = None
+
+
+class SalesTeamUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=2, max_length=120)
+    member_ids: list[str] = Field(default_factory=list)
+    monthly_target: Decimal = Field(default=Decimal("0.00"), ge=0)
+    commission_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=50)
+    active: bool = True
+
+
+class SalesTeamResponse(BaseModel):
+    id: str
+    name: str
+    member_ids: list[str] = Field(default_factory=list)
+    member_names: list[str] = Field(default_factory=list)
+    monthly_target: float = 0.0
+    commission_pct: float = 0.0
+    active: bool = True
+    updated_at: Optional[str] = None
+
+
+class SalesChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    url: Optional[str] = Field(default=None, max_length=250000)
+    mime_type: Optional[str] = Field(default=None, max_length=100)
+
+
+class SalesChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "activity", "attachment"] = "note"
+    activity_kind: Optional[Literal["call", "email", "meeting", "followup"]] = None
+    due_date: Optional[str] = Field(default=None, max_length=32)
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[SalesChatterAttachment] = None
+
+
+class SalesChatterEntryResponse(BaseModel):
+    id: str
+    entity_type: str
+    entity_id: str
+    entry_type: str
+    activity_kind: Optional[str] = None
+    due_date: Optional[str] = None
+    message: str
+    author_name: Optional[str] = None
+    attachment: Optional[dict] = None
+    created_at: str
+
+
+class SalesLeadStageUpdate(BaseModel):
+    stage: CrmPipelineStage
+    probability_pct: Optional[int] = Field(default=None, ge=0, le=100)
+    expected_revenue: Optional[Decimal] = Field(default=None, ge=0)
+    next_activity: Optional[str] = Field(default=None, max_length=240)
+    next_activity_date: Optional[str] = Field(default=None, max_length=32)
+    lost_reason: Optional[str] = Field(default=None, max_length=400)
+
+
+class SalesLeadConvertQuoteRequest(BaseModel):
+    items: list[SalesOrderItemCreate] = Field(default_factory=list)
+    payment_terms: SalesPaymentTerms = "immediate"
+    validity_date: Optional[str] = Field(default=None, max_length=32)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class RecurringSalesCreateRequest(BaseModel):
+    id: Optional[UUID] = None
+    name: str = Field(..., min_length=2, max_length=150)
+    customer_id: UUID
+    frequency: Literal["weekly", "monthly", "quarterly"] = "monthly"
+    next_run_date: str = Field(..., min_length=10, max_length=10)
+    payment_terms: SalesPaymentTerms = "net_15"
+    notes: Optional[str] = Field(default=None, max_length=500)
+    active: bool = True
+    items: list[SalesOrderItemCreate] = Field(..., min_length=1)
+
+
+class RecurringSalesResponse(BaseModel):
+    id: str
+    name: str
+    customer_id: str
+    customer_name: Optional[str] = None
+    frequency: Literal["weekly", "monthly", "quarterly"]
+    next_run_date: str
+    last_run_date: Optional[str] = None
+    payment_terms: str = "net_15"
+    notes: Optional[str] = None
+    active: bool = True
+    created_count: int = 0
+    items: list[dict] = Field(default_factory=list)
+
+
+class SalesAnalyticsResponse(BaseModel):
+    total_revenue: float = 0.0
+    invoiced_revenue: float = 0.0
+    total_orders: int = 0
+    total_quotes: int = 0
+    confirmed_orders: int = 0
+    win_rate_pct: float = 0.0
+    avg_order_value: float = 0.0
+    pipeline_raw_value: float = 0.0
+    pipeline_weighted_value: float = 0.0
+    credit_notes_total: float = 0.0
+    estimated_margin: float = 0.0
+    estimated_margin_pct: float = 0.0
+    monthly_revenue: list[dict] = Field(default_factory=list)
+    top_customers: list[dict] = Field(default_factory=list)
+    top_products: list[dict] = Field(default_factory=list)
+    team_performance: list[dict] = Field(default_factory=list)
+    salesperson_performance: list[dict] = Field(default_factory=list)
+    crm_stage_breakdown: list[dict] = Field(default_factory=list)
+
+
+
 
 

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  BarChart3,
+  CalendarClock,
   CheckCircle2,
   Download,
   Eye,
@@ -16,6 +18,8 @@ import {
   Search,
   Send,
   Share2,
+  ShoppingBag,
+  Tag,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -27,6 +31,10 @@ import { Modal } from "../components/Modal";
 import { ListSkeleton } from "../components/Skeleton";
 import { PrintableInvoice } from "../components/PrintableInvoice";
 import { QuotationsTab } from "../components/QuotationsTab";
+import { SalesOrdersTab } from "../components/SalesOrdersTab";
+import { SalesPricelistsTab } from "../components/SalesPricelistsTab";
+import { RecurringSalesTab } from "../components/RecurringSalesTab";
+import { SalesAnalyticsTab } from "../components/SalesAnalyticsTab";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
@@ -76,10 +84,15 @@ export function InvoicesPage() {
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState(
-    searchParams.get("tab") === "quotations" ? "quotations" : "invoices"
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = searchParams.get("tab");
+    if (["orders", "invoices", "quotations", "pricelists", "recurring", "analytics"].includes(t)) {
+      return t;
+    }
+    return "invoices";
+  });
   const [quoteCreateOpen, setQuoteCreateOpen] = useState(false);
+  const [orderCreateOpen, setOrderCreateOpen] = useState(false);
 
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -523,53 +536,85 @@ export function InvoicesPage() {
       <PageHeader
         module="Sales"
         title="Sales & Billing"
-        subtitle="Tax invoices, payment tracking, printable A4 PDFs, and convertible quotations."
+        subtitle="Orders & quotes, delivery notes, tax invoices, credit notes, pricelists, recurring orders, and analytics."
         actions={
-          isAdmin && (
+          isAdmin &&
+          ["invoices", "quotations", "orders"].includes(activeTab) && (
             <button
               type="button"
               id={activeTab === "invoices" ? "new-invoice-btn" : "new-quotation-btn"}
-              onClick={() =>
-                activeTab === "invoices" ? openCreateModal() : setQuoteCreateOpen(true)
-              }
+              onClick={() => {
+                if (activeTab === "invoices") openCreateModal();
+                else if (activeTab === "orders") setOrderCreateOpen(true);
+                else setQuoteCreateOpen(true);
+              }}
               className="btn-primary"
             >
               <Plus className="w-4 h-4" strokeWidth={1.6} />
-              <span>{activeTab === "invoices" ? "Create Invoice" : "New Quotation"}</span>
+              <span>
+                {activeTab === "invoices"
+                  ? "Create Invoice"
+                  : activeTab === "orders"
+                    ? "New Sales Order"
+                    : "New Quotation"}
+              </span>
             </button>
           )
         }
       />
 
       {/* Section Tabs */}
-      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
-        <button
-          type="button"
-          onClick={() => setActiveTab("invoices")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "invoices"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Invoices ({invoices.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("quotations")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "quotations"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Quotations</span>
-        </button>
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+        {[
+          { id: "orders", label: "Orders & Quotes", icon: ShoppingBag },
+          { id: "invoices", label: `Invoices (${invoices.length})`, icon: FileText },
+          { id: "quotations", label: "Classic Quotes", icon: FileSpreadsheet },
+          { id: "pricelists", label: "Pricelists & Teams", icon: Tag },
+          { id: "recurring", label: "Recurring", icon: CalendarClock },
+          { id: "analytics", label: "Analytics", icon: BarChart3 },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+                setSearchParams(tab.id === "invoices" ? {} : { tab: tab.id }, { replace: true });
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap min-h-[36px] ${
+                active
+                  ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+                  : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "quotations" ? (
+      {activeTab === "orders" ? (
+        <SalesOrdersTab
+          customers={customers}
+          products={products}
+          createOpen={orderCreateOpen}
+          setCreateOpen={setOrderCreateOpen}
+          onInvoiceCreated={() => loadAll()}
+        />
+      ) : activeTab === "pricelists" ? (
+        <SalesPricelistsTab products={products} />
+      ) : activeTab === "recurring" ? (
+        <RecurringSalesTab
+          customers={customers}
+          products={products}
+          onGenerated={() => setActiveTab("orders")}
+        />
+      ) : activeTab === "analytics" ? (
+        <SalesAnalyticsTab />
+      ) : activeTab === "quotations" ? (
         <QuotationsTab
           customers={customers}
           products={products}

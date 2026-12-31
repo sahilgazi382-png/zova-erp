@@ -23,6 +23,7 @@ from routers.products import router as products_router
 from routers.purchases import router as purchases_router
 from routers.quotations import router as quotations_router
 from routers.reports import router as reports_router
+from routers.sales import router as sales_router
 from routers.stock import router as stock_router
 from routers.suppliers import router as suppliers_router
 from routers.team import router as team_router
@@ -41,7 +42,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="1.5.1")
+app = FastAPI(title="ZOVA ERP API", version="1.6.0")
 
 
 @app.exception_handler(Exception)
@@ -82,6 +83,7 @@ app.include_router(stock_router)
 app.include_router(customers_router)
 app.include_router(leads_router)
 app.include_router(invoices_router)
+app.include_router(sales_router)
 app.include_router(pos_router)
 app.include_router(quotations_router)
 app.include_router(payments_router)

@@ -146,16 +146,17 @@ export function invalidateCachePrefixes(prefixes) {
 }
 
 const INVALIDATION_MAP = {
-  "/invoices": ["/invoices", "/quotations", "/payments", "/reports", "/ledger", "/products", "/stock"],
-  "/quotations": ["/quotations", "/invoices", "/reports", "/ledger", "/products", "/stock"],
+  "/invoices": ["/invoices", "/sales", "/quotations", "/payments", "/reports", "/ledger", "/products", "/stock"],
+  "/sales": ["/sales", "/invoices", "/leads", "/products", "/stock", "/ledger", "/reports", "/dashboard"],
+  "/quotations": ["/quotations", "/invoices", "/sales", "/reports", "/ledger", "/products", "/stock"],
   "/payments": ["/payments", "/invoices", "/reports", "/ledger"],
   "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/dashboard"],
   "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/ledger", "/dashboard", "/reports"],
-  "/products": ["/products", "/stock", "/reports", "/procurement"],
+  "/products": ["/products", "/stock", "/reports", "/procurement", "/sales"],
   "/stock": ["/stock", "/products", "/reports"],
-  "/customers": ["/customers", "/ledger", "/reports"],
+  "/customers": ["/customers", "/ledger", "/reports", "/sales"],
   "/suppliers": ["/suppliers", "/ledger", "/reports"],
-  "/leads": ["/leads", "/customers", "/ledger", "/reports"],
+  "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
   "/expenses": ["/expenses", "/reports"],
   "/auth": ["/auth/me"],
   "/team": ["/team"],
@@ -721,4 +722,49 @@ export const api = {
     apiRequest("/procurement/recurring", { method: "POST", body: payload }),
   runDueRecurringPos: () =>
     apiRequest("/procurement/recurring/run-due", { method: "POST" }),
+
+  // Stage 16: Enterprise Odoo Sales & CRM Pack
+  listSalesOrders: (params) => apiRequest("/sales/orders", { params }),
+  createSalesOrder: (payload) =>
+    apiRequest("/sales/orders", { method: "POST", body: payload }),
+  updateSalesOrderState: (orderId, payload) =>
+    apiRequest(`/sales/orders/${orderId}/state`, { method: "PATCH", body: payload }),
+  approveSalesOrder: (orderId) =>
+    apiRequest(`/sales/orders/${orderId}/approve`, { method: "POST" }),
+  deliverSalesOrder: (orderId, payload) =>
+    apiRequest(`/sales/orders/${orderId}/deliver`, { method: "POST", body: payload }),
+  createInvoiceFromSalesOrder: (orderId, payload = {}) =>
+    apiRequest(`/sales/orders/${orderId}/create-invoice`, { method: "POST", body: payload }),
+  createSalesCreditNote: (orderId, payload) =>
+    apiRequest(`/sales/orders/${orderId}/credit-note`, { method: "POST", body: payload }),
+  listSalesPricelists: () => apiRequest("/sales/pricelists"),
+  saveSalesPricelist: (payload) =>
+    apiRequest("/sales/pricelists", { method: "POST", body: payload }),
+  getSalesApprovalRules: () => apiRequest("/sales/approval-rules"),
+  saveSalesApprovalRules: (payload) =>
+    apiRequest("/sales/approval-rules", { method: "POST", body: payload }),
+  listSalesTeams: () => apiRequest("/sales/teams"),
+  saveSalesTeam: (payload) =>
+    apiRequest("/sales/teams", { method: "POST", body: payload }),
+  getSalesChatter: (entityType, entityId) =>
+    apiRequest(`/sales/chatter/${entityType}/${entityId}`),
+  postSalesChatter: (entityType, entityId, payload) =>
+    apiRequest(`/sales/chatter/${entityType}/${entityId}`, {
+      method: "POST",
+      body: payload,
+    }),
+  listEnrichedLeads: () => apiRequest("/sales/leads"),
+  updateLeadStage: (leadId, payload) =>
+    apiRequest(`/sales/leads/${leadId}/stage`, { method: "PATCH", body: payload }),
+  convertLeadToQuote: (leadId, payload = {}) =>
+    apiRequest(`/sales/leads/${leadId}/convert-to-quote`, {
+      method: "POST",
+      body: payload,
+    }),
+  listRecurringSales: () => apiRequest("/sales/recurring"),
+  saveRecurringSales: (payload) =>
+    apiRequest("/sales/recurring", { method: "POST", body: payload }),
+  runDueRecurringSales: () =>
+    apiRequest("/sales/recurring/run-due", { method: "POST" }),
+  getSalesAnalytics: () => apiRequest("/sales/analytics"),
 };
