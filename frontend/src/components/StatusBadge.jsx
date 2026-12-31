@@ -1,20 +1,20 @@
 const INVOICE_STYLES = {
-  draft: "bg-slate-500/15 text-slate-300 border-slate-500/30",
-  sent: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  issued: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  accepted: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-  received: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-  converted: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  paid: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  rejected: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  cancelled: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  draft: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
+  sent: "bg-sky-500/10 text-sky-400 border-sky-500/20",
+  issued: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  accepted: "bg-teal-500/10 text-teal-400 border-teal-500/20",
+  received: "bg-sky-500/10 text-sky-400 border-sky-500/20",
+  converted: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  paid: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  rejected: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+  cancelled: "bg-rose-500/10 text-rose-400 border-rose-500/20",
 };
 
 const PLAN_STYLES = {
-  free: "bg-slate-500/15 text-slate-200 border-slate-500/35",
-  starter: "bg-sky-500/15 text-sky-200 border-sky-500/35",
-  pro: "bg-emerald-500/15 text-emerald-200 border-emerald-500/35",
-  enterprise: "bg-amber-500/15 text-amber-200 border-amber-500/35",
+  free: "bg-zinc-500/10 text-zinc-300 border-zinc-500/20",
+  starter: "bg-sky-500/10 text-sky-400 border-sky-500/20",
+  pro: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  enterprise: "bg-amber-500/10 text-amber-400 border-amber-500/20",
 };
 
 export function InvoiceStatusBadge({ status }) {
@@ -22,7 +22,7 @@ export function InvoiceStatusBadge({ status }) {
   const classes = INVOICE_STYLES[key] || INVOICE_STYLES.draft;
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${classes}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium capitalize border whitespace-nowrap ${classes}`}
     >
       {key}
     </span>
@@ -34,11 +34,11 @@ export function PlanBadge({ plan, status }) {
   const classes = PLAN_STYLES[key] || PLAN_STYLES.free;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold capitalize border ${classes}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium capitalize border whitespace-nowrap ${classes}`}
     >
-      <span>{key} Plan</span>
+      <span>{key}</span>
       {status && (
-        <span className="text-[10px] font-medium uppercase tracking-wider opacity-75">
+        <span className="text-[10px] font-normal uppercase tracking-wider opacity-70">
           • {status}
         </span>
       )}
@@ -49,8 +49,8 @@ export function PlanBadge({ plan, status }) {
 export function GstBadge({ rate }) {
   const display = Number.isInteger(Number(rate)) ? Number(rate) : Number(rate).toFixed(2);
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-      GST {display}%
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-medium bg-zinc-500/10 text-zinc-300 border border-zinc-700/80 whitespace-nowrap">
+      {display}% GST
     </span>
   );
 }

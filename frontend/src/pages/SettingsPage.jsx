@@ -125,36 +125,36 @@ export function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
           Company Settings
         </h1>
-        <p className="text-sm text-slate-400 mt-0.5">
+        <p className="text-sm text-zinc-400 mt-0.5">
           Configure your GST profile, manage staff roles, and review your workspace plan.
         </p>
       </div>
 
       {/* GST Configuration Card */}
-      <section className="glass-panel p-5 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-800/80">
+      <section className="surface-panel p-5 sm:p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#27272a]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-10 h-10 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-100">GST Business Profile</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-base font-bold text-zinc-100">GST Business Profile</h2>
+              <p className="text-xs text-zinc-400">
                 Appears on every printable tax invoice and determines tax split automatically.
               </p>
             </div>
           </div>
           {!isAdmin && (
-            <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60">
+            <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#18181b] text-zinc-300 border border-[#27272a]">
               Read-only
             </span>
           )}
         </div>
 
-        <div className="rounded-xl bg-sky-500/10 border border-sky-500/25 px-3.5 py-3 flex items-start gap-2.5 text-xs text-sky-200 leading-relaxed">
+        <div className="rounded-md bg-sky-500/10 border border-sky-500/20 px-3.5 py-3 flex items-start gap-2.5 text-xs text-sky-400 leading-relaxed">
           <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
           <span>
             When your company state code <strong>matches</strong> a customer&apos;s state code
@@ -195,7 +195,7 @@ export function SettingsPage() {
                 value={gstin}
                 onChange={(e) => setGstin(e.target.value.toUpperCase())}
                 placeholder="e.g. 09ABCDE1234F1Z5"
-                className="input-field font-mono uppercase disabled:opacity-60"
+                className="input-field font-mono uppercase disabled:opacity-60 tabular-nums"
               />
             </div>
 
@@ -221,19 +221,19 @@ export function SettingsPage() {
           </div>
 
           {stateCode && (
-            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-300 font-medium">
+            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Selected: {getStateLabel(stateCode)}</span>
             </div>
           )}
 
           {isAdmin && (
-            <div className="flex items-center justify-end pt-3 border-t border-slate-800/80">
+            <div className="flex items-center justify-end pt-3 border-t border-[#27272a]">
               <button
                 type="submit"
                 id="save-company-settings-btn"
                 disabled={saving}
-                className="btn-primary min-h-[42px]"
+                className="btn-primary min-h-[40px]"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -249,15 +249,15 @@ export function SettingsPage() {
 
       {/* Team & Access (Admin only) */}
       {isAdmin && (
-        <section className="glass-panel p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800/80">
+        <section className="surface-panel p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#27272a]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-300">
+              <div className="w-10 h-10 rounded-md bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-100">Team &amp; Access</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-base font-bold text-zinc-100">Team &amp; Access</h2>
+                <p className="text-xs text-zinc-400">
                   Manage admin and staff accounts inside your isolated company workspace.
                 </p>
               </div>
@@ -279,16 +279,16 @@ export function SettingsPage() {
           </div>
 
           {/* Seat usage bar */}
-          <div className="rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3.5 space-y-2">
+          <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300">Active Seats Used</span>
-              <span className="font-mono font-bold text-slate-100">
+              <span className="font-semibold text-zinc-300">Active Seats Used</span>
+              <span className="font-mono font-bold text-zinc-100 tabular-nums">
                 {activeSeats} / {maxUsers}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div className="w-full h-2 rounded-md bg-[#18181b] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${
+                className={`h-full rounded-md transition-all duration-300 ${
                   seatPercent >= 100
                     ? "bg-rose-400"
                     : seatPercent >= 80
@@ -304,7 +304,7 @@ export function SettingsPage() {
           {teamLoading ? (
             <ListSkeleton count={2} />
           ) : team.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-400">
+            <div className="py-8 text-center text-sm text-zinc-400">
               No team members found.
             </div>
           ) : (
@@ -315,38 +315,38 @@ export function SettingsPage() {
                 return (
                   <div
                     key={member.id}
-                    className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                    className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-slate-100 truncate">
+                        <span className="text-sm font-bold text-zinc-100 truncate">
                           {member.full_name || member.email}
                         </span>
                         {isSelf && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#18181b] text-zinc-300 border border-[#27272a]">
                             You
                           </span>
                         )}
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize border ${
                             member.role === "admin"
-                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                              : "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                              : "bg-sky-500/10 text-sky-400 border-sky-500/20"
                           }`}
                         >
                           {member.role}
                         </span>
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                             member.is_active
-                              ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
-                              : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                              ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                              : "bg-rose-500/10 text-rose-400 border-rose-500/20"
                           }`}
                         >
                           {member.is_active ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <div className="text-xs font-mono text-slate-400 mt-1 truncate">
+                      <div className="text-xs font-mono text-zinc-400 mt-1 truncate tabular-nums">
                         {member.email}
                       </div>
                     </div>
@@ -387,7 +387,7 @@ export function SettingsPage() {
                           className={
                             member.is_active
                               ? "btn-danger py-1.5 px-3 text-xs"
-                              : "inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
+                              : "inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition-colors disabled:opacity-50"
                           }
                         >
                           {member.is_active ? (
@@ -413,36 +413,36 @@ export function SettingsPage() {
       )}
 
       {/* Account & Plan Info */}
-      <section className="glass-panel p-5 sm:p-6 space-y-4">
+      <section className="surface-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-300">
             Workspace &amp; Subscription
           </h2>
           <PlanBadge plan={subscription?.plan} status={subscription?.status} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3.5">
-            <div className="text-slate-500 uppercase tracking-wider text-[10px]">
+          <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5">
+            <div className="text-zinc-500 uppercase tracking-wider text-[10px]">
               Workspace Slug
             </div>
-            <div className="font-mono text-slate-200 font-semibold mt-1 truncate">
+            <div className="font-mono text-zinc-200 font-semibold mt-1 truncate tabular-nums">
               {company?.slug || "—"}
             </div>
           </div>
-          <div className="rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3.5">
-            <div className="text-slate-500 uppercase tracking-wider text-[10px]">
+          <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5">
+            <div className="text-zinc-500 uppercase tracking-wider text-[10px]">
               User Limit
             </div>
-            <div className="font-mono text-slate-200 font-semibold mt-1">
+            <div className="font-mono text-zinc-200 font-semibold mt-1 tabular-nums">
               {maxUsers} users
             </div>
           </div>
-          <div className="rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3.5">
-            <div className="text-slate-500 uppercase tracking-wider text-[10px]">
+          <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5">
+            <div className="text-zinc-500 uppercase tracking-wider text-[10px]">
               Your Role
             </div>
-            <div className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold capitalize mt-1">
+            <div className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold capitalize mt-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{user?.role || "staff"}</span>
             </div>
@@ -521,15 +521,15 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setMemberModalOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={creatingMember} className="btn-primary min-h-[42px]">
+            <button type="submit" disabled={creatingMember} className="btn-primary min-h-[40px]">
               {creatingMember && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{creatingMember ? "Adding..." : "Create Account"}</span>
             </button>

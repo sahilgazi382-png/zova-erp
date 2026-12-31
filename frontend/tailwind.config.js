@@ -4,15 +4,22 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
+        canvas: "#09090b",
+        surface: {
+          DEFAULT: "#111113",
+          elevated: "#18181b",
+          border: "#27272a",
+        },
+        // Keep legacy token names mapped to crisp neutral zinc scale for full compatibility
         obsidian: {
-          950: "#060a10",
-          900: "#0b111b",
-          850: "#101826",
-          800: "#151f30",
+          950: "#09090b",
+          900: "#111113",
+          850: "#141417",
+          800: "#18181b",
         },
         brand: {
           400: "#34d399",
@@ -21,8 +28,11 @@ export default {
         },
       },
       boxShadow: {
-        glass: "0 12px 40px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.06)",
-        glow: "0 0 0 1px rgba(16, 185, 129, 0.25), 0 8px 24px -8px rgba(16, 185, 129, 0.35)",
+        subtle: "0 1px 2px 0 rgba(0, 0, 0, 0.35)",
+        overlay: "0 16px 40px -12px rgba(0, 0, 0, 0.7)",
+        // Neutralized legacy shadows (no neon glow)
+        glass: "0 1px 2px 0 rgba(0, 0, 0, 0.35)",
+        glow: "none",
       },
     },
   },

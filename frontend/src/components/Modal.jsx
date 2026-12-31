@@ -33,24 +33,24 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children })
       aria-label={title}
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/75 transition-opacity"
         onClick={onClose}
       />
       <div
-        className={`relative z-10 w-full ${widthClass} max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-obsidian-900/95 backdrop-blur-xl border border-slate-700/50 shadow-glass overflow-hidden`}
+        className={`relative z-10 w-full ${widthClass} max-h-[92vh] flex flex-col rounded-t-lg sm:rounded-lg bg-[#111113] border border-[#27272a] shadow-overlay overflow-hidden`}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-800/80 shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#141417] border-b border-[#27272a] shrink-0">
           <div>
-            <h2 className="text-lg font-bold text-slate-50 tracking-tight">{title}</h2>
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            <h2 className="text-base font-semibold text-zinc-100 tracking-tight">{title}</h2>
+            {subtitle && <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
+            className="rounded-md p-1.5 text-zinc-400 hover:text-zinc-100 hover:bg-[#27272a] transition-colors"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-4 pb-safe">{children}</div>

@@ -190,7 +190,7 @@ export function QuotationsTab({
       const invoice = await api.convertQuotation(quote.id, targetStatus);
       showToast(
         `Converted ${quote.quote_number} → ${invoice.invoice_number} (${invoice.status})`,
-        "success"
+"success"
       );
       setSelectedQuote(null);
       loadQuotations();
@@ -223,10 +223,10 @@ export function QuotationsTab({
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
               statusFilter === st
-                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                : "bg-[#111113] text-zinc-400 border-[#27272a] hover:text-zinc-200"
             }`}
           >
             {st}
@@ -237,11 +237,11 @@ export function QuotationsTab({
       {loading ? (
         <ListSkeleton count={3} />
       ) : quotations.length === 0 ? (
-        <div className="glass-panel p-10 text-center space-y-3">
-          <FileSpreadsheet className="w-9 h-9 text-slate-600 mx-auto" />
+        <div className="surface-panel p-10 text-center space-y-3">
+          <FileSpreadsheet className="w-9 h-9 text-zinc-600 mx-auto" />
           <div>
-            <p className="text-sm font-semibold text-slate-200">No quotations found</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-semibold text-zinc-200">No quotations found</p>
+            <p className="text-xs text-zinc-500 mt-1">
               {statusFilter !== "all"
                 ? `No ${statusFilter} quotations yet.`
                 : "Send a GST estimate to a customer and convert it to an invoice in one tap."}
@@ -251,7 +251,7 @@ export function QuotationsTab({
             <button
               type="button"
               onClick={() => setStatusFilter("all")}
-              className="btn-secondary min-h-[42px] text-xs mx-auto"
+              className="btn-secondary min-h-[40px] text-xs mx-auto"
             >
               Show all quotations
             </button>
@@ -260,7 +260,7 @@ export function QuotationsTab({
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="btn-primary min-h-[42px] text-xs mx-auto"
+                className="btn-primary min-h-[40px] text-xs mx-auto"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create First Quotation</span>
@@ -277,21 +277,21 @@ export function QuotationsTab({
             return (
               <div
                 key={quote.id}
-                className="glass-panel p-4 flex flex-col gap-3.5 hover:border-slate-600/60 transition-colors"
+                className="surface-panel p-4 flex flex-col gap-3.5 hover:border-zinc-700 transition-colors"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-base font-bold text-slate-100">
+                      <span className="font-mono text-base font-bold text-zinc-100 tabular-nums">
                         {quote.quote_number}
                       </span>
                       <InvoiceStatusBadge status={quote.status} />
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/60">
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#18181b] text-zinc-300 border border-[#27272a] tabular-nums">
                         {Number(quote.igst_total) > 0 ? "IGST" : "CGST + SGST"}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                      <span className="text-slate-200 font-medium">
+                    <div className="text-xs text-zinc-400 mt-1.5">
+                      <span className="text-zinc-200 font-medium">
                         {cust?.name || "Customer"}
                       </span>{" "}
                       • {formatDate(quote.quote_date)}
@@ -301,16 +301,16 @@ export function QuotationsTab({
                     </div>
                   </div>
                   <div className="sm:text-right shrink-0">
-                    <div className="font-mono text-lg font-extrabold text-sky-300 tabular-nums">
+                    <div className="font-mono text-lg font-semibold text-sky-400 tabular-nums">
                       {formatINR(quote.grand_total)}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-500">
+                    <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
                       Taxable {formatINR(quote.subtotal)}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/70">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#27272a]/80">
                   <button
                     type="button"
                     onClick={() => openDetail(quote)}
@@ -327,7 +327,7 @@ export function QuotationsTab({
                           type="button"
                           disabled={busy}
                           onClick={() => handleStatusChange(quote, "sent")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-400 transition-colors disabled:opacity-50"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>Mark Sent</span>
@@ -338,7 +338,7 @@ export function QuotationsTab({
                           type="button"
                           disabled={busy}
                           onClick={() => handleStatusChange(quote, "accepted")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 px-3 py-1.5 text-xs font-semibold text-teal-300 transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-teal-500/10 hover:bg-teal-500/15 border border-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-400 transition-colors disabled:opacity-50"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Accept</span>
@@ -349,7 +349,7 @@ export function QuotationsTab({
                           type="button"
                           disabled={busy}
                           onClick={() => handleConvert(quote, "draft")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition-colors disabled:opacity-50"
                         >
                           <ArrowRightCircle className="w-3.5 h-3.5" />
                           <span>Convert to Invoice</span>
@@ -430,7 +430,7 @@ export function QuotationsTab({
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
@@ -441,7 +441,7 @@ export function QuotationsTab({
               <button
                 type="button"
                 onClick={addLine}
-                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-400 inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Item</span>
@@ -454,7 +454,7 @@ export function QuotationsTab({
               return (
                 <div
                   key={line.key}
-                  className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3 space-y-2.5"
+                  className="rounded-md bg-[#18181b] border border-[#27272a] p-3 space-y-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <select
@@ -474,7 +474,7 @@ export function QuotationsTab({
                       type="button"
                       onClick={() => removeLine(line.key)}
                       disabled={lines.length === 1}
-                      className="p-2 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
+                      className="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
                       aria-label="Remove line"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -483,7 +483,7 @@ export function QuotationsTab({
 
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         Qty {prod ? `(${prod.unit})` : ""}
                       </span>
                       <input
@@ -492,11 +492,11 @@ export function QuotationsTab({
                         step="0.01"
                         value={line.qty}
                         onChange={(e) => handleLineFieldChange(line.key, "qty", e.target.value)}
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         Price (₹)
                       </span>
                       <input
@@ -507,11 +507,11 @@ export function QuotationsTab({
                         onChange={(e) =>
                           handleLineFieldChange(line.key, "unit_price", e.target.value)
                         }
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         GST %
                       </span>
                       <select
@@ -519,7 +519,7 @@ export function QuotationsTab({
                         onChange={(e) =>
                           handleLineFieldChange(line.key, "gst_rate", e.target.value)
                         }
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       >
                         {GST_RATES.map((r) => (
                           <option key={r} value={String(r)}>
@@ -529,9 +529,9 @@ export function QuotationsTab({
                       </select>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 tabular-nums">
                     <span>Taxable: {formatINR(linePreview.taxable_amount || 0)}</span>
-                    <span className="text-slate-200 font-semibold">
+                    <span className="text-zinc-200 font-semibold">
                       Line: {formatINR(linePreview.line_total || 0)}
                     </span>
                   </div>
@@ -554,47 +554,47 @@ export function QuotationsTab({
             />
           </div>
 
-          <div className="rounded-xl bg-sky-500/8 border border-sky-500/25 p-4 space-y-1.5 font-mono text-xs">
+          <div className="rounded-md bg-[#18181b] border border-sky-500/20 p-4 space-y-1.5 font-mono text-xs tabular-nums">
             <div className="flex items-center justify-between mb-1">
-              <span className="font-sans text-xs font-bold uppercase tracking-wider text-sky-300">
+              <span className="font-sans text-xs font-bold uppercase tracking-wider text-sky-400">
                 Quote Estimate Summary
               </span>
-              <span className="text-[11px] text-sky-200">
+              <span className="text-[11px] text-sky-400">
                 {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
               </span>
             </div>
-            <div className="flex justify-between text-slate-300">
+            <div className="flex justify-between text-zinc-300">
               <span>Subtotal</span>
               <span>{formatINR(preview.subtotal)}</span>
             </div>
             {preview.isInterState ? (
-              <div className="flex justify-between text-slate-300">
+              <div className="flex justify-between text-zinc-300">
                 <span>IGST</span>
                 <span>{formatINR(preview.igstTotal)}</span>
               </div>
             ) : (
               <>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>CGST</span>
                   <span>{formatINR(preview.cgstTotal)}</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>SGST</span>
                   <span>{formatINR(preview.sgstTotal)}</span>
                 </div>
               </>
             )}
-            <div className="flex justify-between text-sm font-bold text-sky-300 pt-2 border-t border-sky-500/25">
+            <div className="flex justify-between text-sm font-bold text-sky-400 pt-2 border-t border-sky-500/20">
               <span>Estimated Total</span>
               <span>{formatINR(preview.grandTotal)}</span>
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-800/80">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
               disabled={submitting}
             >
               Cancel
@@ -603,7 +603,7 @@ export function QuotationsTab({
               type="button"
               onClick={handleCreateQuotation}
               disabled={submitting}
-              className="btn-primary min-h-[42px]"
+              className="btn-primary min-h-[40px]"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{submitting ? "Creating..." : "Save Quotation"}</span>
@@ -633,20 +633,20 @@ export function QuotationsTab({
             {detailLoading ? (
               <ListSkeleton count={2} />
             ) : (
-              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
+              <div className="rounded-md bg-[#18181b] border border-[#27272a] divide-y divide-[#27272a]/80">
                 {(selectedQuote.items || []).map((item) => (
                   <div
                     key={item.id}
                     className="p-3.5 flex items-start justify-between gap-3 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-slate-100">{item.description}</div>
-                      <div className="font-mono text-slate-400 mt-1">
+                      <div className="font-semibold text-zinc-100">{item.description}</div>
+                      <div className="font-mono text-zinc-400 mt-1 tabular-nums">
                         {formatQty(item.qty)} × {formatINR(item.unit_price)} • GST{" "}
                         {Number(item.gst_rate)}%
                       </div>
                     </div>
-                    <div className="text-right font-mono font-bold text-slate-100">
+                    <div className="text-right font-mono font-bold text-zinc-100 tabular-nums">
                       {formatINR(item.line_total)}
                     </div>
                   </div>
@@ -654,29 +654,29 @@ export function QuotationsTab({
               </div>
             )}
 
-            <div className="rounded-xl bg-obsidian-950/60 border border-slate-800/80 p-3.5 font-mono text-xs space-y-1.5">
-              <div className="flex justify-between text-slate-300">
+            <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
+              <div className="flex justify-between text-zinc-300">
                 <span>Subtotal</span>
                 <span>{formatINR(selectedQuote.subtotal)}</span>
               </div>
               {Number(selectedQuote.igst_total) > 0 ? (
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>IGST</span>
                   <span>{formatINR(selectedQuote.igst_total)}</span>
                 </div>
               ) : (
                 <>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-zinc-300">
                     <span>CGST</span>
                     <span>{formatINR(selectedQuote.cgst_total)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-zinc-300">
                     <span>SGST</span>
                     <span>{formatINR(selectedQuote.sgst_total)}</span>
                   </div>
                 </>
               )}
-              <div className="flex justify-between text-sm font-bold text-sky-300 pt-2 border-t border-slate-800">
+              <div className="flex justify-between text-sm font-bold text-sky-400 pt-2 border-t border-[#27272a]">
                 <span>Grand Total</span>
                 <span>{formatINR(selectedQuote.grand_total)}</span>
               </div>
@@ -685,12 +685,12 @@ export function QuotationsTab({
             {isAdmin &&
               selectedQuote.status !== "converted" &&
               selectedQuote.status !== "rejected" && (
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-800/80">
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#27272a]">
                   <button
                     type="button"
                     disabled={busyId === selectedQuote.id}
                     onClick={() => handleConvert(selectedQuote, "draft")}
-                    className="btn-secondary min-h-[42px]"
+                    className="btn-secondary min-h-[40px]"
                   >
                     Convert as Draft
                   </button>
@@ -698,7 +698,7 @@ export function QuotationsTab({
                     type="button"
                     disabled={busyId === selectedQuote.id}
                     onClick={() => handleConvert(selectedQuote, "issued")}
-                    className="btn-primary min-h-[42px]"
+                    className="btn-primary min-h-[40px]"
                   >
                     {busyId === selectedQuote.id ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

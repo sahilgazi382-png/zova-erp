@@ -11,7 +11,6 @@ import {
   Plus,
   RefreshCw,
   Target,
-  TrendingUp,
   Users,
   Wallet,
 } from "lucide-react";
@@ -91,86 +90,78 @@ export function DashboardPage() {
   const netGstPayable = summary?.net_gst_payable ?? 0;
   const netProfit = summary?.net_profit ?? 0;
 
-  const recentInvoices = invoices.slice(0, 5);
+  const recentInvoices = invoices.slice(0, 6);
   const customerMap = Object.fromEntries(customers.map((c) => [c.id, c.name]));
 
   const kpis = [
     {
-      label: "Total Products",
+      label: "Products",
       value: products.length,
       sub: `${products.filter((p) => Number(p.stock_qty) > 0).length} in stock`,
       icon: Package,
-      accent: "text-emerald-400 bg-emerald-500/12 border-emerald-500/25",
       to: "/products",
     },
     {
-      label: "Low Stock Items",
+      label: "Low Stock",
       value: lowStockCount,
-      sub: lowStockCount > 0 ? "Tap to restock now" : "All levels healthy",
+      sub: lowStockCount > 0 ? "Needs restocking" : "All levels healthy",
       icon: AlertTriangle,
-      accent:
-        lowStockCount > 0
-          ? "text-amber-300 bg-amber-500/15 border-amber-500/30"
-          : "text-slate-300 bg-slate-500/15 border-slate-500/25",
+      warn: lowStockCount > 0,
       to: lowStockCount > 0 ? "/products?low_stock=1" : "/products",
     },
     {
-      label: "Total Customers",
+      label: "Customers",
       value: customers.length,
       sub: `${customers.filter((c) => c.gstin).length} GST registered`,
       icon: Users,
-      accent: "text-sky-300 bg-sky-500/12 border-sky-500/25",
       to: "/customers",
     },
     {
-      label: "Invoices & Revenue",
+      label: "Total Revenue",
       value: formatINR(totalRevenue),
       sub: `${invoices.length} invoices • ${formatINR(paidRevenue)} paid`,
       icon: IndianRupee,
-      accent: "text-emerald-300 bg-emerald-500/12 border-emerald-500/25",
       mono: true,
       to: "/invoices",
     },
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#27272a]">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-50">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
               {company?.name || "Dashboard"}
             </h1>
             <PlanBadge plan={subscription?.plan} status={subscription?.status} />
           </div>
-          <p className="text-sm text-slate-400">
-            Welcome back,{" "}
-            <span className="text-slate-200 font-medium">
-              {user?.full_name || user?.email}
-            </span>
+          <p className="text-xs text-zinc-400 mt-1">
+            {user?.full_name || user?.email}
             {company?.state_code && (
-              <span className="ml-2 text-xs font-mono text-slate-400">
-                • State {company.state_code}
-              </span>
+              <span className="font-mono text-zinc-500"> • State {company.state_code}</span>
             )}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={loadSummary}
-            className="btn-secondary px-3 py-2 min-h-[42px]"
+            className="btn-secondary px-3"
             disabled={loading}
             aria-label="Refresh dashboard"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+              strokeWidth={1.6}
+            />
+            <span className="hidden sm:inline text-xs">Refresh</span>
           </button>
           {isAdmin && (
-            <Link to="/invoices?new=1" className="btn-primary py-2 min-h-[42px]">
-              <Plus className="w-4 h-4" />
+            <Link to="/invoices?new=1" className="btn-primary text-xs">
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
               <span>New Invoice</span>
             </Link>
           )}
@@ -178,103 +169,112 @@ export function DashboardPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl bg-rose-500/15 border border-rose-500/35 px-4 py-3 text-sm text-rose-200 flex items-center justify-between gap-3">
+        <div className="rounded-md bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-xs text-rose-400 flex items-center justify-between gap-3">
           <span>{error}</span>
           <button
             type="button"
             onClick={loadSummary}
-            className="text-xs font-semibold text-rose-200 underline shrink-0"
+            className="font-medium text-rose-300 underline shrink-0"
           >
             Retry
           </button>
         </div>
       )}
 
-      {/* Actionable Clickable Alerts */}
-      {!loading && (lowStockCount > 0 || unpaidInvoicesCount > 0 || (isAdmin && (!company?.gstin || !company?.state_code))) && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {lowStockCount > 0 && (
-            <Link
-              to="/products?low_stock=1"
-              className="rounded-xl bg-amber-500/10 border border-amber-500/30 hover:border-amber-400/50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-200 transition-colors min-h-[48px]"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  <strong>{lowStockCount} low-stock {lowStockCount === 1 ? "item" : "items"}</strong>{" "}
-                  need restocking.
-                </span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-amber-300 shrink-0" />
-            </Link>
-          )}
+      {/* Actionable Alerts */}
+      {!loading &&
+        (lowStockCount > 0 ||
+          unpaidInvoicesCount > 0 ||
+          (isAdmin && (!company?.gstin || !company?.state_code))) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {lowStockCount > 0 && (
+              <Link
+                to="/products?low_stock=1"
+                className="rounded-lg bg-[#111113] border border-[#27272a] hover:border-amber-500/30 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-300 transition-colors min-h-[42px]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AlertTriangle
+                    className="w-3.5 h-3.5 text-amber-400 shrink-0"
+                    strokeWidth={1.6}
+                  />
+                  <span>
+                    <strong className="text-zinc-100 font-medium">
+                      {lowStockCount} low-stock {lowStockCount === 1 ? "item" : "items"}
+                    </strong>{" "}
+                    need restocking.
+                  </span>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" strokeWidth={1.6} />
+              </Link>
+            )}
 
-          {unpaidInvoicesCount > 0 && (
-            <Link
-              to="/invoices?status=issued"
-              className="rounded-xl bg-sky-500/10 border border-sky-500/30 hover:border-sky-400/50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-sky-200 transition-colors min-h-[48px]"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <IndianRupee className="w-4 h-4 text-sky-400 shrink-0" />
-                <span>
-                  <strong>
-                    {unpaidInvoicesCount} unpaid {unpaidInvoicesCount === 1 ? "invoice" : "invoices"}
-                  </strong>{" "}
-                  • {formatINR(totalReceivables)} receivable.
-                </span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-sky-300 shrink-0" />
-            </Link>
-          )}
+            {unpaidInvoicesCount > 0 && (
+              <Link
+                to="/invoices?status=issued"
+                className="rounded-lg bg-[#111113] border border-[#27272a] hover:border-zinc-600 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-300 transition-colors min-h-[42px]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <IndianRupee
+                    className="w-3.5 h-3.5 text-zinc-400 shrink-0"
+                    strokeWidth={1.6}
+                  />
+                  <span>
+                    <strong className="text-zinc-100 font-medium">
+                      {unpaidInvoicesCount} unpaid{" "}
+                      {unpaidInvoicesCount === 1 ? "invoice" : "invoices"}
+                    </strong>{" "}
+                    • <span className="font-mono tabular-nums">{formatINR(totalReceivables)}</span>{" "}
+                    receivable.
+                  </span>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" strokeWidth={1.6} />
+              </Link>
+            )}
 
-          {isAdmin && (!company?.gstin || !company?.state_code) && (
-            <Link
-              to="/settings"
-              className="md:col-span-2 rounded-xl bg-emerald-500/8 border border-emerald-500/25 hover:border-emerald-400/45 px-4 py-3 flex items-center justify-between gap-3 text-xs text-emerald-200 transition-colors min-h-[48px]"
-            >
-              <span>
-                Complete your <strong>GSTIN &amp; home state code</strong> in Settings for
-                automatic CGST/SGST vs IGST invoice calculation.
-              </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-300 whitespace-nowrap shrink-0">
-                <span>Settings</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </Link>
-          )}
-        </div>
-      )}
+            {isAdmin && (!company?.gstin || !company?.state_code) && (
+              <Link
+                to="/settings"
+                className="md:col-span-2 rounded-lg bg-[#111113] border border-[#27272a] hover:border-zinc-600 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-300 transition-colors min-h-[42px]"
+              >
+                <span>
+                  Complete your <strong className="text-zinc-100 font-medium">GSTIN &amp; home state code</strong> in Settings for automatic CGST/SGST vs IGST calculation.
+                </span>
+                <span className="inline-flex items-center gap-1 font-medium text-zinc-100 whitespace-nowrap shrink-0">
+                  <span>Settings</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
 
       {/* KPI Grid */}
       {loading ? (
         <KpiGridSkeleton count={4} />
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
-          {kpis.map(({ label, value, sub, icon: Icon, accent, mono, to }) => (
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {kpis.map(({ label, value, sub, icon: Icon, warn, mono, to }) => (
             <Link
               key={label}
               to={to}
-              className="glass-panel p-4 sm:p-5 flex flex-col justify-between gap-3 hover:border-slate-600/60 transition-colors"
+              className="surface-panel p-4 flex flex-col justify-between gap-3 hover:border-zinc-700 hover:bg-[#141417] transition-colors"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  {label}
-                </span>
-                <span
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center ${accent}`}
-                >
-                  <Icon className="w-4 h-4" />
-                </span>
+                <span className="text-xs font-medium text-zinc-400">{label}</span>
+                <Icon
+                  className={`w-4 h-4 ${warn ? "text-amber-400" : "text-zinc-500"}`}
+                  strokeWidth={1.6}
+                />
               </div>
               <div>
                 <div
-                  className={`text-2xl font-extrabold text-slate-50 tracking-tight tabular-nums ${
-                    mono ? "font-mono text-xl sm:text-2xl" : ""
-                  }`}
+                  className={`text-2xl font-semibold tracking-tight tabular-nums ${
+                    warn ? "text-amber-400" : "text-zinc-100"
+                  } ${mono ? "font-mono text-xl sm:text-2xl" : ""}`}
                 >
                   {value}
                 </div>
-                <div className="text-xs text-slate-400 mt-1">{sub}</div>
+                <div className="text-xs text-zinc-500 mt-1 tabular-nums">{sub}</div>
               </div>
             </Link>
           ))}
@@ -282,94 +282,43 @@ export function DashboardPage() {
       )}
 
       {/* Quick Actions */}
-      <section className="glass-panel p-4 sm:p-5">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 mb-3.5">
-          Quick Actions
-        </h2>
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+      <section className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        {[
+          { to: "/invoices?new=1", label: "New Invoice", sub: "GST tax invoice", icon: FileText },
+          { to: "/products?new=1", label: "Add Product", sub: "HSN & GST slab", icon: Package },
+          { to: "/expenses?new=1", label: "Record Expense", sub: "Daily overheads", icon: Wallet },
+          { to: "/leads?new=1", label: "Add Lead", sub: "CRM pipeline", icon: Target },
+        ].map(({ to, label, sub, icon: Icon }) => (
           <Link
-            to="/invoices?new=1"
-            className="glass-card p-3.5 flex items-center gap-3 hover:border-emerald-500/40 hover:bg-emerald-500/5 min-h-[60px]"
+            key={to}
+            to={to}
+            className="surface-panel px-3.5 py-3 flex items-center gap-3 hover:bg-[#18181b] hover:border-zinc-700 transition-colors min-h-[54px]"
           >
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-md bg-[#18181b] border border-[#27272a] text-zinc-300 flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4" strokeWidth={1.6} />
             </div>
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-                + New Invoice
+              <div className="text-xs sm:text-[13px] font-medium text-zinc-100 truncate">
+                {label}
               </div>
-              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
-                GST tax invoice
-              </div>
+              <div className="text-[11px] text-zinc-500 truncate hidden sm:block">{sub}</div>
             </div>
           </Link>
-
-          <Link
-            to="/products?new=1"
-            className="glass-card p-3.5 flex items-center gap-3 hover:border-sky-500/40 hover:bg-sky-500/5 min-h-[60px]"
-          >
-            <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
-              <Package className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-                + Add Product
-              </div>
-              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
-                HSN &amp; GST slab
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/expenses?new=1"
-            className="glass-card p-3.5 flex items-center gap-3 hover:border-rose-500/40 hover:bg-rose-500/5 min-h-[60px]"
-          >
-            <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-300 flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-                + Record Expense
-              </div>
-              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
-                Daily overheads
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/leads?new=1"
-            className="glass-card p-3.5 flex items-center gap-3 hover:border-amber-500/40 hover:bg-amber-500/5 min-h-[60px]"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
-              <Target className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-                + Add Lead
-              </div>
-              <div className="text-[11px] text-slate-400 truncate hidden sm:block">
-                CRM pipeline
-              </div>
-            </div>
-          </Link>
-        </div>
+        ))}
       </section>
 
-      {/* Sales vs Purchases vs Expenses Chart */}
+      {/* Cashflow Chart */}
       {loading ? <ChartSkeleton /> : <RevenueChart monthly={summary?.monthly || []} />}
 
-      {/* GST & Profit Reports */}
-      <section className="glass-panel p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* GST & Profit Summary Strip */}
+      <section className="surface-panel overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-5 py-3.5 bg-[#141417] border-b border-[#27272a]">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span>GST, Profit &amp; Receivables</span>
+            <h2 className="text-sm font-semibold text-zinc-100 tracking-tight">
+              GST, Profit &amp; Receivables
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Live output vs input tax credit, expenses, net profit, and GSTR-1 CSV export.
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Output vs input tax credit, expenses, net profit, and GSTR-1 export.
             </p>
           </div>
           <button
@@ -377,30 +326,28 @@ export function DashboardPage() {
             id="export-sales-csv-btn"
             onClick={handleExportCsv}
             disabled={exporting}
-            className="btn-secondary py-2 min-h-[42px] text-xs border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/15 self-start sm:self-auto"
+            className="btn-secondary py-1.5 px-3 min-h-[36px] text-xs self-start sm:self-auto"
           >
             {exporting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
             )}
-            <span>{exporting ? "Exporting..." : "Export Sales CSV (GSTR-1)"}</span>
+            <span>{exporting ? "Exporting..." : "Export GSTR-1 CSV"}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Net GST Payable
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#27272a]">
+          <div className="p-4">
+            <div className="text-[11px] font-medium text-zinc-500">Net GST Payable</div>
             <div
-              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
-                netGstPayable > 0 ? "text-amber-300" : "text-emerald-300"
+              className={`font-mono text-base font-semibold tabular-nums mt-1 ${
+                netGstPayable > 0 ? "text-amber-400" : "text-emerald-400"
               }`}
             >
               {loading ? "—" : formatINR(Math.abs(netGstPayable))}
             </div>
-            <div className="text-[10px] text-slate-400 font-mono mt-1">
+            <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
               {netGstPayable < 0 ? "ITC Credit • " : ""}
               Out {formatINR(outputGst)} − In {formatINR(inputGst)}
             </div>
@@ -408,83 +355,67 @@ export function DashboardPage() {
 
           <Link
             to="/purchases"
-            className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 hover:border-amber-500/40 p-4 transition-colors"
+            className="p-4 hover:bg-[#18181b]/70 transition-colors block"
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Total Purchases
-            </div>
-            <div className="font-mono text-lg font-extrabold text-slate-100 tabular-nums mt-1.5">
+            <div className="text-[11px] font-medium text-zinc-500">Total Purchases</div>
+            <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
               {loading ? "—" : formatINR(totalPurchases)}
             </div>
-            <div className="text-[10px] text-slate-400 font-mono mt-1">
+            <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
               {summary?.total_purchase_bills ?? 0} bills • ITC {formatINR(inputGst)}
             </div>
           </Link>
 
           <Link
             to="/expenses"
-            className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 hover:border-rose-500/40 p-4 transition-colors"
+            className="p-4 hover:bg-[#18181b]/70 transition-colors block"
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Total Expenses
-            </div>
-            <div className="font-mono text-lg font-extrabold text-rose-300 tabular-nums mt-1.5">
+            <div className="text-[11px] font-medium text-zinc-500">Total Expenses</div>
+            <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
               {loading ? "—" : formatINR(totalExpenses)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-1">
-              Operating overheads →
-            </div>
+            <div className="text-[11px] text-zinc-500 mt-1">Operating overheads</div>
           </Link>
 
           <Link
             to="/invoices?status=issued"
-            className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 hover:border-sky-500/40 p-4 transition-colors"
+            className="p-4 hover:bg-[#18181b]/70 transition-colors block"
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Pending Receivables
-            </div>
-            <div
-              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
-                totalReceivables > 0 ? "text-sky-300" : "text-slate-200"
-              }`}
-            >
+            <div className="text-[11px] font-medium text-zinc-500">Receivables</div>
+            <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
               {loading ? "—" : formatINR(totalReceivables)}
             </div>
-            <div className="text-[10px] text-slate-400 font-mono mt-1">
-              Collected: {formatINR(totalReceived)}
+            <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
+              Collected {formatINR(totalReceived)}
             </div>
           </Link>
 
-          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Net Profit
-            </div>
+          <div className="p-4">
+            <div className="text-[11px] font-medium text-zinc-500">Net Profit</div>
             <div
-              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
-                netProfit >= 0 ? "text-emerald-300" : "text-rose-300"
+              className={`font-mono text-base font-semibold tabular-nums mt-1 ${
+                netProfit >= 0 ? "text-emerald-400" : "text-rose-400"
               }`}
             >
               {loading ? "—" : formatINR(netProfit)}
             </div>
-            <div className="text-[10px] text-slate-400 mt-1">
-              Sales − Purchases − Expenses
-            </div>
+            <div className="text-[11px] text-zinc-500 mt-1">Sales − Purchases − Exp</div>
           </div>
         </div>
       </section>
 
-      {/* Recent Invoices */}
-      <section className="glass-panel overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800/80">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+      {/* Recent Invoices Table / List */}
+      <section className="table-shell">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-[#141417] border-b border-[#27272a]">
+          <h2 className="text-sm font-semibold text-zinc-100 tracking-tight">
             Recent Invoices
           </h2>
           <Link
             to="/invoices"
-            className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+            className="text-xs font-medium text-zinc-400 hover:text-zinc-100 inline-flex items-center gap-1 transition-colors"
           >
             <span>View all</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
           </Link>
         </div>
 
@@ -493,51 +424,99 @@ export function DashboardPage() {
             <ListSkeleton count={3} />
           </div>
         ) : recentInvoices.length === 0 ? (
-          <div className="p-8 text-center space-y-3">
-            <FileText className="w-8 h-8 text-slate-600 mx-auto" />
+          <div className="p-10 text-center space-y-3">
+            <FileText className="w-7 h-7 text-zinc-600 mx-auto" strokeWidth={1.6} />
             <div>
-              <p className="text-sm text-slate-200 font-semibold">No invoices yet</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-medium text-zinc-200">No invoices yet</p>
+              <p className="text-xs text-zinc-500 mt-1">
                 Create your first GST sales invoice to start tracking revenue.
               </p>
             </div>
             {isAdmin && (
-              <Link to="/invoices?new=1" className="btn-primary py-2 text-xs">
-                <Plus className="w-4 h-4" />
+              <Link to="/invoices?new=1" className="btn-primary text-xs">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
                 <span>Create First Invoice</span>
               </Link>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/70">
-            {recentInvoices.map((inv) => (
-              <Link
-                key={inv.id}
-                to="/invoices"
-                className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-800/35 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-sm font-semibold text-slate-100">
-                      {inv.invoice_number}
-                    </span>
-                    <InvoiceStatusBadge status={inv.status} />
+          <>
+            {/* Desktop Enterprise Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="table-head">
+                  <tr>
+                    <th className="px-5 py-2.5 font-medium">Invoice</th>
+                    <th className="px-4 py-2.5 font-medium">Customer</th>
+                    <th className="px-4 py-2.5 font-medium">Date</th>
+                    <th className="px-4 py-2.5 font-medium">Tax Type</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
+                    <th className="px-5 py-2.5 font-medium text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="text-xs">
+                  {recentInvoices.map((inv) => (
+                    <tr key={inv.id} className="table-row">
+                      <td className="px-5 py-3 font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
+                        <Link to="/invoices" className="hover:underline">
+                          {inv.invoice_number}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-zinc-300 truncate max-w-[200px]">
+                        {customerMap[inv.customer_id] || "Customer"}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
+                        {formatDate(inv.invoice_date)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-zinc-500 whitespace-nowrap">
+                        {Number(inv.igst_total) > 0 ? "IGST" : "CGST+SGST"}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <InvoiceStatusBadge status={inv.status} />
+                      </td>
+                      <td className="px-5 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
+                        {formatINR(inv.grand_total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked List */}
+            <div className="md:hidden divide-y divide-[#27272a]/70">
+              {recentInvoices.map((inv) => (
+                <Link
+                  key={inv.id}
+                  to="/invoices"
+                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#18181b]/70 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-medium text-zinc-100 tabular-nums">
+                        {inv.invoice_number}
+                      </span>
+                      <InvoiceStatusBadge status={inv.status} />
+                    </div>
+                    <div className="text-xs text-zinc-400 mt-1 truncate">
+                      {customerMap[inv.customer_id] || "Customer"} •{" "}
+                      <span className="font-mono tabular-nums">
+                        {formatDate(inv.invoice_date)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-400 mt-1 truncate">
-                    {customerMap[inv.customer_id] || "Customer"} • {formatDate(inv.invoice_date)}
+                  <div className="text-right shrink-0">
+                    <div className="font-mono text-xs font-semibold text-zinc-100 tabular-nums">
+                      {formatINR(inv.grand_total)}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 font-mono">
+                      {Number(inv.igst_total) > 0 ? "IGST" : "CGST+SGST"}
+                    </div>
                   </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="font-mono text-sm font-bold text-slate-100 tabular-nums">
-                    {formatINR(inv.grand_total)}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-mono">
-                    {Number(inv.igst_total) > 0 ? "IGST" : "CGST+SGST"}
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+                </Link>
+              ))}
+            </div>
+          </>
         )}
       </section>
     </div>

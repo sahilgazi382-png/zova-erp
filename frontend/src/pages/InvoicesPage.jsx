@@ -234,7 +234,7 @@ export function InvoicesPage() {
         `Invoice ${created.invoice_number} ${
           targetStatus === "issued" ? "issued" : "saved as draft"
         }`,
-        "success"
+"success"
       );
       setCreateOpen(false);
       loadAll();
@@ -320,7 +320,7 @@ export function InvoicesPage() {
         result.invoice_status === "paid"
           ? `Payment recorded — ${selectedInvoice.invoice_number} is now PAID!`
           : `Payment of ${formatINR(payAmount)} recorded`,
-        "success"
+"success"
       );
       setPaymentModalOpen(false);
       setSelectedInvoice((prev) =>
@@ -360,10 +360,10 @@ export function InvoicesPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             Sales &amp; Billing
           </h1>
-          <p className="text-sm text-slate-400 mt-0.5">
+          <p className="text-sm text-zinc-400 mt-0.5">
             GST invoices, payment tracking, printable A4 tax PDFs, and convertible quotations.
           </p>
         </div>
@@ -383,14 +383,14 @@ export function InvoicesPage() {
       </div>
 
       {/* Section Tabs */}
-      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-xl bg-obsidian-950/80 border border-slate-800/80">
+      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
         <button
           type="button"
           onClick={() => setActiveTab("invoices")}
           className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
             activeTab === "invoices"
-              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-              : "text-slate-400 hover:text-slate-200 border border-transparent"
+              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -401,8 +401,8 @@ export function InvoicesPage() {
           onClick={() => setActiveTab("quotations")}
           className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
             activeTab === "quotations"
-              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-              : "text-slate-400 hover:text-slate-200 border border-transparent"
+              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
           }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
@@ -426,16 +426,16 @@ export function InvoicesPage() {
       ) : (
         <>
           {/* Search Bar */}
-          <div className="glass-panel p-3.5">
+          <div className="surface-panel p-3.5">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.6} />
               <input
                 type="search"
                 id="invoice-search-input"
                 placeholder="Search by invoice #, customer name, or place of supply..."
                 value={invoiceSearch}
                 onChange={(e) => setInvoiceSearch(e.target.value)}
-                className="input-field pl-10"
+                className="input-field pl-9"
               />
             </div>
           </div>
@@ -447,10 +447,10 @@ export function InvoicesPage() {
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
                   statusFilter === st
-                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                    : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                    ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                    : "bg-[#111113] text-zinc-400 border-[#27272a] hover:text-zinc-200"
                 }`}
               >
                 {st}
@@ -462,11 +462,11 @@ export function InvoicesPage() {
       {loading ? (
         <ListSkeleton count={4} />
       ) : filteredInvoices.length === 0 ? (
-        <div className="glass-panel p-10 text-center space-y-3">
-          <FileText className="w-9 h-9 text-slate-600 mx-auto" />
+        <div className="surface-panel p-10 text-center space-y-3">
+          <FileText className="w-9 h-9 text-zinc-600 mx-auto" />
           <div>
-            <p className="text-sm font-semibold text-slate-200">No invoices found</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-semibold text-zinc-200">No invoices found</p>
+            <p className="text-xs text-zinc-500 mt-1">
               {invoiceSearch || statusFilter !== "all"
                 ? "Try clearing your search or status filter."
                 : "Create your first GST sales invoice to get started."}
@@ -479,7 +479,7 @@ export function InvoicesPage() {
                 setInvoiceSearch("");
                 setStatusFilter("all");
               }}
-              className="btn-secondary min-h-[42px] text-xs mx-auto"
+              className="btn-secondary min-h-[40px] text-xs mx-auto"
             >
               Clear filters
             </button>
@@ -488,7 +488,7 @@ export function InvoicesPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="btn-primary min-h-[42px] text-xs mx-auto"
+                className="btn-primary min-h-[40px] text-xs mx-auto"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create First Invoice</span>
@@ -497,109 +497,193 @@ export function InvoicesPage() {
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredInvoices.map((inv) => {
-            const cust = customerMap[inv.customer_id];
-            const isInter = Number(inv.igst_total) > 0;
-            const busy = updatingId === inv.id;
-
-            return (
-              <div
-                key={inv.id}
-                className="glass-panel p-4 flex flex-col gap-3.5 hover:border-slate-600/60 transition-colors"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-base font-bold text-slate-100">
+        <div className="table-shell">
+          {/* Desktop Enterprise Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="table-head">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Invoice</th>
+                  <th className="px-4 py-2.5 font-medium">Customer</th>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Tax</th>
+                  <th className="px-4 py-2.5 font-medium">Status</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Taxable</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Total</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="text-xs">
+                {filteredInvoices.map((inv) => {
+                  const cust = customerMap[inv.customer_id];
+                  const isInter = Number(inv.igst_total) > 0;
+                  const busy = updatingId === inv.id;
+                  return (
+                    <tr key={inv.id} className="table-row">
+                      <td className="px-4 py-3 font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
                         {inv.invoice_number}
-                      </span>
-                      <InvoiceStatusBadge status={inv.status} />
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/60">
-                        {isInter ? "IGST" : "CGST + SGST"}
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                      <span className="text-slate-200 font-medium">
+                      </td>
+                      <td className="px-4 py-3 text-zinc-300 truncate max-w-[180px]">
                         {cust?.name || "Customer"}
-                      </span>{" "}
-                      • {formatDate(inv.invoice_date)}
-                      {inv.place_of_supply && (
-                        <span className="font-mono"> • POS {inv.place_of_supply}</span>
-                      )}
+                        {inv.place_of_supply && (
+                          <span className="ml-1.5 text-[10px] font-mono text-zinc-500 tabular-nums">
+                            ({inv.place_of_supply})
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
+                        {formatDate(inv.invoice_date)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
+                        {isInter ? "IGST" : "CGST+SGST"}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <InvoiceStatusBadge status={inv.status} />
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-zinc-400 tabular-nums whitespace-nowrap">
+                        {formatINR(inv.subtotal)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
+                        {formatINR(inv.grand_total)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDetailModal(inv)}
+                            className="btn-secondary py-1 px-2.5 min-h-[30px] text-[11px]"
+                          >
+                            <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            <span>View</span>
+                          </button>
+                          {isAdmin && inv.status === "draft" && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleStatusChange(inv, "issued")}
+                              className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-2.5 py-1 min-h-[30px] text-[11px] font-medium text-sky-400 transition-colors disabled:opacity-50"
+                            >
+                              {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" strokeWidth={1.6} />}
+                              <span>Issue</span>
+                            </button>
+                          )}
+                          {isAdmin && inv.status === "issued" && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleStatusChange(inv, "paid")}
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-2.5 py-1 min-h-[30px] text-[11px] font-medium text-emerald-400 transition-colors disabled:opacity-50"
+                            >
+                              {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" strokeWidth={1.6} />}
+                              <span>Paid</span>
+                            </button>
+                          )}
+                          {isAdmin && (inv.status === "draft" || inv.status === "issued") && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleStatusChange(inv, "cancelled")}
+                              className="btn-danger py-1 px-2 min-h-[30px]"
+                              aria-label={`Cancel ${inv.invoice_number}`}
+                              title="Cancel invoice"
+                            >
+                              <XCircle className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Rows */}
+          <div className="md:hidden divide-y divide-[#27272a]/80">
+            {filteredInvoices.map((inv) => {
+              const cust = customerMap[inv.customer_id];
+              const isInter = Number(inv.igst_total) > 0;
+              const busy = updatingId === inv.id;
+
+              return (
+                <div key={inv.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-sm font-medium text-zinc-100 tabular-nums">
+                          {inv.invoice_number}
+                        </span>
+                        <InvoiceStatusBadge status={inv.status} />
+                      </div>
+                      <div className="text-xs text-zinc-400 mt-1">
+                        <span className="text-zinc-200">{cust?.name || "Customer"}</span> •{" "}
+                        <span className="font-mono tabular-nums">{formatDate(inv.invoice_date)}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+                        {formatINR(inv.grand_total)}
+                      </div>
+                      <div className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                        {isInter ? "IGST" : "CGST+SGST"}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="sm:text-right shrink-0">
-                    <div className="font-mono text-lg font-extrabold text-emerald-300 tabular-nums">
-                      {formatINR(inv.grand_total)}
-                    </div>
-                    <div className="text-[11px] font-mono text-slate-500">
-                      Taxable {formatINR(inv.subtotal)}
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#27272a]/60">
+                    <button
+                      type="button"
+                      onClick={() => openDetailModal(inv)}
+                      className="btn-secondary py-1.5 px-3 min-h-[36px] text-xs"
+                    >
+                      <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      <span>View</span>
+                    </button>
+
+                    {isAdmin && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {inv.status === "draft" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleStatusChange(inv, "issued")}
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-3 py-1.5 min-h-[36px] text-xs font-medium text-sky-400 transition-colors disabled:opacity-50"
+                          >
+                            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" strokeWidth={1.6} />}
+                            <span>Issue</span>
+                          </button>
+                        )}
+                        {inv.status === "issued" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleStatusChange(inv, "paid")}
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-3 py-1.5 min-h-[36px] text-xs font-medium text-emerald-400 transition-colors disabled:opacity-50"
+                          >
+                            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.6} />}
+                            <span>Mark Paid</span>
+                          </button>
+                        )}
+                        {(inv.status === "draft" || inv.status === "issued") && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleStatusChange(inv, "cancelled")}
+                            className="btn-danger py-1.5 px-2.5 min-h-[36px]"
+                            aria-label={`Cancel ${inv.invoice_number}`}
+                          >
+                            <XCircle className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {/* Action row */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/70">
-                  <button
-                    type="button"
-                    onClick={() => openDetailModal(inv)}
-                    className="btn-secondary py-1.5 px-3 text-xs"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View Items</span>
-                  </button>
-
-                  {isAdmin && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {inv.status === "draft" && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleStatusChange(inv, "issued")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors disabled:opacity-50"
-                        >
-                          {busy ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Send className="w-3.5 h-3.5" />
-                          )}
-                          <span>Issue</span>
-                        </button>
-                      )}
-                      {inv.status === "issued" && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleStatusChange(inv, "paid")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
-                        >
-                          {busy ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          )}
-                          <span>Mark Paid</span>
-                        </button>
-                      )}
-                      {(inv.status === "draft" || inv.status === "issued") && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleStatusChange(inv, "cancelled")}
-                          className="btn-danger py-1.5 px-3 text-xs"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Cancel</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
         </>
@@ -664,7 +748,7 @@ export function InvoicesPage() {
               <button
                 type="button"
                 onClick={addLine}
-                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-400 inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Item</span>
@@ -677,7 +761,7 @@ export function InvoicesPage() {
               return (
                 <div
                   key={line.key}
-                  className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3 space-y-2.5"
+                  className="rounded-md bg-[#18181b] border border-[#27272a] p-3 space-y-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <select
@@ -697,7 +781,7 @@ export function InvoicesPage() {
                       type="button"
                       onClick={() => removeLine(line.key)}
                       disabled={lines.length === 1}
-                      className="p-2 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
+                      className="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
                       aria-label="Remove line item"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -706,7 +790,7 @@ export function InvoicesPage() {
 
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         Qty {prod ? `(${prod.unit})` : ""}
                       </span>
                       <input
@@ -715,11 +799,11 @@ export function InvoicesPage() {
                         step="0.01"
                         value={line.qty}
                         onChange={(e) => handleLineFieldChange(line.key, "qty", e.target.value)}
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         Price (₹)
                       </span>
                       <input
@@ -731,11 +815,11 @@ export function InvoicesPage() {
                           handleLineFieldChange(line.key, "unit_price", e.target.value)
                         }
                         placeholder="0.00"
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         GST %
                       </span>
                       <select
@@ -743,7 +827,7 @@ export function InvoicesPage() {
                         onChange={(e) =>
                           handleLineFieldChange(line.key, "gst_rate", e.target.value)
                         }
-                        className="input-field py-1.5 text-xs font-mono"
+                        className="input-field py-1.5 text-xs font-mono tabular-nums"
                       >
                         {GST_RATES.map((r) => (
                           <option key={r} value={String(r)}>
@@ -754,11 +838,11 @@ export function InvoicesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pt-1 tabular-nums">
                     <span>
                       Taxable: {formatINR(linePreview.taxable_amount || 0)}
                     </span>
-                    <span className="text-slate-200 font-semibold">
+                    <span className="text-zinc-200 font-semibold">
                       Line: {formatINR(linePreview.line_total || 0)}
                     </span>
                   </div>
@@ -782,49 +866,49 @@ export function InvoicesPage() {
           </div>
 
           {/* Live GST Tax Preview */}
-          <div className="rounded-xl bg-emerald-500/8 border border-emerald-500/25 p-4 space-y-1.5 font-mono text-xs">
+          <div className="rounded-md bg-[#18181b] border border-emerald-500/20 p-4 space-y-1.5 font-mono text-xs tabular-nums">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-sans text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <span className="font-sans text-xs font-bold uppercase tracking-wider text-emerald-400">
                 Live Tax Summary
               </span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 text-[11px]">
+              <span className="px-2 py-0.5 rounded bg-[#27272a] text-zinc-100 border border-zinc-700 text-[11px]">
                 {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
               </span>
             </div>
-            <div className="flex justify-between text-slate-300">
+            <div className="flex justify-between text-zinc-300">
               <span>Subtotal (Taxable)</span>
               <span className="tabular-nums">{formatINR(preview.subtotal)}</span>
             </div>
             {preview.isInterState ? (
-              <div className="flex justify-between text-slate-300">
+              <div className="flex justify-between text-zinc-300">
                 <span>IGST</span>
                 <span className="tabular-nums">{formatINR(preview.igstTotal)}</span>
               </div>
             ) : (
               <>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>CGST</span>
                   <span className="tabular-nums">{formatINR(preview.cgstTotal)}</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>SGST</span>
                   <span className="tabular-nums">{formatINR(preview.sgstTotal)}</span>
                 </div>
               </>
             )}
-            <div className="flex justify-between text-sm font-bold text-slate-50 pt-2 mt-1 border-t border-emerald-500/25">
+            <div className="flex justify-between text-sm font-bold text-zinc-100 pt-2 mt-1 border-t border-emerald-500/20">
               <span>Grand Total</span>
-              <span className="tabular-nums text-emerald-300">
+              <span className="tabular-nums text-emerald-400">
                 {formatINR(preview.grandTotal)}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2 border-t border-slate-800/80">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
               disabled={submitting}
             >
               Close
@@ -833,7 +917,7 @@ export function InvoicesPage() {
               type="button"
               onClick={() => handleCreateInvoice("draft")}
               disabled={submitting}
-              className="btn-secondary min-h-[42px] border-slate-600/70"
+              className="btn-secondary min-h-[40px] border-zinc-700"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Save as Draft</span>
@@ -842,7 +926,7 @@ export function InvoicesPage() {
               type="button"
               onClick={() => handleCreateInvoice("issued")}
               disabled={submitting}
-              className="btn-primary min-h-[42px]"
+              className="btn-primary min-h-[40px]"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -873,7 +957,7 @@ export function InvoicesPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <InvoiceStatusBadge status={selectedInvoice.status} />
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs font-mono text-zinc-400 tabular-nums">
                 {selectedInvoice.place_of_supply
                   ? `Place of Supply: ${selectedInvoice.place_of_supply}`
                   : "Intra-state GST"}
@@ -883,25 +967,25 @@ export function InvoicesPage() {
             {detailLoading ? (
               <ListSkeleton count={2} />
             ) : (
-              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
+              <div className="rounded-md bg-[#18181b] border border-[#27272a] divide-y divide-[#27272a]/80">
                 {(selectedInvoice.items || []).map((item) => (
                   <div
                     key={item.id}
                     className="p-3.5 flex items-start justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-100">{item.description}</div>
-                      <div className="font-mono text-slate-400 mt-1">
+                      <div className="font-semibold text-zinc-100">{item.description}</div>
+                      <div className="font-mono text-zinc-400 mt-1 tabular-nums">
                         {formatQty(item.qty)} × {formatINR(item.unit_price)} • GST{" "}
                         {Number(item.gst_rate)}%
                         {item.hsn_code ? ` • HSN ${item.hsn_code}` : ""}
                       </div>
                     </div>
-                    <div className="text-right font-mono shrink-0">
-                      <div className="font-bold text-slate-100 tabular-nums">
+                    <div className="text-right font-mono shrink-0 tabular-nums">
+                      <div className="font-bold text-zinc-100 tabular-nums">
                         {formatINR(item.line_total)}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-zinc-500">
                         {Number(item.igst_amount) > 0
                           ? `IGST ${formatINR(item.igst_amount)}`
                           : `C ${formatINR(item.cgst_amount)} + S ${formatINR(
@@ -914,29 +998,29 @@ export function InvoicesPage() {
               </div>
             )}
 
-            <div className="rounded-xl bg-obsidian-950/60 border border-slate-800/80 p-3.5 font-mono text-xs space-y-1.5">
-              <div className="flex justify-between text-slate-300">
+            <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
+              <div className="flex justify-between text-zinc-300">
                 <span>Subtotal</span>
                 <span>{formatINR(selectedInvoice.subtotal)}</span>
               </div>
               {Number(selectedInvoice.igst_total) > 0 ? (
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-zinc-300">
                   <span>IGST</span>
                   <span>{formatINR(selectedInvoice.igst_total)}</span>
                 </div>
               ) : (
                 <>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-zinc-300">
                     <span>CGST</span>
                     <span>{formatINR(selectedInvoice.cgst_total)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-zinc-300">
                     <span>SGST</span>
                     <span>{formatINR(selectedInvoice.sgst_total)}</span>
                   </div>
                 </>
               )}
-              <div className="flex justify-between text-sm font-bold text-emerald-300 pt-2 border-t border-slate-800">
+              <div className="flex justify-between text-sm font-bold text-emerald-400 pt-2 border-t border-[#27272a]">
                 <span>Grand Total</span>
                 <span>{formatINR(selectedInvoice.grand_total)}</span>
               </div>
@@ -944,19 +1028,19 @@ export function InvoicesPage() {
 
             {/* Payments Summary & History */}
             {(selectedInvoice.status === "issued" || selectedInvoice.status === "paid") && (
-              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3.5 space-y-3">
+              <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
                       Payments
                     </div>
-                    <div className="text-xs font-mono text-slate-400 mt-0.5">
+                    <div className="text-xs font-mono text-zinc-400 mt-0.5 tabular-nums">
                       Paid:{" "}
-                      <span className="text-emerald-300 font-semibold">
+                      <span className="text-emerald-400 font-semibold">
                         {formatINR(paymentInfo?.total_paid ?? 0)}
                       </span>{" "}
                       • Balance Due:{" "}
-                      <span className="text-amber-300 font-semibold">
+                      <span className="text-amber-400 font-semibold">
                         {formatINR(
                           paymentInfo?.remaining_balance ??
                             Math.max(Number(selectedInvoice.grand_total) - (paymentInfo?.total_paid ?? 0), 0)
@@ -971,7 +1055,7 @@ export function InvoicesPage() {
                         type="button"
                         id="open-record-payment-btn"
                         onClick={openRecordPaymentModal}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition-colors"
                       >
                         <IndianRupee className="w-3.5 h-3.5" />
                         <span>Record Payment</span>
@@ -980,22 +1064,22 @@ export function InvoicesPage() {
                 </div>
 
                 {(paymentInfo?.payments || []).length > 0 && (
-                  <div className="divide-y divide-slate-800/70 border-t border-slate-800/70 pt-2">
+                  <div className="divide-y divide-[#27272a]/80 border-t border-[#27272a]/80 pt-2">
                     {paymentInfo.payments.map((pay) => (
                       <div
                         key={pay.id}
-                        className="py-1.5 flex items-center justify-between gap-2 text-xs font-mono"
+                        className="py-1.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums"
                       >
-                        <div className="text-slate-300">
-                          <span className="uppercase text-sky-300 font-semibold">
+                        <div className="text-zinc-300">
+                          <span className="uppercase text-sky-400 font-semibold">
                             {String(pay.mode).replace("_", " ")}
                           </span>{" "}
                           • {formatDate(pay.payment_date)}
                           {pay.reference && (
-                            <span className="text-slate-500"> • Ref: {pay.reference}</span>
+                            <span className="text-zinc-500"> • Ref: {pay.reference}</span>
                           )}
                         </div>
-                        <span className="font-bold text-emerald-300 tabular-nums">
+                        <span className="font-bold text-emerald-400 tabular-nums">
                           {formatINR(pay.amount)}
                         </span>
                       </div>
@@ -1006,12 +1090,12 @@ export function InvoicesPage() {
             )}
 
             {selectedInvoice.notes && (
-              <p className="text-xs text-slate-400 bg-obsidian-950/50 rounded-xl p-3 border border-slate-800/70">
+              <p className="text-xs text-zinc-400 bg-[#141417] rounded-md p-3 border border-[#27272a]/80">
                 {selectedInvoice.notes}
               </p>
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[#27272a]">
               <button
                 type="button"
                 onClick={() => setSelectedInvoice(null)}
@@ -1062,7 +1146,7 @@ export function InvoicesPage() {
                 required
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -1074,7 +1158,7 @@ export function InvoicesPage() {
                 type="date"
                 value={payDate}
                 onChange={(e) => setPayDate(e.target.value)}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
@@ -1107,7 +1191,7 @@ export function InvoicesPage() {
                 placeholder="e.g. UPI/TXN12345"
                 value={payRef}
                 onChange={(e) => setPayRef(e.target.value)}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
@@ -1126,15 +1210,15 @@ export function InvoicesPage() {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setPaymentModalOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={recordingPay} className="btn-primary min-h-[42px]">
+            <button type="submit" disabled={recordingPay} className="btn-primary min-h-[40px]">
               {recordingPay && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{recordingPay ? "Saving..." : "Save Payment"}</span>
             </button>

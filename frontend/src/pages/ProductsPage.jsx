@@ -224,7 +224,7 @@ export function ProductsPage() {
       });
       showToast(
         `Stock updated: ${adjustProduct.name} balance is now ${formatQty(move.balance_after)}`,
-        "success"
+"success"
       );
       setAdjustProduct(null);
       loadProducts();
@@ -260,10 +260,10 @@ export function ProductsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             Products &amp; Inventory
           </h1>
-          <p className="text-sm text-slate-400 mt-0.5">
+          <p className="text-sm text-zinc-400 mt-0.5">
             HSN codes, Indian GST slabs, manual stock adjustments, and full audit history.
           </p>
         </div>
@@ -281,14 +281,14 @@ export function ProductsPage() {
       </div>
 
       {/* Section Tabs */}
-      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-xl bg-obsidian-950/80 border border-slate-800/80">
+      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
         <button
           type="button"
           onClick={() => setActiveTab("inventory")}
           className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
             activeTab === "inventory"
-              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-              : "text-slate-400 hover:text-slate-200 border border-transparent"
+              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
           }`}
         >
           <Package className="w-4 h-4" />
@@ -299,8 +299,8 @@ export function ProductsPage() {
           onClick={() => setActiveTab("history")}
           className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
             activeTab === "history"
-              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-              : "text-slate-400 hover:text-slate-200 border border-transparent"
+              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
           }`}
         >
           <History className="w-4 h-4" />
@@ -316,10 +316,10 @@ export function ProductsPage() {
                 key={f.value || "all"}
                 type="button"
                 onClick={() => setMovementTypeFilter(f.value)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold border whitespace-nowrap transition-colors ${
                   movementTypeFilter === f.value
-                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                    : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                    ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                    : "bg-[#111113] text-zinc-400 border-[#27272a] hover:text-zinc-200"
                 }`}
               >
                 {f.label}
@@ -330,11 +330,11 @@ export function ProductsPage() {
           {movementsLoading ? (
             <ListSkeleton count={4} />
           ) : movements.length === 0 ? (
-            <div className="glass-panel p-10 text-center space-y-3">
-              <History className="w-9 h-9 text-slate-600 mx-auto" />
+            <div className="surface-panel p-10 text-center space-y-3">
+              <History className="w-9 h-9 text-zinc-600 mx-auto" />
               <div>
-                <p className="text-sm font-semibold text-slate-200">No stock movements yet</p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-sm font-semibold text-zinc-200">No stock movements yet</p>
+                <p className="text-xs text-zinc-500 mt-1">
                   Issued invoices, received purchase bills, and manual adjustments are logged here automatically.
                 </p>
               </div>
@@ -342,7 +342,7 @@ export function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => setMovementTypeFilter("")}
-                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                  className="btn-secondary min-h-[40px] text-xs mx-auto"
                 >
                   Show all movement types
                 </button>
@@ -355,29 +355,29 @@ export function ProductsPage() {
                 return (
                   <div
                     key={move.id}
-                    className="glass-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                    className="surface-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-slate-100 truncate">
+                        <span className="text-sm font-bold text-zinc-100 truncate">
                           {move.product_name || "Product"}
                         </span>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#18181b] text-zinc-300 border border-[#27272a]">
                           {MOVEMENT_TYPE_LABELS[move.movement_type] || move.movement_type}
                         </span>
                         {move.product_sku && (
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
                             {move.product_sku}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-400 mt-1">
+                      <div className="text-xs text-zinc-400 mt-1">
                         {move.reason || "—"}
                         {move.created_by_name && (
-                          <span className="text-slate-500"> • by {move.created_by_name}</span>
+                          <span className="text-zinc-500"> • by {move.created_by_name}</span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                      <div className="text-[11px] font-mono text-zinc-500 mt-0.5 tabular-nums">
                         {formatDate(move.created_at)}
                       </div>
                     </div>
@@ -386,13 +386,13 @@ export function ProductsPage() {
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-md font-mono text-sm font-bold border tabular-nums ${
                           isPositive
-                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                            : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                            : "bg-rose-500/10 text-rose-400 border-rose-500/20"
                         }`}
                       >
                         {isPositive ? `+${formatQty(move.qty_change)}` : formatQty(move.qty_change)}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                      <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
                         Balance: {formatQty(move.balance_after)}
                       </span>
                     </div>
@@ -405,25 +405,25 @@ export function ProductsPage() {
       ) : (
         <>
           {/* Filters */}
-          <div className="glass-panel p-3.5 flex flex-col sm:flex-row gap-3">
+          <div className="surface-panel p-3.5 flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.6} />
               <input
                 type="search"
                 id="product-search-input"
                 placeholder="Search by name, SKU, or HSN code..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="input-field pl-10"
+                className="input-field pl-9"
               />
             </div>
             <button
               type="button"
               onClick={() => setLowStockOnly((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 min-h-[42px] text-sm font-medium border transition-colors shrink-0 ${
+              className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 min-h-[40px] text-sm font-medium border transition-colors shrink-0 ${
                 lowStockOnly
-                  ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
-                  : "bg-obsidian-950/75 text-slate-300 border-slate-700/60 hover:border-slate-600"
+                  ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                  : "bg-[#18181b] text-zinc-300 border-[#27272a] hover:border-zinc-700"
               }`}
             >
               <AlertTriangle className="w-4 h-4" />
@@ -435,11 +435,11 @@ export function ProductsPage() {
           {loading ? (
             <CardGridSkeleton count={4} />
           ) : products.length === 0 ? (
-            <div className="glass-panel p-10 text-center space-y-3">
-              <Package className="w-9 h-9 text-slate-600 mx-auto" />
+            <div className="surface-panel p-10 text-center space-y-3">
+              <Package className="w-9 h-9 text-zinc-600 mx-auto" />
               <div>
-                <p className="text-sm font-semibold text-slate-200">No products found</p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-sm font-semibold text-zinc-200">No products found</p>
+                <p className="text-xs text-zinc-500 mt-1">
                   {search || lowStockOnly
                     ? "Try clearing your search or low-stock filter."
                     : "Add your first product with HSN code and GST slab to start billing."}
@@ -452,7 +452,7 @@ export function ProductsPage() {
                     setSearch("");
                     setLowStockOnly(false);
                   }}
-                  className="btn-secondary min-h-[42px] text-xs mx-auto"
+                  className="btn-secondary min-h-[40px] text-xs mx-auto"
                 >
                   Clear filters
                 </button>
@@ -461,7 +461,7 @@ export function ProductsPage() {
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="btn-primary min-h-[42px] text-xs mx-auto"
+                    className="btn-primary min-h-[40px] text-xs mx-auto"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add First Product</span>
@@ -476,14 +476,14 @@ export function ProductsPage() {
                 return (
                   <div
                     key={product.id}
-                    className="glass-panel p-4 flex flex-col justify-between gap-4 hover:border-slate-600/60 transition-colors"
+                    className="surface-panel p-4 flex flex-col justify-between gap-4 hover:border-zinc-700 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-base font-bold text-slate-100 truncate">
+                        <h3 className="text-base font-bold text-zinc-100 truncate">
                           {product.name}
                         </h3>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1 font-mono">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 mt-1 font-mono tabular-nums">
                           <span>SKU: {product.sku || "—"}</span>
                           <span>HSN: {product.hsn_code || "—"}</span>
                         </div>
@@ -491,33 +491,33 @@ export function ProductsPage() {
                       <GstBadge rate={product.gst_rate} />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3">
+                    <div className="grid grid-cols-3 gap-2 rounded-md bg-[#18181b] border border-[#27272a] p-3">
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
                           Sale Price
                         </div>
-                        <div className="font-mono text-sm font-bold text-emerald-300 tabular-nums mt-0.5">
+                        <div className="font-mono text-sm font-bold text-emerald-400 tabular-nums mt-0.5">
                           {formatINR(product.sale_price)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
                           Purchase
                         </div>
-                        <div className="font-mono text-sm font-medium text-slate-200 tabular-nums mt-0.5">
+                        <div className="font-mono text-sm font-medium text-zinc-200 tabular-nums mt-0.5">
                           {formatINR(product.purchase_price)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
                           Stock
                         </div>
                         <div className="mt-0.5">
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-semibold border ${
                               isLow
-                                ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
-                                : "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
+                                ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                                : "bg-[#18181b] text-zinc-100 border-zinc-600"
                             }`}
                           >
                             {isLow && <AlertTriangle className="w-3 h-3" />}
@@ -528,11 +528,11 @@ export function ProductsPage() {
                     </div>
 
                     {isAdmin && (
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-800/60">
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[#27272a]/70">
                         <button
                           type="button"
                           onClick={() => openAdjustModal(product)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-400 transition-colors"
                         >
                           <ArrowUpDown className="w-3.5 h-3.5" />
                           <span>Adjust Stock</span>
@@ -602,7 +602,7 @@ export function ProductsPage() {
                 placeholder="e.g. CK-XL-01"
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -615,7 +615,7 @@ export function ProductsPage() {
                 placeholder="e.g. 6205"
                 value={form.hsn_code}
                 onChange={(e) => setForm({ ...form, hsn_code: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -648,7 +648,7 @@ export function ProductsPage() {
                 placeholder="0.00"
                 value={form.sale_price}
                 onChange={(e) => setForm({ ...form, sale_price: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -663,7 +663,7 @@ export function ProductsPage() {
                 placeholder="0.00"
                 value={form.purchase_price}
                 onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -674,7 +674,7 @@ export function ProductsPage() {
                 id="prod-gst"
                 value={form.gst_rate}
                 onChange={(e) => setForm({ ...form, gst_rate: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               >
                 {GST_RATES.map((rate) => (
                   <option key={rate} value={String(rate)}>
@@ -697,7 +697,7 @@ export function ProductsPage() {
                 required
                 value={form.stock_qty}
                 onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -714,20 +714,20 @@ export function ProductsPage() {
                 onChange={(e) =>
                   setForm({ ...form, low_stock_threshold: e.target.value })
                 }
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+            <button type="submit" disabled={saving} className="btn-primary min-h-[40px]">
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{saving ? "Saving..." : editing ? "Save Changes" : "Create Product"}</span>
             </button>
@@ -778,7 +778,7 @@ export function ProductsPage() {
                 placeholder="e.g. 10"
                 value={adjustQty}
                 onChange={(e) => setAdjustQty(e.target.value)}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
@@ -797,15 +797,15 @@ export function ProductsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setAdjustProduct(null)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
             >
               Cancel
             </button>
-            <button type="submit" disabled={adjusting} className="btn-primary min-h-[42px]">
+            <button type="submit" disabled={adjusting} className="btn-primary min-h-[40px]">
               {adjusting && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{adjusting ? "Updating..." : "Record Adjustment"}</span>
             </button>

@@ -13,12 +13,12 @@ import { formatDate, formatINR } from "../utils/format";
 const CATEGORIES = ["Rent", "Electricity", "Salary", "Transport", "Marketing", "Other"];
 
 const CATEGORY_STYLES = {
-  Rent: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  Electricity: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  Salary: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  Transport: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-  Marketing: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  Other: "bg-slate-500/15 text-slate-300 border-slate-500/30",
+  Rent: "bg-sky-500/10 text-sky-400 border-sky-500/20",
+  Electricity: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  Salary: "bg-[#18181b] text-zinc-100 border-zinc-600",
+  Transport: "bg-teal-500/10 text-teal-400 border-teal-500/20",
+  Marketing: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+  Other: "bg-zinc-500/10 text-zinc-300 border-zinc-500/20",
 };
 
 const PAYMENT_MODES = [
@@ -155,8 +155,8 @@ export function ExpensesPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">Expenses</h1>
-          <p className="text-sm text-slate-400 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">Expenses</h1>
+          <p className="text-sm text-zinc-400 mt-0.5">
             Track rent, salaries, electricity, transport, and daily overheads for accurate Net Profit.
           </p>
         </div>
@@ -168,7 +168,7 @@ export function ExpensesPage() {
               setForm({ ...EMPTY_FORM, expense_date: new Date().toISOString().slice(0, 10) });
               setModalOpen(true);
             }}
-            className="btn-primary self-start sm:self-auto min-h-[42px]"
+            className="btn-primary self-start sm:self-auto min-h-[40px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Expense</span>
@@ -177,36 +177,36 @@ export function ExpensesPage() {
       </div>
 
       {/* Summary Banner */}
-      <div className="glass-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="surface-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-300">
+          <div className="w-10 h-10 rounded-md bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
             <Wallet className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               {categoryFilter === "All" ? "Total Expenses" : `${categoryFilter} Spend`}
               {monthFilter ? ` • ${monthFilter}` : ""}
             </div>
-            <div className="font-mono text-2xl font-extrabold text-rose-300 tabular-nums">
+            <div className="font-mono text-2xl font-semibold text-rose-400 tabular-nums">
               {formatINR(totalAmount)}
             </div>
           </div>
         </div>
-        <div className="text-xs text-slate-400 font-mono">
+        <div className="text-xs text-zinc-400 font-mono tabular-nums">
           {filteredExpenses.length} {filteredExpenses.length === 1 ? "entry" : "entries"}
         </div>
       </div>
 
       {/* Search & Month Filter */}
-      <div className="glass-panel p-3.5 flex flex-col sm:flex-row gap-3">
+      <div className="surface-panel p-3.5 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.6} />
           <input
             type="search"
             placeholder="Search by title, notes, or category..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input-field pl-10"
+            className="input-field pl-9"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -215,13 +215,13 @@ export function ExpensesPage() {
             aria-label="Filter by month"
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
-            className="input-field font-mono sm:w-44"
+            className="input-field font-mono sm:w-44 tabular-nums"
           />
           {monthFilter && (
             <button
               type="button"
               onClick={() => setMonthFilter("")}
-              className="btn-secondary py-2 px-3 text-xs min-h-[42px]"
+              className="btn-secondary py-2 px-3 text-xs min-h-[40px]"
             >
               Clear
             </button>
@@ -236,10 +236,10 @@ export function ExpensesPage() {
             key={cat}
             type="button"
             onClick={() => setCategoryFilter(cat)}
-            className={`px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-2 rounded-md text-xs font-semibold border whitespace-nowrap transition-colors ${
               categoryFilter === cat
-                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                : "bg-[#111113] text-zinc-400 border-[#27272a] hover:text-zinc-200"
             }`}
           >
             {cat}
@@ -251,11 +251,11 @@ export function ExpensesPage() {
       {loading ? (
         <ListSkeleton count={4} />
       ) : filteredExpenses.length === 0 ? (
-        <div className="glass-panel p-10 text-center space-y-3">
-          <Wallet className="w-9 h-9 text-slate-600 mx-auto" />
+        <div className="surface-panel p-10 text-center space-y-3">
+          <Wallet className="w-9 h-9 text-zinc-600 mx-auto" />
           <div>
-            <p className="text-sm font-semibold text-slate-200">No expenses found</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-semibold text-zinc-200">No expenses found</p>
+            <p className="text-xs text-zinc-500 mt-1">
               {search || monthFilter || categoryFilter !== "All"
                 ? "Try clearing your search or filter selections."
                 : "Log operating expenses to see real net profit on your dashboard."}
@@ -273,55 +273,119 @@ export function ExpensesPage() {
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredExpenses.map((exp) => {
-            const catClass = CATEGORY_STYLES[exp.category] || CATEGORY_STYLES.Other;
-            return (
-              <div
-                key={exp.id}
-                className="glass-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-slate-600/60 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-slate-100 truncate">
-                      {exp.title}
-                    </span>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${catClass}`}
-                    >
-                      {exp.category}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-400 mt-1 font-mono">
-                    {formatDate(exp.expense_date)} •{" "}
-                    {String(exp.payment_mode || "cash").replace("_", " ").toUpperCase()}
-                    {exp.notes && <span className="font-sans text-slate-500"> • {exp.notes}</span>}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <span className="font-mono text-lg font-extrabold text-rose-300 tabular-nums">
-                    {formatINR(exp.amount)}
-                  </span>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      disabled={deletingId === exp.id}
-                      onClick={() => handleDelete(exp)}
-                      className="btn-danger py-2 px-3 text-xs min-h-[38px]"
-                      aria-label={`Delete ${exp.title}`}
-                    >
-                      {deletingId === exp.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
+        <div className="table-shell">
+          {/* Desktop Enterprise Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="table-head">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Description</th>
+                  <th className="px-4 py-2.5 font-medium">Category</th>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Mode</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Amount</th>
+                  {isAdmin && <th className="px-4 py-2.5 font-medium text-right">Action</th>}
+                </tr>
+              </thead>
+              <tbody className="text-xs">
+                {filteredExpenses.map((exp) => {
+                  const catClass = CATEGORY_STYLES[exp.category] || CATEGORY_STYLES.Other;
+                  return (
+                    <tr key={exp.id} className="table-row">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-zinc-100">{exp.title}</div>
+                        {exp.notes && (
+                          <div className="text-[11px] text-zinc-500 mt-0.5 truncate max-w-[260px]">
+                            {exp.notes}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${catClass}`}
+                        >
+                          {exp.category}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
+                        {formatDate(exp.expense_date)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-500 uppercase whitespace-nowrap">
+                        {String(exp.payment_mode || "cash").replace("_", " ")}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
+                        {formatINR(exp.amount)}
+                      </td>
+                      {isAdmin && (
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={deletingId === exp.id}
+                            onClick={() => handleDelete(exp)}
+                            className="btn-danger py-1 px-2 min-h-[30px]"
+                            aria-label={`Delete ${exp.title}`}
+                          >
+                            {deletingId === exp.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            )}
+                          </button>
+                        </td>
                       )}
-                    </button>
-                  )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Rows */}
+          <div className="md:hidden divide-y divide-[#27272a]/80">
+            {filteredExpenses.map((exp) => {
+              const catClass = CATEGORY_STYLES[exp.category] || CATEGORY_STYLES.Other;
+              return (
+                <div key={exp.id} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-medium text-zinc-100 truncate">
+                        {exp.title}
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${catClass}`}
+                      >
+                        {exp.category}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-500 mt-1 font-mono tabular-nums">
+                      {formatDate(exp.expense_date)} •{" "}
+                      {String(exp.payment_mode || "cash").replace("_", " ").toUpperCase()}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+                      {formatINR(exp.amount)}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        disabled={deletingId === exp.id}
+                        onClick={() => handleDelete(exp)}
+                        className="btn-danger py-1.5 px-2 min-h-[36px]"
+                        aria-label={`Delete ${exp.title}`}
+                      >
+                        {deletingId === exp.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -360,7 +424,7 @@ export function ExpensesPage() {
                 type="date"
                 value={form.expense_date}
                 onChange={(e) => setForm({ ...form, expense_date: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
           </div>
@@ -394,7 +458,7 @@ export function ExpensesPage() {
                 placeholder="0.00"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                className="input-field font-mono"
+                className="input-field font-mono tabular-nums"
               />
             </div>
             <div>
@@ -430,16 +494,16 @@ export function ExpensesPage() {
             />
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-[#27272a]">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-secondary min-h-[42px]"
+              className="btn-secondary min-h-[40px]"
               disabled={saving}
             >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary min-h-[42px]">
+            <button type="submit" disabled={saving} className="btn-primary min-h-[40px]">
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{saving ? "Saving..." : "Save Expense"}</span>
             </button>

@@ -23,7 +23,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
-        className="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"
+        className="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"
         aria-live="polite"
       >
         {toasts.map((toast) => {
@@ -32,29 +32,29 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 text-sm backdrop-blur-xl border shadow-glass transition-all ${
+              className={`pointer-events-auto flex items-start gap-2.5 rounded-md px-3.5 py-2.5 text-xs bg-[#18181b] border shadow-overlay transition-all ${
                 isError
-                  ? "bg-rose-950/85 border-rose-500/40 text-rose-100"
+                  ? "border-rose-500/30 text-zinc-100"
                   : isSuccess
-                  ? "bg-emerald-950/85 border-emerald-500/40 text-emerald-100"
-                  : "bg-obsidian-850/90 border-slate-600/50 text-slate-100"
+                  ? "border-emerald-500/30 text-zinc-100"
+                  : "border-[#27272a] text-zinc-100"
               }`}
             >
               {isError ? (
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" strokeWidth={1.6} />
               ) : isSuccess ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" strokeWidth={1.6} />
               ) : (
-                <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.6} />
               )}
               <span className="flex-1 leading-snug">{toast.message}</span>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-zinc-500 hover:text-zinc-200 transition-colors"
                 aria-label="Dismiss notification"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
           );

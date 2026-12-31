@@ -14,44 +14,38 @@ const FEATURES = [
   {
     title: "GST Invoicing & A4 PDF",
     description:
-      "Auto-split CGST/SGST vs IGST based on company and customer state codes, plus crisp white-background A4 tax invoice PDFs.",
+      "Auto-split CGST/SGST vs IGST using company and customer state codes, with clean white-background A4 tax invoice PDFs.",
     icon: FileText,
-    tone: "text-emerald-300 bg-emerald-500/12 border-emerald-500/25",
   },
   {
     title: "Inventory & HSN Slabs",
     description:
-      "Track stock levels across 0%, 5%, 12%, 18%, and 28% GST slabs with HSN codes, SKU uniqueness, and low-stock alerts.",
+      "Track stock levels across 0%, 5%, 12%, 18%, and 28% GST slabs with unique SKUs, HSN codes, and low-stock thresholds.",
     icon: Package,
-    tone: "text-sky-300 bg-sky-500/12 border-sky-500/25",
   },
   {
     title: "Purchase Bills & Auto Stock-In",
     description:
-      "Record supplier bills with Input Tax Credit calculations and automatically increment stock the moment goods are received.",
+      "Record supplier bills with Input Tax Credit calculations and automatically increment stock when goods are received.",
     icon: ShoppingBag,
-    tone: "text-teal-300 bg-teal-500/12 border-teal-500/25",
   },
   {
     title: "Quotations to 1-Tap Invoice",
     description:
-      "Send polished GST estimates with validity dates and convert approved quotes straight into sales invoices without re-typing.",
+      "Create GST estimates with validity dates and convert approved quotes straight into sales invoices without re-typing.",
     icon: FileSpreadsheet,
-    tone: "text-amber-300 bg-amber-500/12 border-amber-500/25",
   },
   {
     title: "Payments, Expenses & GSTR-1",
     description:
-      "Log UPI, cash, card, or bank transfers against invoices, track daily overheads, see real Net Profit, and export GSTR-1 CSVs.",
+      "Log UPI, cash, card, or bank transfers, record operating overheads, view net profit, and export GSTR-1 CSVs.",
     icon: Wallet,
-    tone: "text-emerald-300 bg-emerald-500/12 border-emerald-500/25",
   },
   {
     title: "Multi-Tenant Team Roles",
     description:
-      "Every company runs in strict RLS isolation. Add staff or co-admins securely within your workspace seat limit.",
+      "Strict row-level tenant isolation per workspace. Invite staff or co-admins within your active seat limit.",
     icon: ShieldCheck,
-    tone: "text-sky-300 bg-sky-500/12 border-sky-500/25",
   },
 ];
 
@@ -60,7 +54,7 @@ const PLANS = [
     name: "Free Trial",
     price: "₹0",
     period: "/mo",
-    tagline: "Everything you need to start billing with GST.",
+    tagline: "Everything required to start billing with GST.",
     cta: "Start Free Trial",
     highlighted: false,
     perks: [
@@ -68,77 +62,71 @@ const PLANS = [
       "Unlimited products, customers & suppliers",
       "GST invoicing & A4 PDF print",
       "Purchase bills & auto stock-in",
-      "Quotations & payment tracking",
+      "Quotations & payment ledger",
     ],
   },
   {
     name: "Pro",
     price: "₹499",
     period: "/mo",
-    tagline: "Built for growing wholesalers, shops & distributors.",
+    tagline: "Built for growing wholesalers, retail shops & distributors.",
     cta: "Start Free, Upgrade Anytime",
     highlighted: true,
-    badge: "Most Popular",
+    badge: "Popular",
     perks: [
       "Up to 15 team members",
       "GSTR-1 ready CSV exports",
       "Output vs Input GST credit tracking",
-      "Expense & net profit analytics",
-      "Priority email & WhatsApp support",
+      "Expense & net profit reporting",
+      "Priority email & support",
     ],
   },
   {
     name: "Business",
     price: "₹999",
     period: "/mo",
-    tagline: "For multi-counter teams scaling fast across India.",
+    tagline: "For multi-counter teams scaling operations across India.",
     cta: "Launch Business Workspace",
     highlighted: false,
     perks: [
       "Up to 50 team members",
-      "Dedicated GST onboarding support",
+      "Dedicated GST onboarding",
       "Custom invoice terms & series",
-      "Full audit & payment ledger history",
-      "Early access to WhatsApp billing",
+      "Full stock & payment audit history",
+      "Early access to new modules",
     ],
   },
 ];
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-obsidian-950/80 backdrop-blur-xl border-b border-slate-800/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 bg-[#09090b]/95 border-b border-[#27272a]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold text-sm">
+            <div className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center font-semibold text-xs">
               Z
             </div>
-            <span className="text-base font-extrabold tracking-tight text-slate-50">
-              ZOVA <span className="text-emerald-400">ERP</span>
+            <span className="text-sm font-semibold tracking-tight text-zinc-100">
+              ZOVA ERP
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-            <a href="#features" className="hover:text-emerald-300 transition-colors">
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-zinc-400">
+            <a href="#features" className="hover:text-zinc-100 transition-colors">
               Features
             </a>
-            <a href="#pricing" className="hover:text-emerald-300 transition-colors">
+            <a href="#pricing" className="hover:text-zinc-100 transition-colors">
               Pricing
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              to="/login"
-              className="btn-secondary py-2 px-3.5 text-xs sm:text-sm"
-            >
+          <div className="flex items-center gap-2 shrink-0">
+            <Link to="/login" className="btn-secondary py-1.5 px-3 min-h-[36px] text-xs">
               Sign In
             </Link>
-            <Link
-              to="/signup"
-              className="btn-primary py-2 px-3.5 text-xs sm:text-sm"
-            >
+            <Link to="/signup" className="btn-primary py-1.5 px-3 min-h-[36px] text-xs">
               <span className="hidden sm:inline">Start Free Trial</span>
               <span className="sm:hidden">Start Free</span>
             </Link>
@@ -148,111 +136,114 @@ export function LandingPage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-14 sm:pb-20">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-14 sm:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-50 leading-[1.12]">
-                India&apos;s Modern GST Billing, Inventory &amp; Accounting ERP
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#111113] border border-[#27272a] text-[11px] font-medium text-zinc-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>Indian GST Billing, Inventory &amp; Accounting</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-zinc-50 leading-[1.1]">
+                Financial operations software built for Indian businesses.
               </h1>
-              <p className="text-base sm:text-lg text-slate-400 leading-relaxed max-w-2xl">
-                Built for Indian businesses on mobile and desktop. Generate compliant
-                CGST/SGST and IGST invoices, automate stock-in from purchase bills, track
-                UPI payments, monitor net profit, and export GSTR-1 CSVs in one fast
-                workspace.
+
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
+                Generate compliant CGST/SGST and IGST invoices, automate stock-in from
+                purchase bills, track UPI payments, monitor net profit, and export
+                GSTR-1 CSVs from one fast, isolated workspace.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                 <Link
                   to="/signup"
                   id="hero-start-trial-btn"
-                  className="btn-primary px-6 py-3 text-sm sm:text-base"
+                  className="btn-primary px-5 min-h-[42px]"
                 >
                   <span>Start Free Trial</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.6} />
                 </Link>
                 <Link
                   to="/login"
                   id="hero-sign-in-btn"
-                  className="btn-secondary px-6 py-3 text-sm sm:text-base"
+                  className="btn-secondary px-5 min-h-[42px]"
                 >
                   Sign In to Workspace
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-zinc-500">
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
                   No credit card required
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  Mobile &amp; Android ready
+                  <Check className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                  Mobile &amp; desktop ready
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
                   Row-level tenant isolation
                 </span>
               </div>
             </div>
 
-            {/* Product Preview Glass Panel */}
+            {/* Clean Enterprise Invoice Preview */}
             <div className="lg:col-span-5">
-              <div className="glass-panel p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+              <div className="surface-panel overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3.5 bg-[#141417] border-b border-[#27272a]">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Live Tax Invoice
+                    <div className="text-[11px] text-zinc-500 font-medium">
+                      Tax Invoice
                     </div>
-                    <div className="font-mono text-base font-bold text-slate-100 mt-0.5">
+                    <div className="font-mono text-sm font-medium text-zinc-100 tabular-nums mt-0.5">
                       INV-20261231-0042
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     Paid
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-xl bg-obsidian-950/75 border border-slate-800/80 p-3">
-                    <div className="text-slate-500 uppercase tracking-wider text-[10px]">
-                      Net Profit
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3">
+                      <div className="text-[11px] text-zinc-500">Net Profit</div>
+                      <div className="font-mono text-base font-semibold text-zinc-100 mt-1 tabular-nums">
+                        ₹1,24,800
+                      </div>
                     </div>
-                    <div className="font-mono text-lg font-extrabold text-emerald-300 mt-1 tabular-nums">
-                      ₹1,24,800
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-obsidian-950/75 border border-slate-800/80 p-3">
-                    <div className="text-slate-500 uppercase tracking-wider text-[10px]">
-                      GST Payable
-                    </div>
-                    <div className="font-mono text-lg font-extrabold text-amber-300 mt-1 tabular-nums">
-                      ₹18,450
+                    <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3">
+                      <div className="text-[11px] text-zinc-500">GST Payable</div>
+                      <div className="font-mono text-base font-semibold text-zinc-100 mt-1 tabular-nums">
+                        ₹18,450
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3.5 space-y-2 text-xs font-mono">
-                  <div className="flex justify-between text-slate-300">
-                    <span className="font-sans">Taxable Subtotal</span>
-                    <span>₹50,000.00</span>
+                  <div className="rounded-md border border-[#27272a] divide-y divide-[#27272a]/70 text-xs">
+                    <div className="flex justify-between px-3 py-2 text-zinc-300">
+                      <span>Taxable Subtotal</span>
+                      <span className="font-mono tabular-nums">₹50,000.00</span>
+                    </div>
+                    <div className="flex justify-between px-3 py-2 text-zinc-400">
+                      <span>CGST (9%)</span>
+                      <span className="font-mono tabular-nums">₹4,500.00</span>
+                    </div>
+                    <div className="flex justify-between px-3 py-2 text-zinc-400">
+                      <span>SGST (9%)</span>
+                      <span className="font-mono tabular-nums">₹4,500.00</span>
+                    </div>
+                    <div className="flex justify-between px-3 py-2.5 bg-[#141417] text-zinc-100 font-medium">
+                      <span>Grand Total</span>
+                      <span className="font-mono tabular-nums">₹59,000.00</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span className="font-sans">CGST (9%)</span>
-                    <span>₹4,500.00</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span className="font-sans">SGST (9%)</span>
-                    <span>₹4,500.00</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-bold text-slate-50 pt-2 border-t border-slate-800">
-                    <span className="font-sans">Grand Total</span>
-                    <span className="text-emerald-300">₹59,000.00</span>
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                  <span>State 09 → State 09 (Intra-State)</span>
-                  <span className="font-mono text-emerald-300">A4 PDF Ready</span>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>State 09 → State 09 (Intra-State)</span>
+                    <span className="font-mono text-zinc-400">A4 PDF Ready</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -260,31 +251,32 @@ export function LandingPage() {
         </section>
 
         {/* Features Section */}
-        <section id="features" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-slate-800/60">
-          <div className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-50">
-              Everything your business runs on, in one place
+        <section
+          id="features"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[#27272a]"
+        >
+          <div className="max-w-xl mb-10">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+              Everything your business runs on
             </h2>
-            <p className="text-sm sm:text-base text-slate-400 mt-2">
-              Skip spreadsheets and clunky legacy software. ZOVA connects sales, purchases,
-              stock, GST taxes, and team roles automatically.
+            <p className="text-sm text-zinc-400 mt-1.5">
+              Connect sales, purchases, stock movements, GST taxes, and team roles inside
+              one structured system.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {FEATURES.map(({ title, description, icon: Icon, tone }) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FEATURES.map(({ title, description, icon: Icon }) => (
               <div
                 key={title}
-                className="glass-panel p-5 flex flex-col gap-3.5 hover:border-slate-600/60 transition-colors"
+                className="surface-panel p-5 flex flex-col gap-3 hover:border-zinc-700 transition-colors"
               >
-                <div
-                  className={`w-10 h-10 rounded-xl border flex items-center justify-center ${tone}`}
-                >
-                  <Icon className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-md bg-[#18181b] border border-[#27272a] flex items-center justify-center text-zinc-300">
+                  <Icon className="w-4 h-4" strokeWidth={1.6} />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-100">{title}</h3>
-                  <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                  <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
+                  <p className="text-xs sm:text-[13px] text-zinc-400 mt-1 leading-relaxed">
                     {description}
                   </p>
                 </div>
@@ -294,49 +286,53 @@ export function LandingPage() {
         </section>
 
         {/* Pricing Section */}
-        <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-slate-800/60">
-          <div className="text-center max-w-xl mx-auto mb-10 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-50">
-              Simple, transparent SaaS pricing
+        <section
+          id="pricing"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[#27272a]"
+        >
+          <div className="max-w-xl mb-10">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+              Simple, transparent pricing
             </h2>
-            <p className="text-sm sm:text-base text-slate-400 mt-2">
-              Start free today and upgrade only as your team and transaction volume grow.
+            <p className="text-sm text-zinc-400 mt-1.5">
+              Start on the free trial today and scale seats as your business grows.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
             {PLANS.map((plan) => (
               <div
                 key={plan.name}
-                className={`glass-panel p-6 flex flex-col justify-between gap-6 ${
-                  plan.highlighted
-                    ? "bg-obsidian-850/85 border-emerald-500/45 shadow-glow"
-                    : ""
+                className={`surface-panel p-5 sm:p-6 flex flex-col justify-between gap-6 ${
+                  plan.highlighted ? "border-zinc-500 bg-[#141417]" : ""
                 }`}
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-extrabold text-slate-100">{plan.name}</h3>
+                    <h3 className="text-sm font-semibold text-zinc-100">{plan.name}</h3>
                     {plan.badge && (
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                         {plan.badge}
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-baseline gap-1">
-                    <span className="font-mono text-3xl sm:text-4xl font-extrabold text-slate-50 tabular-nums">
+                    <span className="font-mono text-3xl font-semibold text-zinc-50 tabular-nums tracking-tight">
                       {plan.price}
                     </span>
-                    <span className="text-sm text-slate-400">{plan.period}</span>
+                    <span className="text-xs text-zinc-500">{plan.period}</span>
                   </div>
 
-                  <p className="text-xs text-slate-400 leading-relaxed">{plan.tagline}</p>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{plan.tagline}</p>
 
-                  <ul className="space-y-2.5 pt-2 text-sm text-slate-200">
+                  <ul className="space-y-2 pt-2 border-t border-[#27272a] text-xs sm:text-[13px] text-zinc-300">
                     {plan.perks.map((perk) => (
-                      <li key={perk} className="flex items-start gap-2.5">
-                        <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <li key={perk} className="flex items-start gap-2">
+                        <Check
+                          className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5"
+                          strokeWidth={1.6}
+                        />
                         <span>{perk}</span>
                       </li>
                     ))}
@@ -345,7 +341,11 @@ export function LandingPage() {
 
                 <Link
                   to="/signup"
-                  className={plan.highlighted ? "btn-primary w-full py-3" : "btn-secondary w-full py-3"}
+                  className={
+                    plan.highlighted
+                      ? "btn-primary w-full min-h-[42px]"
+                      : "btn-secondary w-full min-h-[42px]"
+                  }
                 >
                   {plan.cta}
                 </Link>
@@ -356,19 +356,17 @@ export function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/70 bg-obsidian-950/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <footer className="border-t border-[#27272a] bg-[#09090b]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-slate-200">
-              ZOVA <span className="text-emerald-400">ERP</span>
-            </span>
+            <span className="font-semibold text-zinc-300">ZOVA ERP</span>
             <span>• GST Billing, Inventory &amp; Accounting</span>
           </div>
           <div className="flex items-center gap-5">
-            <Link to="/login" className="hover:text-slate-200 transition-colors">
+            <Link to="/login" className="hover:text-zinc-200 transition-colors">
               Sign In
             </Link>
-            <Link to="/signup" className="hover:text-slate-200 transition-colors">
+            <Link to="/signup" className="hover:text-zinc-200 transition-colors">
               Create Workspace
             </Link>
           </div>

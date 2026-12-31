@@ -18,10 +18,10 @@ function LoadingScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center space-y-3">
-        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold mx-auto animate-pulse">
+        <div className="w-9 h-9 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center font-semibold mx-auto animate-pulse">
           Z
         </div>
-        <p className="text-xs text-slate-400 font-medium">Loading ZOVA ERP...</p>
+        <p className="text-xs text-zinc-400 font-medium">Loading ZOVA ERP...</p>
       </div>
     </div>
   );
