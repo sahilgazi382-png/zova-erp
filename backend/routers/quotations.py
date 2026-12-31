@@ -600,7 +600,17 @@ def convert_quotation_to_invoice(
             raise RuntimeError("Not all invoice items were copied")
 
         if target_status == "issued":
-            _adjust_stock(admin_client, company_id, qty_by_product, direction="deduct")
+            _adjust_stock(
+                admin_client,
+                company_id,
+                qty_by_product,
+                direction="deduct",
+                movement_type="sale",
+                reference_type="invoice",
+                reference_id=invoice_id,
+                reason=f"Quotation {quote['quote_number']} converted to {invoice_row['invoice_number']}",
+                created_by=current_user.id,
+            )
             stock_deducted = True
 
         admin_client.table("quotations").update(

@@ -264,4 +264,19 @@ export const api = {
     apiRequest("/team", { method: "POST", body: payload }),
   updateTeamMember: (id, payload) =>
     apiRequest(`/team/${id}`, { method: "PATCH", body: payload }),
+
+  // Stock Movements
+  listStockMovements: (params) => apiRequest("/stock/movements", { params }),
+  adjustStock: (payload) =>
+    apiRequest("/stock/adjust", { method: "POST", body: payload }),
+
+  // CRM Leads
+  listLeads: (params) => apiRequest("/leads", { params }),
+  createLead: (payload) =>
+    apiRequest("/leads", { method: "POST", body: payload }),
+  updateLead: (id, payload) =>
+    apiRequest(`/leads/${id}`, { method: "PATCH", body: payload }),
+  deleteLead: (id) => apiRequest(`/leads/${id}`, { method: "DELETE" }),
+  convertLead: (id) =>
+    apiRequest(`/leads/${id}/convert`, { method: "POST" }),
 };

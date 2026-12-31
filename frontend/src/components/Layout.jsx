@@ -8,6 +8,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Target,
   Users,
   Wallet,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const SIDEBAR_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/products", label: "Products", icon: Package },
   { to: "/customers", label: "Customers", icon: Users },
+  { to: "/leads", label: "CRM Leads", icon: Target },
   { to: "/invoices", label: "Invoices", icon: FileText },
   { to: "/purchases", label: "Purchases", icon: ShoppingBag },
   { to: "/expenses", label: "Expenses", icon: Wallet },
@@ -130,6 +132,20 @@ export function Layout() {
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          <NavLink
+            to="/leads"
+            aria-label="CRM Leads"
+            title="CRM Leads"
+            className={({ isActive }) =>
+              `p-2 rounded-lg border transition-colors ${
+                isActive
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                  : "bg-slate-800/70 text-slate-300 border-slate-700/60 hover:text-white"
+              }`
+            }
+          >
+            <Target className="w-4 h-4" />
+          </NavLink>
           <NavLink
             to="/expenses"
             aria-label="Expenses"

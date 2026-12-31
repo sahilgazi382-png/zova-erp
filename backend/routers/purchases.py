@@ -152,7 +152,15 @@ def _adjust_stock(
     company_id: str,
     qty_by_product: dict[str, Decimal],
     direction: Literal["add", "deduct"],
+    *,
+    movement_type: Optional[str] = None,
+    reference_type: Optional[str] = None,
+    reference_id: Optional[str] = None,
+    reason: Optional[str] = None,
+    created_by: Optional[str] = None,
 ) -> None:
+    from routers.stock import log_stock_movement
+
     product_ids = list(qty_by_product.keys())
     products_res = (
         admin_client.table("products")
@@ -188,6 +196,24 @@ def _adjust_stock(
                 "id", pid
             ).eq("company_id", company_id).execute()
             applied.append((pid, current_stock))
+
+            if movement_type:
+                try:
+                    signed_change = qty if direction == "add" else -qty
+                    log_stock_movement(
+                        admin_client,
+                        company_id=company_id,
+                        product_id=pid,
+                        movement_type=movement_type,
+                        qty_change=signed_change,
+                        balance_after=new_stock,
+                        reference_type=reference_type,
+                        reference_id=reference_id,
+                        reason=reason,
+                        created_by=created_by,
+                    )
+                except Exception as audit_exc:
+                    logger.error("Failed to log stock movement for product %s: %s", pid, audit_exc)
     except Exception as exc:
         for pid, old_stock in applied:
             try:
@@ -391,7 +417,17 @@ def create_purchase_bill(
             raise RuntimeError("Not all purchase bill items were saved")
 
         if payload.status == "received":
-            _adjust_stock(admin_client, company_id, qty_by_product, direction="add")
+            _adjust_stock(
+                admin_client,
+                company_id,
+                qty_by_product,
+                direction="add",
+                movement_type="purchase",
+                reference_type="purchase_bill",
+                reference_id=bill_id,
+                reason=f"Purchase bill {bill_row['bill_number']} received",
+                created_by=current_user.id,
+            )
     except HTTPException:
         try:
             admin_client.table("purchase_bills").delete().eq("id", bill_id).eq(
@@ -541,7 +577,23 @@ def update_purchase_bill_status(
         stock_direction = "deduct"
 
     if stock_direction and qty_by_product:
-        _adjust_stock(admin_client, company_id, qty_by_product, direction=stock_direction)
+        m_type = "purchase" if stock_direction == "add" else "return"
+        reason_text = (
+            f"Purchase bill {bill_row['bill_number']} received"
+            if stock_direction == "add"
+            else f"Purchase bill {bill_row['bill_number']} cancelled"
+        )
+        _adjust_stock(
+            admin_client,
+            company_id,
+            qty_by_product,
+            direction=stock_direction,
+            movement_type=m_type,
+            reference_type="purchase_bill",
+            reference_id=str(bill_id),
+            reason=reason_text,
+            created_by=current_user.id,
+        )
 
     try:
         update_res = (

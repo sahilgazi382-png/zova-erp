@@ -10,6 +10,7 @@ import { CustomersPage } from "./pages/CustomersPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
+import { LeadsPage } from "./pages/LeadsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function LoadingScreen() {
@@ -65,6 +66,7 @@ export default function App() {
             >
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/customers" element={<CustomersPage />} />
+              <Route path="/leads" element={<LeadsPage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />

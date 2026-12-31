@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
+  ArrowUpDown,
   Edit3,
+  History,
   Package,
   Plus,
   Search,
@@ -14,7 +16,7 @@ import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
 import { GstBadge } from "../components/StatusBadge";
 import { GST_RATES } from "../constants/indianStates";
-import { formatINR, formatQty } from "../utils/format";
+import { formatDate, formatINR, formatQty } from "../utils/format";
 
 const EMPTY_FORM = {
   name: "",
@@ -28,11 +30,32 @@ const EMPTY_FORM = {
   low_stock_threshold: "5",
 };
 
+const MOVEMENT_FILTERS = [
+  { value: "", label: "All Types" },
+  { value: "sale", label: "Sale" },
+  { value: "purchase", label: "Purchase" },
+  { value: "adjustment_in", label: "Adj In" },
+  { value: "adjustment_out", label: "Adj Out" },
+  { value: "return", label: "Return" },
+];
+
+const MOVEMENT_TYPE_LABELS = {
+  sale: "Sale",
+  purchase: "Purchase",
+  adjustment_in: "Adjustment In",
+  adjustment_out: "Adjustment Out",
+  return: "Return",
+  initial: "Initial",
+};
+
 export function ProductsPage() {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [activeTab, setActiveTab] = useState("inventory");
+
+  // Inventory state
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -43,6 +66,18 @@ export function ProductsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+
+  // Stock adjustment modal state
+  const [adjustProduct, setAdjustProduct] = useState(null);
+  const [adjustType, setAdjustType] = useState("adjustment_in");
+  const [adjustQty, setAdjustQty] = useState("");
+  const [adjustReason, setAdjustReason] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
+
+  // Stock history state
+  const [movements, setMovements] = useState([]);
+  const [movementTypeFilter, setMovementTypeFilter] = useState("");
+  const [movementsLoading, setMovementsLoading] = useState(false);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -59,10 +94,31 @@ export function ProductsPage() {
     }
   }, [search, lowStockOnly, showToast]);
 
+  const loadMovements = useCallback(async () => {
+    setMovementsLoading(true);
+    try {
+      const data = await api.listStockMovements({
+        movement_type: movementTypeFilter || undefined,
+        limit: 100,
+      });
+      setMovements(Array.isArray(data) ? data : []);
+    } catch (err) {
+      showToast(err.message || "Failed to load stock history", "error");
+    } finally {
+      setMovementsLoading(false);
+    }
+  }, [movementTypeFilter, showToast]);
+
   useEffect(() => {
     const timer = setTimeout(loadProducts, 200);
     return () => clearTimeout(timer);
   }, [loadProducts]);
+
+  useEffect(() => {
+    if (activeTab === "history") {
+      loadMovements();
+    }
+  }, [activeTab, loadMovements]);
 
   const openCreateModal = useCallback(() => {
     setEditing(null);
@@ -91,6 +147,13 @@ export function ProductsPage() {
       low_stock_threshold: String(product.low_stock_threshold ?? 5),
     });
     setModalOpen(true);
+  };
+
+  const openAdjustModal = (product) => {
+    setAdjustProduct(product);
+    setAdjustType("adjustment_in");
+    setAdjustQty("");
+    setAdjustReason("");
   };
 
   const handleSave = async (e) => {
@@ -125,6 +188,31 @@ export function ProductsPage() {
     }
   };
 
+  const handleAdjustSubmit = async (e) => {
+    e.preventDefault();
+    if (!adjustProduct) return;
+    setAdjusting(true);
+    try {
+      const move = await api.adjustStock({
+        product_id: adjustProduct.id,
+        movement_type: adjustType,
+        qty: Number(adjustQty),
+        reason: adjustReason.trim() || null,
+      });
+      showToast(
+        `Stock updated: ${adjustProduct.name} balance is now ${formatQty(move.balance_after)}`,
+        "success"
+      );
+      setAdjustProduct(null);
+      loadProducts();
+      if (activeTab === "history") loadMovements();
+    } catch (err) {
+      showToast(err.message || "Failed to adjust stock", "error");
+    } finally {
+      setAdjusting(false);
+    }
+  };
+
   const handleDelete = async (product) => {
     if (!window.confirm(`Archive "${product.name}"? It will be hidden from active inventory.`)) {
       return;
@@ -145,12 +233,14 @@ export function ProductsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">Products</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+            Products &amp; Inventory
+          </h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            Inventory, HSN codes, Indian GST slabs, and low-stock alerts.
+            HSN codes, Indian GST slabs, manual stock adjustments, and full audit history.
           </p>
         </div>
-        {isAdmin && (
+        {isAdmin && activeTab === "inventory" && (
           <button
             type="button"
             id="add-product-btn"
@@ -163,131 +253,256 @@ export function ProductsPage() {
         )}
       </div>
 
-      {/* Filters */}
-      <div className="glass-panel p-3.5 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            id="product-search-input"
-            placeholder="Search by name, SKU, or HSN code..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="input-field pl-10"
-          />
-        </div>
+      {/* Section Tabs */}
+      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-xl bg-obsidian-950/80 border border-slate-800/80">
         <button
           type="button"
-          onClick={() => setLowStockOnly((prev) => !prev)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border transition-colors shrink-0 ${
-            lowStockOnly
-              ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
-              : "bg-obsidian-950/75 text-slate-300 border-slate-700/60 hover:border-slate-600"
+          onClick={() => setActiveTab("inventory")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "inventory"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
           }`}
         >
-          <AlertTriangle className="w-4 h-4" />
-          <span>Low Stock Only</span>
+          <Package className="w-4 h-4" />
+          <span>Inventory ({products.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("history")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "history"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
+          }`}
+        >
+          <History className="w-4 h-4" />
+          <span>Stock History</span>
         </button>
       </div>
 
-      {/* List */}
-      {loading ? (
-        <div className="glass-panel p-10 text-center text-sm text-slate-400">
-          Loading products...
-        </div>
-      ) : products.length === 0 ? (
-        <div className="glass-panel p-10 text-center">
-          <Package className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-sm font-semibold text-slate-200">No products found</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {search || lowStockOnly
-              ? "Try clearing your search or low-stock filter."
-              : "Add your first product with HSN code and GST slab to start billing."}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {products.map((product) => {
-            const isLow = Number(product.stock_qty) <= Number(product.low_stock_threshold);
-            return (
-              <div
-                key={product.id}
-                className="glass-panel p-4 flex flex-col justify-between gap-4 hover:border-slate-600/60 transition-colors"
+      {activeTab === "history" ? (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {MOVEMENT_FILTERS.map((f) => (
+              <button
+                key={f.value || "all"}
+                type="button"
+                onClick={() => setMovementTypeFilter(f.value)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+                  movementTypeFilter === f.value
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                    : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-slate-100 truncate">
-                      {product.name}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1 font-mono">
-                      <span>SKU: {product.sku || "—"}</span>
-                      <span>HSN: {product.hsn_code || "—"}</span>
-                    </div>
-                  </div>
-                  <GstBadge rate={product.gst_rate} />
-                </div>
+                {f.label}
+              </button>
+            ))}
+          </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
-                      Sale Price
+          {movementsLoading ? (
+            <div className="glass-panel p-10 text-center text-sm text-slate-400">
+              Loading stock movement log...
+            </div>
+          ) : movements.length === 0 ? (
+            <div className="glass-panel p-10 text-center">
+              <History className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+              <p className="text-sm font-semibold text-slate-200">No stock movements yet</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Issued invoices, received purchase bills, and manual adjustments are logged here automatically.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {movements.map((move) => {
+                const isPositive = Number(move.qty_change) >= 0;
+                return (
+                  <div
+                    key={move.id}
+                    className="glass-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-100 truncate">
+                          {move.product_name || "Product"}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60">
+                          {MOVEMENT_TYPE_LABELS[move.movement_type] || move.movement_type}
+                        </span>
+                        {move.product_sku && (
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {move.product_sku}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-400 mt-1">
+                        {move.reason || "—"}
+                        {move.created_by_name && (
+                          <span className="text-slate-500"> • by {move.created_by_name}</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                        {formatDate(move.created_at)}
+                      </div>
                     </div>
-                    <div className="font-mono text-sm font-bold text-emerald-300 tabular-nums mt-0.5">
-                      {formatINR(product.sale_price)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
-                      Purchase
-                    </div>
-                    <div className="font-mono text-sm font-medium text-slate-200 tabular-nums mt-0.5">
-                      {formatINR(product.purchase_price)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
-                      Stock
-                    </div>
-                    <div className="mt-0.5">
+
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-semibold border ${
-                          isLow
-                            ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
-                            : "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-md font-mono text-sm font-bold border tabular-nums ${
+                          isPositive
+                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                            : "bg-rose-500/15 text-rose-300 border-rose-500/30"
                         }`}
                       >
-                        {isLow && <AlertTriangle className="w-3 h-3" />}
-                        {formatQty(product.stock_qty)} {product.unit}
+                        {isPositive ? `+${formatQty(move.qty_change)}` : formatQty(move.qty_change)}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                        Balance: {formatQty(move.balance_after)}
                       </span>
                     </div>
                   </div>
-                </div>
-
-                {isAdmin && (
-                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-800/60">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(product)}
-                      className="btn-secondary py-1.5 px-3 text-xs"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deletingId === product.id}
-                      onClick={() => handleDelete(product)}
-                      className="btn-danger py-1.5 px-3 text-xs"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>{deletingId === product.id ? "..." : "Delete"}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
+      ) : (
+        <>
+          {/* Filters */}
+          <div className="glass-panel p-3.5 flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                id="product-search-input"
+                placeholder="Search by name, SKU, or HSN code..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="input-field pl-10"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setLowStockOnly((prev) => !prev)}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border transition-colors shrink-0 ${
+                lowStockOnly
+                  ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
+                  : "bg-obsidian-950/75 text-slate-300 border-slate-700/60 hover:border-slate-600"
+              }`}
+            >
+              <AlertTriangle className="w-4 h-4" />
+              <span>Low Stock Only</span>
+            </button>
+          </div>
+
+          {/* List */}
+          {loading ? (
+            <div className="glass-panel p-10 text-center text-sm text-slate-400">
+              Loading products...
+            </div>
+          ) : products.length === 0 ? (
+            <div className="glass-panel p-10 text-center">
+              <Package className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+              <p className="text-sm font-semibold text-slate-200">No products found</p>
+              <p className="text-xs text-slate-500 mt-1">
+                {search || lowStockOnly
+                  ? "Try clearing your search or low-stock filter."
+                  : "Add your first product with HSN code and GST slab to start billing."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {products.map((product) => {
+                const isLow = Number(product.stock_qty) <= Number(product.low_stock_threshold);
+                return (
+                  <div
+                    key={product.id}
+                    className="glass-panel p-4 flex flex-col justify-between gap-4 hover:border-slate-600/60 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-slate-100 truncate">
+                          {product.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1 font-mono">
+                          <span>SKU: {product.sku || "—"}</span>
+                          <span>HSN: {product.hsn_code || "—"}</span>
+                        </div>
+                      </div>
+                      <GstBadge rate={product.gst_rate} />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-obsidian-950/65 border border-slate-800/80 p-3">
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Sale Price
+                        </div>
+                        <div className="font-mono text-sm font-bold text-emerald-300 tabular-nums mt-0.5">
+                          {formatINR(product.sale_price)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Purchase
+                        </div>
+                        <div className="font-mono text-sm font-medium text-slate-200 tabular-nums mt-0.5">
+                          {formatINR(product.purchase_price)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Stock
+                        </div>
+                        <div className="mt-0.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-semibold border ${
+                              isLow
+                                ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
+                                : "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
+                            }`}
+                          >
+                            {isLow && <AlertTriangle className="w-3 h-3" />}
+                            {formatQty(product.stock_qty)} {product.unit}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-800/60">
+                        <button
+                          type="button"
+                          onClick={() => openAdjustModal(product)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors"
+                        >
+                          <ArrowUpDown className="w-3.5 h-3.5" />
+                          <span>Adjust Stock</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(product)}
+                          className="btn-secondary py-1.5 px-3 text-xs"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === product.id}
+                          onClick={() => handleDelete(product)}
+                          className="btn-danger py-1.5 px-3 text-xs"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{deletingId === product.id ? "..." : "Delete"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
 
       {/* Add / Edit Modal */}
@@ -451,6 +666,83 @@ export function ProductsPage() {
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
               {saving ? "Saving..." : editing ? "Save Changes" : "Create Product"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Manual Stock Adjustment Modal */}
+      <Modal
+        open={Boolean(adjustProduct)}
+        onClose={() => setAdjustProduct(null)}
+        title="Adjust Stock"
+        subtitle={
+          adjustProduct
+            ? `${adjustProduct.name} • Current Balance: ${formatQty(adjustProduct.stock_qty)} ${
+                adjustProduct.unit
+              }`
+            : ""
+        }
+      >
+        <form onSubmit={handleAdjustSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="adj-type" className="label-text">
+                Adjustment Type
+              </label>
+              <select
+                id="adj-type"
+                value={adjustType}
+                onChange={(e) => setAdjustType(e.target.value)}
+                className="input-field"
+              >
+                <option value="adjustment_in">Add Stock (+)</option>
+                <option value="adjustment_out">Deduct Stock (−)</option>
+                <option value="return">Customer Return (+)</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="adj-qty" className="label-text">
+                Quantity *
+              </label>
+              <input
+                id="adj-qty"
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="e.g. 10"
+                value={adjustQty}
+                onChange={(e) => setAdjustQty(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="adj-reason" className="label-text">
+              Reason / Note
+            </label>
+            <input
+              id="adj-reason"
+              type="text"
+              placeholder="e.g. Damaged piece, opening count, stock audit"
+              value={adjustReason}
+              onChange={(e) => setAdjustReason(e.target.value)}
+              className="input-field"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setAdjustProduct(null)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={adjusting} className="btn-primary">
+              {adjusting ? "Updating..." : "Record Adjustment"}
             </button>
           </div>
         </form>

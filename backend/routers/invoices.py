@@ -123,7 +123,15 @@ def _adjust_stock(
     company_id: str,
     qty_by_product: dict[str, Decimal],
     direction: Literal["deduct", "restore"],
+    *,
+    movement_type: Optional[str] = None,
+    reference_type: Optional[str] = None,
+    reference_id: Optional[str] = None,
+    reason: Optional[str] = None,
+    created_by: Optional[str] = None,
 ) -> None:
+    from routers.stock import log_stock_movement
+
     product_ids = list(qty_by_product.keys())
     products_res = (
         admin_client.table("products")
@@ -159,6 +167,24 @@ def _adjust_stock(
                 "id", pid
             ).eq("company_id", company_id).execute()
             applied.append((pid, current_stock))
+
+            if movement_type:
+                try:
+                    signed_change = -qty if direction == "deduct" else qty
+                    log_stock_movement(
+                        admin_client,
+                        company_id=company_id,
+                        product_id=pid,
+                        movement_type=movement_type,
+                        qty_change=signed_change,
+                        balance_after=new_stock,
+                        reference_type=reference_type,
+                        reference_id=reference_id,
+                        reason=reason,
+                        created_by=created_by,
+                    )
+                except Exception as audit_exc:
+                    logger.error("Failed to log stock movement for product %s: %s", pid, audit_exc)
     except Exception as exc:
         for pid, old_stock in applied:
             try:
@@ -413,7 +439,17 @@ def create_invoice(
             raise RuntimeError("Not all invoice items were saved")
 
         if payload.status == "issued":
-            _adjust_stock(admin_client, company_id, qty_by_product, direction="deduct")
+            _adjust_stock(
+                admin_client,
+                company_id,
+                qty_by_product,
+                direction="deduct",
+                movement_type="sale",
+                reference_type="invoice",
+                reference_id=invoice_id,
+                reason=f"Invoice {invoice_row['invoice_number']} issued",
+                created_by=current_user.id,
+            )
     except HTTPException:
         try:
             admin_client.table("invoices").delete().eq("id", invoice_id).eq(
@@ -563,7 +599,23 @@ def update_invoice_status(
         stock_direction = "restore"
 
     if stock_direction and qty_by_product:
-        _adjust_stock(admin_client, company_id, qty_by_product, direction=stock_direction)
+        m_type = "sale" if stock_direction == "deduct" else "return"
+        reason_text = (
+            f"Invoice {invoice_row['invoice_number']} issued"
+            if stock_direction == "deduct"
+            else f"Invoice {invoice_row['invoice_number']} cancelled"
+        )
+        _adjust_stock(
+            admin_client,
+            company_id,
+            qty_by_product,
+            direction=stock_direction,
+            movement_type=m_type,
+            reference_type="invoice",
+            reference_id=str(invoice_id),
+            reason=reason_text,
+            created_by=current_user.id,
+        )
 
     try:
         update_res = (

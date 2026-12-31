@@ -841,4 +841,138 @@ class TeamMemberResponse(BaseModel):
     updated_at: Optional[str] = None
 
 
+class StockAdjustRequest(BaseModel):
+    product_id: UUID
+    movement_type: Literal["adjustment_in", "adjustment_out", "return"]
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    reason: Optional[str] = Field(default=None, max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def strip_reason(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class StockMovementResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    product_id: str
+    product_name: Optional[str] = None
+    product_sku: Optional[str] = None
+    movement_type: str
+    qty_change: float
+    balance_after: float
+    reference_type: Optional[str] = None
+    reference_id: Optional[str] = None
+    reason: Optional[str] = None
+    created_by: Optional[str] = None
+    created_by_name: Optional[str] = None
+    created_at: Optional[str] = None
+
+
+class LeadCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    contact_name: Optional[str] = Field(default=None, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    company_name: Optional[str] = Field(default=None, max_length=200)
+    source: str = Field(default="walk_in", min_length=1, max_length=60)
+    expected_value: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=12, decimal_places=2)
+    stage: Literal["new", "contacted", "qualified", "won", "lost"] = "new"
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    assigned_to: Optional[UUID] = None
+
+    @field_validator("name", "source")
+    @classmethod
+    def strip_required(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("contact_name", "phone", "company_name", "notes")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+
+class LeadUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    contact_name: Optional[str] = Field(default=None, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[EmailStr] = None
+    company_name: Optional[str] = Field(default=None, max_length=200)
+    source: Optional[str] = Field(default=None, min_length=1, max_length=60)
+    expected_value: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    stage: Optional[Literal["new", "contacted", "qualified", "won", "lost"]] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    assigned_to: Optional[UUID] = None
+
+    @field_validator("name", "source")
+    @classmethod
+    def strip_optional_non_blank(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("contact_name", "phone", "company_name", "notes")
+    @classmethod
+    def strip_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: Optional[EmailStr]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+
+class LeadResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    name: str
+    contact_name: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    company_name: Optional[str] = None
+    source: str
+    expected_value: float
+    stage: str
+    notes: Optional[str] = None
+    converted_customer_id: Optional[str] = None
+    assigned_to: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class LeadConvertResponse(BaseModel):
+    lead: LeadResponse
+    customer: CustomerResponse
+
+
+
 

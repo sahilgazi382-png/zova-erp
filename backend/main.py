@@ -12,11 +12,13 @@ from auth import create_auth_client, get_current_user, get_supabase_client, requ
 from routers.customers import router as customers_router
 from routers.expenses import router as expenses_router
 from routers.invoices import router as invoices_router
+from routers.leads import router as leads_router
 from routers.payments import router as payments_router
 from routers.products import router as products_router
 from routers.purchases import router as purchases_router
 from routers.quotations import router as quotations_router
 from routers.reports import router as reports_router
+from routers.stock import router as stock_router
 from routers.suppliers import router as suppliers_router
 from routers.team import router as team_router
 from schemas import (
@@ -34,9 +36,11 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.8.0")
+app = FastAPI(title="ZOVA ERP API", version="0.9.0")
 app.include_router(products_router)
+app.include_router(stock_router)
 app.include_router(customers_router)
+app.include_router(leads_router)
 app.include_router(invoices_router)
 app.include_router(quotations_router)
 app.include_router(payments_router)
