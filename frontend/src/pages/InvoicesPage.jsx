@@ -2,16 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
+  Download,
   Eye,
   FileSpreadsheet,
   FileText,
   IndianRupee,
   Loader2,
+  Mail,
+  MessageCircle,
   Plus,
   Printer,
   RefreshCw,
   Search,
   Send,
+  Share2,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -35,6 +39,13 @@ import {
   getCurrencySymbol,
   getTaxLabels,
 } from "../utils/format";
+import {
+  buildMailtoUrl,
+  buildWhatsAppShareUrl,
+  canUseNativeShare,
+  downloadElementAsPdf,
+  sanitizeFilename,
+} from "../utils/pdfExport";
 
 const STATUS_FILTERS = ["all", "draft", "issued", "paid", "cancelled"];
 const PAYMENT_MODES = [
@@ -92,6 +103,7 @@ export function InvoicesPage() {
 
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
   // Payment tracking state
@@ -429,6 +441,81 @@ export function InvoicesPage() {
     requestAnimationFrame(() => {
       window.print();
     });
+  };
+
+  const handleDownloadInvoicePdf = async () => {
+    if (!selectedInvoice || detailLoading || !selectedInvoice.items || exportingPdf) return;
+    const sheetEl = document.getElementById("printable-invoice-sheet");
+    if (!sheetEl) {
+      showToast("Invoice layout is not ready yet. Please try again.", "error");
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const filename = `${sanitizeFilename(selectedInvoice.invoice_number, "invoice")}.pdf`;
+      await downloadElementAsPdf(sheetEl, filename);
+      showToast(`Downloaded ${filename}`, "success");
+    } catch (err) {
+      showToast(err.message || "Failed to generate invoice PDF", "error");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const getInvoiceShareData = () => {
+    if (!selectedInvoice) return null;
+    const activeCustomer = customerMap[selectedInvoice.customer_id];
+    const remaining =
+      selectedInvoice.status === "paid"
+        ? 0
+        : paymentInfo?.remaining_balance ??
+          Math.max(
+            Number(selectedInvoice.grand_total || 0) - Number(paymentInfo?.total_paid || 0),
+            0
+          );
+    const title = `${tax.invoiceTitle || "Invoice"} ${selectedInvoice.invoice_number}`;
+    const companyName = company?.name || "ZOVA ERP";
+    const lines = [
+      `Hello${activeCustomer?.name ? ` ${activeCustomer.name}` : ""},`,
+      "",
+      `Please find your ${title.toLowerCase()} summary from ${companyName}:`,
+      `• Document #: ${selectedInvoice.invoice_number}`,
+      selectedInvoice.invoice_date
+        ? `• Date: ${fmtDate(selectedInvoice.invoice_date)}`
+        : null,
+      `• Total Amount: ${money(selectedInvoice.grand_total)}`,
+      selectedInvoice.status === "paid"
+        ? "• Status: Paid"
+        : remaining > 0
+          ? `• Balance Due: ${money(remaining)}`
+          : `• Status: ${selectedInvoice.status}`,
+      selectedInvoice.due_date ? `• Due Date: ${fmtDate(selectedInvoice.due_date)}` : null,
+      "",
+      `Thank you for your business!`,
+      companyName,
+    ].filter((line) => line !== null);
+
+    const text = lines.join("\n");
+    return {
+      title: `${title} from ${companyName}`,
+      text,
+      phone: activeCustomer?.phone || "",
+      email: activeCustomer?.email || "",
+      whatsAppUrl: buildWhatsAppShareUrl(activeCustomer?.phone || "", text),
+      mailtoUrl: buildMailtoUrl(activeCustomer?.email || "", `${title} - ${companyName}`, text),
+    };
+  };
+
+  const handleNativeShareInvoice = async () => {
+    const share = getInvoiceShareData();
+    if (!share || !canUseNativeShare()) return;
+    try {
+      await navigator.share({ title: share.title, text: share.text });
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        showToast("Unable to open share menu", "error");
+      }
+    }
   };
 
   return (
@@ -1221,25 +1308,95 @@ export function InvoicesPage() {
               </p>
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[#27272a]">
-              <button
-                type="button"
-                onClick={() => setSelectedInvoice(null)}
-                className="btn-secondary"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                id="print-invoice-btn"
-                onClick={handlePrintInvoice}
-                disabled={detailLoading || !selectedInvoice.items}
-                className="btn-primary"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Print / Save PDF</span>
-              </button>
-            </div>
+            {(() => {
+              const share = getInvoiceShareData();
+              const disabledDoc = detailLoading || !selectedInvoice.items;
+              return (
+                <div className="space-y-2.5 pt-3 border-t border-[#27272a] print:hidden">
+                  {/* Share row */}
+                  {share && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        id="share-invoice-whatsapp-btn"
+                        href={share.whatsAppUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md border border-[#27272a] bg-[#18181b] hover:border-emerald-500/40 hover:bg-emerald-500/10 text-xs font-medium text-emerald-400 transition-colors flex-1 sm:flex-initial"
+                        title={
+                          share.phone
+                            ? `Send on WhatsApp (${share.phone})`
+                            : "Share summary on WhatsApp"
+                        }
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        id="share-invoice-email-btn"
+                        href={share.mailtoUrl}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md border border-[#27272a] bg-[#18181b] hover:border-sky-500/40 hover:bg-sky-500/10 text-xs font-medium text-sky-400 transition-colors flex-1 sm:flex-initial"
+                        title={
+                          share.email
+                            ? `Email invoice summary to ${share.email}`
+                            : "Share summary via email"
+                        }
+                      >
+                        <Mail className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                        <span>Email</span>
+                      </a>
+                      {canUseNativeShare() && (
+                        <button
+                          type="button"
+                          id="share-invoice-native-btn"
+                          onClick={handleNativeShareInvoice}
+                          className="btn-secondary py-1.5 px-3 min-h-[38px] text-xs"
+                          title="Share via device menu"
+                          aria-label="Share invoice summary"
+                        >
+                          <Share2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <span className="sm:hidden">Share</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Primary actions row */}
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInvoice(null)}
+                      className="btn-secondary min-h-[38px]"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="button"
+                      id="print-invoice-btn"
+                      onClick={handlePrintInvoice}
+                      disabled={disabledDoc}
+                      className="btn-secondary min-h-[38px]"
+                    >
+                      <Printer className="w-4 h-4" strokeWidth={1.6} />
+                      <span>Print</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="download-invoice-pdf-btn"
+                      onClick={handleDownloadInvoicePdf}
+                      disabled={disabledDoc || exportingPdf}
+                      className="btn-primary min-h-[38px]"
+                    >
+                      {exportingPdf ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Download className="w-4 h-4" strokeWidth={1.6} />
+                      )}
+                      <span>{exportingPdf ? "Generating..." : "Download PDF"}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
       </Modal>

@@ -24,7 +24,10 @@ export function PrintableStatement({ statement, company }) {
 
   return createPortal(
     <div className="print-invoice-root" aria-hidden="true">
-      <div className="print-invoice-sheet">
+      <div
+        id="printable-statement-sheet"
+        className="print-invoice-sheet print-statement-sheet"
+      >
         {/* Header */}
         <header className="flex justify-between items-start gap-6 pb-4 border-b-2 border-slate-900">
           <div>

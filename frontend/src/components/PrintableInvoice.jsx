@@ -35,7 +35,7 @@ export function PrintableInvoice({ invoice, company, customer }) {
 
   return createPortal(
     <div className="print-invoice-root" aria-hidden="true">
-      <div className="print-invoice-sheet">
+      <div id="printable-invoice-sheet" className="print-invoice-sheet">
         {/* Top Header */}
         <header className="flex justify-between items-start gap-6 pb-4 border-b-2 border-slate-900">
           <div>

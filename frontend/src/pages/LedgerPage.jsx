@@ -6,9 +6,12 @@ import {
   BookOpen,
   Download,
   Loader2,
+  Mail,
+  MessageCircle,
   Printer,
   RefreshCw,
   Search,
+  Share2,
   Truck,
   Users,
 } from "lucide-react";
@@ -19,6 +22,13 @@ import { PageHeader } from "../components/PageHeader";
 import { PrintableStatement } from "../components/PrintableStatement";
 import { KpiGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
+import {
+  buildMailtoUrl,
+  buildWhatsAppShareUrl,
+  canUseNativeShare,
+  downloadElementAsPdf,
+  sanitizeFilename,
+} from "../utils/pdfExport";
 
 const ENTRY_TYPE_STYLES = {
   opening: "bg-[#18181b] text-zinc-300 border-[#27272a]",
@@ -69,6 +79,7 @@ export function LedgerPage() {
   );
   const [statement, setStatement] = useState(null);
   const [statementLoading, setStatementLoading] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const loadSummary = useCallback(async () => {
     const cached = api.peekCache("/ledger/summary");
@@ -256,6 +267,73 @@ export function LedgerPage() {
     if (!statement) return;
     document.body.classList.add("printing-invoice");
     window.print();
+  };
+
+  const handleDownloadStatementPdf = async () => {
+    if (!statement || exportingPdf) return;
+    const sheetEl = document.getElementById("printable-statement-sheet");
+    if (!sheetEl) {
+      showToast("Statement layout is not ready yet. Please try again.", "error");
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const partnerSlug = sanitizeFilename(statement.partner?.name, "Partner");
+      const filename = `Statement-${partnerSlug}.pdf`;
+      await downloadElementAsPdf(sheetEl, filename);
+      showToast(`Downloaded ${filename}`, "success");
+    } catch (err) {
+      showToast(err.message || "Failed to generate statement PDF", "error");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const getStatementShareData = () => {
+    if (!statement) return null;
+    const isCustomer = statement.partner_type === "customer";
+    const partner = statement.partner || {};
+    const companyName = company?.name || "ZOVA ERP";
+    const periodLabel = `${
+      statement.from_date ? fmtDate(statement.from_date) : "All time"
+    } to ${statement.to_date ? fmtDate(statement.to_date) : "Today"}`;
+    const netBalance = isCustomer ? statement.net_balance_due : statement.net_payable;
+    const title = `Statement of Account - ${partner.name || "Partner"}`;
+    const lines = [
+      `Hello${partner.name ? ` ${partner.name}` : ""},`,
+      "",
+      `Here is your Statement of Account summary from ${companyName}:`,
+      `• Period: ${periodLabel}`,
+      `• ${isCustomer ? "Total Invoiced" : "Total Billed"}: ${money(
+        isCustomer ? statement.total_invoiced : statement.total_billed
+      )}`,
+      `• Total Paid: ${money(statement.total_paid)}`,
+      `• ${isCustomer ? "Net Balance Due" : "Net Payable"}: ${money(netBalance)}`,
+      "",
+      `Please let us know if you have any questions.`,
+      companyName,
+    ];
+    const text = lines.join("\n");
+    return {
+      title: `${title} (${companyName})`,
+      text,
+      phone: partner.phone || "",
+      email: partner.email || "",
+      whatsAppUrl: buildWhatsAppShareUrl(partner.phone || "", text),
+      mailtoUrl: buildMailtoUrl(partner.email || "", `${title} - ${companyName}`, text),
+    };
+  };
+
+  const handleNativeShareStatement = async () => {
+    const share = getStatementShareData();
+    if (!share || !canUseNativeShare()) return;
+    try {
+      await navigator.share({ title: share.title, text: share.text });
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        showToast("Unable to open share menu", "error");
+      }
+    }
   };
 
   return (
@@ -509,7 +587,7 @@ export function LedgerPage() {
             <>
               {/* Statement Header & Controls */}
               <div className="surface-panel p-4 sm:p-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div className="flex flex-col gap-3">
                   <div className="min-w-0">
                     <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                       Statement of Account
@@ -530,26 +608,89 @@ export function LedgerPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      id="ledger-export-csv-btn"
-                      onClick={handleExportCsv}
-                      className="btn-secondary py-1.5 px-3 min-h-[38px] text-xs"
-                    >
-                      <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
-                      <span>Export CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      id="ledger-print-btn"
-                      onClick={handlePrintStatement}
-                      className="btn-primary py-1.5 px-3 min-h-[38px] text-xs"
-                    >
-                      <Printer className="w-3.5 h-3.5" strokeWidth={1.6} />
-                      <span>Print Statement</span>
-                    </button>
-                  </div>
+                  {(() => {
+                    const share = getStatementShareData();
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 print:hidden">
+                        <button
+                          type="button"
+                          id="ledger-export-csv-btn"
+                          onClick={handleExportCsv}
+                          className="btn-secondary py-1.5 px-3 min-h-[38px] text-xs"
+                        >
+                          <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <span>Export CSV</span>
+                        </button>
+                        <button
+                          type="button"
+                          id="ledger-print-btn"
+                          onClick={handlePrintStatement}
+                          className="btn-secondary py-1.5 px-3 min-h-[38px] text-xs"
+                        >
+                          <Printer className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <span>Print Statement</span>
+                        </button>
+                        <button
+                          type="button"
+                          id="ledger-download-pdf-btn"
+                          onClick={handleDownloadStatementPdf}
+                          disabled={exportingPdf}
+                          className="btn-primary py-1.5 px-3 min-h-[38px] text-xs"
+                        >
+                          {exportingPdf ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          )}
+                          <span>{exportingPdf ? "Generating..." : "Download PDF"}</span>
+                        </button>
+                        {share && (
+                          <>
+                            <a
+                              id="ledger-whatsapp-btn"
+                              href={share.whatsAppUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md border border-[#27272a] bg-[#18181b] hover:border-emerald-500/40 hover:bg-emerald-500/10 text-xs font-medium text-emerald-400 transition-colors"
+                              title={
+                                share.phone
+                                  ? `Send on WhatsApp (${share.phone})`
+                                  : "Share statement on WhatsApp"
+                              }
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                              <span>WhatsApp</span>
+                            </a>
+                            <a
+                              id="ledger-email-btn"
+                              href={share.mailtoUrl}
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md border border-[#27272a] bg-[#18181b] hover:border-sky-500/40 hover:bg-sky-500/10 text-xs font-medium text-sky-400 transition-colors"
+                              title={
+                                share.email
+                                  ? `Email statement to ${share.email}`
+                                  : "Share statement via email"
+                              }
+                            >
+                              <Mail className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                              <span>Email</span>
+                            </a>
+                            {canUseNativeShare() && (
+                              <button
+                                type="button"
+                                id="ledger-native-share-btn"
+                                onClick={handleNativeShareStatement}
+                                className="btn-secondary py-1.5 px-2.5 min-h-[38px] text-xs"
+                                title="Share via device menu"
+                                aria-label="Share statement summary"
+                              >
+                                <Share2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Date Range Filter */}
