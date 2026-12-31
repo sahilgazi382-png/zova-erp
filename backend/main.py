@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from auth import create_auth_client, get_current_user, get_supabase_client
+from routers.products import router as products_router
 from schemas import (
     AuthResponse,
     CompanyInfo,
@@ -23,7 +24,8 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.2.0")
+app = FastAPI(title="ZOVA ERP API", version="0.3.0")
+app.include_router(products_router)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
