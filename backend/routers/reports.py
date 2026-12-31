@@ -240,6 +240,13 @@ def export_sales_csv(current_user: UserProfile = Depends(get_current_user)):
     company_id = current_user.company_id
 
     try:
+        comp_res = (
+            admin_client.table("companies")
+            .select("currency_code, tax_regime, tax_id_label")
+            .eq("id", company_id)
+            .limit(1)
+            .execute()
+        )
         inv_res = (
             admin_client.table("invoices")
             .select(
@@ -263,6 +270,9 @@ def export_sales_csv(current_user: UserProfile = Depends(get_current_user)):
             detail=f"Failed to export sales CSV: {exc}",
         ) from exc
 
+    comp_row = (comp_res.data or [{}])[0]
+    currency_code = str(comp_row.get("currency_code") or "INR")
+    tax_regime = str(comp_row.get("tax_regime") or "gst").lower()
     customers_map = {str(c["id"]): c for c in (cust_res.data or [])}
 
     output = io.StringIO()
@@ -272,12 +282,16 @@ def export_sales_csv(current_user: UserProfile = Depends(get_current_user)):
             "invoice_number",
             "date",
             "customer",
+            "tax_id",
             "gstin",
             "place_of_supply",
+            "currency",
+            "tax_regime",
             "taxable",
             "cgst",
             "sgst",
             "igst",
+            "tax_total",
             "grand_total",
             "status",
         ]
@@ -285,24 +299,34 @@ def export_sales_csv(current_user: UserProfile = Depends(get_current_user)):
 
     for inv in inv_res.data or []:
         cust = customers_map.get(str(inv.get("customer_id")), {})
+        cgst = _q2(Decimal(str(inv.get("cgst_total", 0))))
+        sgst = _q2(Decimal(str(inv.get("sgst_total", 0))))
+        igst = _q2(Decimal(str(inv.get("igst_total", 0))))
+        tax_total = _q2(cgst + sgst + igst)
+        tax_id_val = _safe_csv_cell(str(cust.get("gstin") or ""))
         writer.writerow(
             [
                 _safe_csv_cell(str(inv.get("invoice_number", ""))),
                 str(inv.get("invoice_date", "")),
                 _safe_csv_cell(str(cust.get("name", ""))),
-                _safe_csv_cell(str(cust.get("gstin") or "")),
+                tax_id_val,
+                tax_id_val,
                 _safe_csv_cell(str(inv.get("place_of_supply") or "")),
+                currency_code,
+                tax_regime,
                 f"{_q2(Decimal(str(inv.get('subtotal', 0)))):.2f}",
-                f"{_q2(Decimal(str(inv.get('cgst_total', 0)))):.2f}",
-                f"{_q2(Decimal(str(inv.get('sgst_total', 0)))):.2f}",
-                f"{_q2(Decimal(str(inv.get('igst_total', 0)))):.2f}",
+                f"{cgst:.2f}",
+                f"{sgst:.2f}",
+                f"{igst:.2f}",
+                f"{tax_total:.2f}",
                 f"{_q2(Decimal(str(inv.get('grand_total', 0)))):.2f}",
                 str(inv.get("status", "")),
             ]
         )
 
     csv_bytes = output.getvalue().encode("utf-8-sig")
-    filename = f"zova-sales-gstr1-{date.today().isoformat()}.csv"
+    prefix = "zova-sales-gstr1" if tax_regime == "gst" else "zova-sales-report"
+    filename = f"{prefix}-{date.today().isoformat()}.csv"
     return StreamingResponse(
         iter([csv_bytes]),
         media_type="text/csv; charset=utf-8",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
   CheckCircle2,
+  Globe,
   Info,
   Loader2,
   Save,
@@ -18,6 +19,14 @@ import { Modal } from "../components/Modal";
 import { ListSkeleton } from "../components/Skeleton";
 import { PlanBadge } from "../components/StatusBadge";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
+import {
+  COUNTRIES,
+  CURRENCIES,
+  DATE_FORMATS,
+  TAX_REGIMES,
+  TIMEZONES,
+  getCountryPreset,
+} from "../constants/localization";
 
 const EMPTY_MEMBER = {
   full_name: "",
@@ -33,6 +42,12 @@ export function SettingsPage() {
   const [name, setName] = useState(company?.name || "");
   const [gstin, setGstin] = useState(company?.gstin || "");
   const [stateCode, setStateCode] = useState(company?.state_code || "");
+  const [countryCode, setCountryCode] = useState(company?.country_code || "IN");
+  const [currencyCode, setCurrencyCode] = useState(company?.currency_code || "INR");
+  const [taxRegime, setTaxRegime] = useState(company?.tax_regime || "gst");
+  const [taxIdLabel, setTaxIdLabel] = useState(company?.tax_id_label || "GSTIN");
+  const [dateFormat, setDateFormat] = useState(company?.date_format || "DD/MM/YYYY");
+  const [timezone, setTimezone] = useState(company?.timezone || "Asia/Kolkata");
   const [saving, setSaving] = useState(false);
 
   // Team management (admin only)
@@ -47,7 +62,35 @@ export function SettingsPage() {
     setName(company?.name || "");
     setGstin(company?.gstin || "");
     setStateCode(company?.state_code || "");
-  }, [company?.name, company?.gstin, company?.state_code]);
+    setCountryCode(company?.country_code || "IN");
+    setCurrencyCode(company?.currency_code || "INR");
+    setTaxRegime(company?.tax_regime || "gst");
+    setTaxIdLabel(company?.tax_id_label || "GSTIN");
+    setDateFormat(company?.date_format || "DD/MM/YYYY");
+    setTimezone(company?.timezone || "Asia/Kolkata");
+  }, [
+    company?.name,
+    company?.gstin,
+    company?.state_code,
+    company?.country_code,
+    company?.currency_code,
+    company?.tax_regime,
+    company?.tax_id_label,
+    company?.date_format,
+    company?.timezone,
+  ]);
+
+  const handleCountryChange = (nextCountry) => {
+    setCountryCode(nextCountry);
+    const preset = getCountryPreset(nextCountry);
+    if (preset) {
+      setCurrencyCode(preset.currency_code);
+      setTaxRegime(preset.tax_regime);
+      setTaxIdLabel(preset.tax_id_label);
+      setDateFormat(preset.date_format);
+      setTimezone(preset.timezone);
+    }
+  };
 
   const loadTeam = useCallback(async () => {
     if (!isAdmin) return;
@@ -75,8 +118,14 @@ export function SettingsPage() {
         name: name.trim(),
         gstin: gstin.trim().toUpperCase() || null,
         state_code: stateCode.trim().toUpperCase() || null,
+        country_code: countryCode,
+        currency_code: currencyCode,
+        tax_regime: taxRegime,
+        tax_id_label: taxIdLabel.trim() || "Tax ID",
+        date_format: dateFormat,
+        timezone,
       });
-      showToast("Company GST settings saved", "success");
+      showToast("Company & localization settings saved", "success");
     } catch (err) {
       showToast(err.message || "Failed to update company settings", "error");
     } finally {
@@ -129,41 +178,34 @@ export function SettingsPage() {
           Company Settings
         </h1>
         <p className="text-sm text-zinc-400 mt-0.5">
-          Configure your GST profile, manage staff roles, and review your workspace plan.
+          Configure business profile, global currency, tax regime, staff roles, and workspace plan.
         </p>
       </div>
 
-      {/* GST Configuration Card */}
+      {/* Business, Localization & Tax Profile Card */}
       <section className="surface-panel p-5 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#27272a]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <Building2 className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-md bg-[#18181b] border border-[#27272a] flex items-center justify-center text-zinc-300">
+              <Building2 className="w-4 h-4" strokeWidth={1.6} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-zinc-100">GST Business Profile</h2>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Business Profile &amp; Localization
+              </h2>
               <p className="text-xs text-zinc-400">
-                Appears on every printable tax invoice and determines tax split automatically.
+                Controls currency formatting, date display, invoice headings, and tax engine behavior.
               </p>
             </div>
           </div>
           {!isAdmin && (
-            <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#18181b] text-zinc-300 border border-[#27272a]">
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#18181b] text-zinc-300 border border-[#27272a]">
               Read-only
             </span>
           )}
         </div>
 
-        <div className="rounded-md bg-sky-500/10 border border-sky-500/20 px-3.5 py-3 flex items-start gap-2.5 text-xs text-sky-400 leading-relaxed">
-          <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-          <span>
-            When your company state code <strong>matches</strong> a customer&apos;s state code
-            (or Place of Supply), ZOVA splits tax into <strong>CGST + SGST</strong>. When they
-            <strong> differ</strong>, ZOVA automatically applies <strong>IGST</strong>.
-          </span>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="settings-company-name" className="label-text">
               Company / Legal Name *
@@ -182,50 +224,198 @@ export function SettingsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="settings-gstin" className="label-text">
-                GSTIN
-              </label>
-              <input
-                id="settings-gstin"
-                type="text"
-                maxLength={20}
-                disabled={!isAdmin}
-                value={gstin}
-                onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                placeholder="e.g. 09ABCDE1234F1Z5"
-                className="input-field font-mono uppercase disabled:opacity-60 tabular-nums"
-              />
+          <div className="pt-4 border-t border-[#27272a] space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+              <Globe className="w-4 h-4 text-zinc-400" strokeWidth={1.6} />
+              <span>Localization &amp; Tax Regime</span>
             </div>
 
-            <div>
-              <label htmlFor="settings-state-code" className="label-text">
-                Home State Code
-              </label>
-              <select
-                id="settings-state-code"
-                disabled={!isAdmin}
-                value={stateCode}
-                onChange={(e) => setStateCode(e.target.value)}
-                className="input-field disabled:opacity-60"
-              >
-                <option value="">Select state...</option>
-                {INDIAN_STATES.map((state) => (
-                  <option key={state.code} value={state.code}>
-                    {state.code} — {state.name}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div>
+                <label htmlFor="settings-country" className="label-text">
+                  Country
+                </label>
+                <select
+                  id="settings-country"
+                  disabled={!isAdmin}
+                  value={countryCode}
+                  onChange={(e) => handleCountryChange(e.target.value)}
+                  className="input-field disabled:opacity-60"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="settings-currency" className="label-text">
+                  Base Currency
+                </label>
+                <select
+                  id="settings-currency"
+                  disabled={!isAdmin}
+                  value={currencyCode}
+                  onChange={(e) => setCurrencyCode(e.target.value)}
+                  className="input-field disabled:opacity-60"
+                >
+                  {CURRENCIES.map((cur) => (
+                    <option key={cur.code} value={cur.code}>
+                      {cur.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="settings-tax-regime" className="label-text">
+                  Tax Regime
+                </label>
+                <select
+                  id="settings-tax-regime"
+                  disabled={!isAdmin}
+                  value={taxRegime}
+                  onChange={(e) => setTaxRegime(e.target.value)}
+                  className="input-field disabled:opacity-60"
+                >
+                  {TAX_REGIMES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="settings-tax-id-label" className="label-text">
+                  Tax ID Label
+                </label>
+                <input
+                  id="settings-tax-id-label"
+                  type="text"
+                  maxLength={40}
+                  disabled={!isAdmin}
+                  value={taxIdLabel}
+                  onChange={(e) => setTaxIdLabel(e.target.value)}
+                  placeholder="e.g. GSTIN, VAT TRN, EIN"
+                  className="input-field disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="settings-date-format" className="label-text">
+                  Date Format
+                </label>
+                <select
+                  id="settings-date-format"
+                  disabled={!isAdmin}
+                  value={dateFormat}
+                  onChange={(e) => setDateFormat(e.target.value)}
+                  className="input-field font-mono tabular-nums disabled:opacity-60"
+                >
+                  {DATE_FORMATS.map((df) => (
+                    <option key={df.value} value={df.value}>
+                      {df.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="settings-timezone" className="label-text">
+                  Timezone
+                </label>
+                <select
+                  id="settings-timezone"
+                  disabled={!isAdmin}
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="input-field font-mono disabled:opacity-60"
+                >
+                  {TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
-          {stateCode && (
-            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Selected: {getStateLabel(stateCode)}</span>
+          <div className="pt-4 border-t border-[#27272a] space-y-4">
+            <div className="rounded-md bg-[#18181b] border border-[#27272a] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-zinc-400 leading-relaxed">
+              <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.6} />
+              <span>
+                {taxRegime === "gst"
+                  ? "GST mode splits tax into CGST + SGST for matching state codes and applies IGST for inter-state invoices."
+                  : taxRegime === "vat"
+                  ? "VAT mode applies a single combined tax line on invoices, quotations, and purchase bills."
+                  : taxRegime === "sales_tax"
+                  ? "Sales Tax mode applies a single sales tax line on invoices, quotations, and purchase bills."
+                  : "No Tax mode creates clean zero-tax invoices without tax lines."}
+              </span>
             </div>
-          )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="settings-gstin" className="label-text">
+                  {taxIdLabel || "Tax ID"}
+                </label>
+                <input
+                  id="settings-gstin"
+                  type="text"
+                  maxLength={40}
+                  disabled={!isAdmin}
+                  value={gstin}
+                  onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                  placeholder={taxRegime === "gst" ? "e.g. 09ABCDE1234F1Z5" : "Enter Tax Registration ID"}
+                  className="input-field font-mono uppercase tabular-nums disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="settings-state-code" className="label-text">
+                  {taxRegime === "gst" ? "Home State Code" : "State / Region Code (Optional)"}
+                </label>
+                {taxRegime === "gst" ? (
+                  <select
+                    id="settings-state-code"
+                    disabled={!isAdmin}
+                    value={stateCode}
+                    onChange={(e) => setStateCode(e.target.value)}
+                    className="input-field disabled:opacity-60"
+                  >
+                    <option value="">Select state...</option>
+                    {INDIAN_STATES.map((state) => (
+                      <option key={state.code} value={state.code}>
+                        {state.code} — {state.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id="settings-state-code"
+                    type="text"
+                    maxLength={10}
+                    disabled={!isAdmin}
+                    value={stateCode}
+                    onChange={(e) => setStateCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. NY, CA, DXB"
+                    className="input-field font-mono uppercase disabled:opacity-60"
+                  />
+                )}
+              </div>
+            </div>
+
+            {taxRegime === "gst" && stateCode && (
+              <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>Selected: {getStateLabel(stateCode)}</span>
+              </div>
+            )}
+          </div>
 
           {isAdmin && (
             <div className="flex items-center justify-end pt-3 border-t border-[#27272a]">
@@ -238,7 +428,7 @@ export function SettingsPage() {
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Save className="w-4 h-4" />
+                  <Save className="w-4 h-4" strokeWidth={1.6} />
                 )}
                 <span>{saving ? "Saving..." : "Save Settings"}</span>
               </button>

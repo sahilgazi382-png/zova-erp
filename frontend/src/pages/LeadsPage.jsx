@@ -20,7 +20,11 @@ import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { CardGridSkeleton } from "../components/Skeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { formatINR } from "../utils/format";
+import {
+  formatCurrency,
+  getCurrencySymbol,
+  getTaxLabels,
+} from "../utils/format";
 
 const STAGES = [
   { key: "all", label: "All" },
@@ -62,7 +66,10 @@ const EMPTY_FORM = {
 };
 
 export function LeadsPage() {
-  const { isAdmin } = useAuth();
+  const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const sym = getCurrencySymbol(tax.currencyCode);
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -256,7 +263,7 @@ export function LeadsPage() {
               Open Pipeline Value
             </div>
             <div className="font-mono text-2xl font-semibold text-emerald-400 tabular-nums">
-              {formatINR(openPipelineValue)}
+              {money(openPipelineValue)}
             </div>
           </div>
         </div>
@@ -368,7 +375,7 @@ export function LeadsPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <div className="font-mono text-sm font-semibold text-emerald-400 tabular-nums">
-                      {formatINR(lead.expected_value)}
+                      {money(lead.expected_value)}
                     </div>
                     <div className="text-[10px] uppercase tracking-wider text-zinc-500 mt-0.5">
                       {String(lead.source || "walk_in").replace("_", " ")}
@@ -551,7 +558,7 @@ export function LeadsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="lead-value" className="label-text">
-                Expected Value (₹)
+                Expected Value ({sym})
               </label>
               <input
                 id="lead-value"

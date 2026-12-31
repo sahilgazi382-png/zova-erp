@@ -1,15 +1,30 @@
 import { createPortal } from "react-dom";
 import { getStateLabel } from "../constants/indianStates";
-import { formatDate, formatINR, formatQty } from "../utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatQty,
+  getCurrencySymbol,
+  getTaxLabels,
+} from "../utils/format";
 
 export function PrintableInvoice({ invoice, company, customer }) {
   if (!invoice || typeof document === "undefined") return null;
 
-  const isInterState = Number(invoice.igst_total) > 0;
+  const taxLabels = getTaxLabels(company);
+  const { currencyCode, dateFormat, isGst, isNone, taxName, taxIdLabel, invoiceTitleUpper } =
+    taxLabels;
+  const sym = getCurrencySymbol(currencyCode);
+  const money = (v) => formatCurrency(v, currencyCode);
+  const numOnly = (v) => (Number(v) || 0).toFixed(2);
+
+  const isInterState = isGst && Number(invoice.igst_total) > 0;
+  const isSingleTax = !isGst && !isNone;
   const items = invoice.items || [];
-  const totalTax = isInterState
-    ? Number(invoice.igst_total || 0)
-    : Number(invoice.cgst_total || 0) + Number(invoice.sgst_total || 0);
+  const totalTax =
+    Number(invoice.igst_total || 0) +
+    Number(invoice.cgst_total || 0) +
+    Number(invoice.sgst_total || 0);
 
   return createPortal(
     <div className="print-invoice-root" aria-hidden="true">
@@ -22,19 +37,29 @@ export function PrintableInvoice({ invoice, company, customer }) {
             </h1>
             <div className="mt-1.5 text-xs text-slate-700 space-y-0.5">
               <div>
-                <span className="font-semibold text-slate-900">GSTIN:</span>{" "}
+                <span className="font-semibold text-slate-900">{taxIdLabel}:</span>{" "}
                 <span className="font-mono">{company?.gstin || "Unregistered / Not Set"}</span>
               </div>
-              <div>
-                <span className="font-semibold text-slate-900">State:</span>{" "}
-                {company?.state_code ? getStateLabel(company.state_code) : "Not Set"}
-              </div>
+              {company?.state_code && (
+                <div>
+                  <span className="font-semibold text-slate-900">
+                    {isGst ? "State:" : "Region / State:"}
+                  </span>{" "}
+                  {isGst ? getStateLabel(company.state_code) : company.state_code}
+                </div>
+              )}
+              {company?.country_code && !isGst && (
+                <div>
+                  <span className="font-semibold text-slate-900">Country:</span>{" "}
+                  <span className="font-mono">{company.country_code}</span>
+                </div>
+              )}
             </div>
           </div>
 
           <div className="text-right shrink-0">
             <div className="text-xl font-extrabold tracking-wider text-slate-900">
-              TAX INVOICE
+              {invoiceTitleUpper}
             </div>
             <div className="text-[11px] uppercase tracking-wider text-slate-600 mt-0.5">
               Original for Recipient
@@ -60,13 +85,15 @@ export function PrintableInvoice({ invoice, company, customer }) {
               </div>
             )}
             <div className="text-slate-700">
-              <span className="font-semibold text-slate-900">GSTIN:</span>{" "}
+              <span className="font-semibold text-slate-900">{taxIdLabel}:</span>{" "}
               <span className="font-mono">{customer?.gstin || "Unregistered"}</span>
             </div>
             {customer?.state_code && (
               <div className="text-slate-700">
-                <span className="font-semibold text-slate-900">State:</span>{" "}
-                {getStateLabel(customer.state_code)}
+                <span className="font-semibold text-slate-900">
+                  {isGst ? "State:" : "Region:"}
+                </span>{" "}
+                {isGst ? getStateLabel(customer.state_code) : customer.state_code}
               </div>
             )}
             {(customer?.phone || customer?.email) && (
@@ -86,29 +113,37 @@ export function PrintableInvoice({ invoice, company, customer }) {
             <div className="flex justify-between gap-2">
               <span className="font-semibold text-slate-600">Invoice Date</span>
               <span className="font-mono text-slate-900">
-                {formatDate(invoice.invoice_date)}
+                {formatDate(invoice.invoice_date, dateFormat)}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="font-semibold text-slate-600">Place of Supply</span>
-              <span className="text-slate-900 text-right">
-                {invoice.place_of_supply
-                  ? getStateLabel(invoice.place_of_supply)
-                  : company?.state_code
-                  ? getStateLabel(company.state_code)
-                  : "—"}
-              </span>
+              <span className="font-semibold text-slate-600">Currency</span>
+              <span className="font-mono text-slate-900">{currencyCode}</span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="font-semibold text-slate-600">Supply Type</span>
-              <span className="font-semibold text-slate-900">
-                {isInterState ? "Inter-State (IGST)" : "Intra-State (CGST/SGST)"}
-              </span>
-            </div>
+            {isGst && (
+              <>
+                <div className="flex justify-between gap-2">
+                  <span className="font-semibold text-slate-600">Place of Supply</span>
+                  <span className="text-slate-900 text-right">
+                    {invoice.place_of_supply
+                      ? getStateLabel(invoice.place_of_supply)
+                      : company?.state_code
+                      ? getStateLabel(company.state_code)
+                      : "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="font-semibold text-slate-600">Supply Type</span>
+                  <span className="font-semibold text-slate-900">
+                    {isInterState ? "Inter-State (IGST)" : "Intra-State (CGST/SGST)"}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
-        {/* Itemized HSN Table */}
+        {/* Itemized Table */}
         <section className="py-4">
           <table className="w-full border-collapse text-[11px]">
             <thead>
@@ -120,35 +155,43 @@ export function PrintableInvoice({ invoice, company, customer }) {
                   Item / Description
                 </th>
                 <th className="py-2 px-1.5 text-center font-bold border-r border-slate-300 w-16">
-                  HSN
+                  {isGst ? "HSN" : "Code"}
                 </th>
                 <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-12">
                   Qty
                 </th>
                 <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
-                  Rate (₹)
+                  Rate ({sym})
                 </th>
                 <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
-                  Taxable (₹)
+                  Taxable ({sym})
                 </th>
-                <th className="py-2 px-1.5 text-center font-bold border-r border-slate-300 w-12">
-                  GST
-                </th>
-                {isInterState ? (
-                  <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
-                    IGST (₹)
+                {!isNone && (
+                  <th className="py-2 px-1.5 text-center font-bold border-r border-slate-300 w-12">
+                    {taxName}
                   </th>
-                ) : (
+                )}
+                {isGst && !isInterState && (
                   <>
                     <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
-                      CGST (₹)
+                      CGST ({sym})
                     </th>
                     <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
-                      SGST (₹)
+                      SGST ({sym})
                     </th>
                   </>
                 )}
-                <th className="py-2 px-2 text-right font-bold w-24">Total (₹)</th>
+                {isInterState && (
+                  <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
+                    IGST ({sym})
+                  </th>
+                )}
+                {isSingleTax && (
+                  <th className="py-2 px-1.5 text-right font-bold border-r border-slate-300 w-20">
+                    {taxName} ({sym})
+                  </th>
+                )}
+                <th className="py-2 px-2 text-right font-bold w-24">Total ({sym})</th>
               </tr>
             </thead>
             <tbody>
@@ -167,30 +210,33 @@ export function PrintableInvoice({ invoice, company, customer }) {
                     {formatQty(item.qty)}
                   </td>
                   <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
-                    {formatINR(item.unit_price).replace("₹", "")}
+                    {numOnly(item.unit_price)}
                   </td>
                   <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
-                    {formatINR(item.taxable_amount).replace("₹", "")}
+                    {numOnly(item.taxable_amount)}
                   </td>
-                  <td className="py-2 px-1.5 text-center font-mono border-r border-slate-200">
-                    {Number(item.gst_rate)}%
-                  </td>
-                  {isInterState ? (
-                    <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
-                      {formatINR(item.igst_amount).replace("₹", "")}
+                  {!isNone && (
+                    <td className="py-2 px-1.5 text-center font-mono border-r border-slate-200">
+                      {Number(item.gst_rate)}%
                     </td>
-                  ) : (
+                  )}
+                  {isGst && !isInterState && (
                     <>
                       <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
-                        {formatINR(item.cgst_amount).replace("₹", "")}
+                        {numOnly(item.cgst_amount)}
                       </td>
                       <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
-                        {formatINR(item.sgst_amount).replace("₹", "")}
+                        {numOnly(item.sgst_amount)}
                       </td>
                     </>
                   )}
+                  {(isInterState || isSingleTax) && (
+                    <td className="py-2 px-1.5 text-right font-mono tabular-nums border-r border-slate-200">
+                      {numOnly(item.igst_amount)}
+                    </td>
+                  )}
                   <td className="py-2 px-2 text-right font-mono font-semibold tabular-nums text-slate-900">
-                    {formatINR(item.line_total).replace("₹", "")}
+                    {numOnly(item.line_total)}
                   </td>
                 </tr>
               ))}
@@ -220,33 +266,36 @@ export function PrintableInvoice({ invoice, company, customer }) {
 
           <div className="col-span-2 space-y-1.5 font-mono text-xs">
             <div className="flex justify-between text-slate-700">
-              <span className="font-sans">Subtotal (Taxable)</span>
-              <span className="tabular-nums">{formatINR(invoice.subtotal)}</span>
+              <span className="font-sans">Subtotal</span>
+              <span className="tabular-nums">{money(invoice.subtotal)}</span>
             </div>
-            {isInterState ? (
-              <div className="flex justify-between text-slate-700">
-                <span className="font-sans">IGST Total</span>
-                <span className="tabular-nums">{formatINR(invoice.igst_total)}</span>
-              </div>
-            ) : (
+            {isGst && !isInterState && (
               <>
                 <div className="flex justify-between text-slate-700">
                   <span className="font-sans">CGST Total</span>
-                  <span className="tabular-nums">{formatINR(invoice.cgst_total)}</span>
+                  <span className="tabular-nums">{money(invoice.cgst_total)}</span>
                 </div>
                 <div className="flex justify-between text-slate-700">
                   <span className="font-sans">SGST Total</span>
-                  <span className="tabular-nums">{formatINR(invoice.sgst_total)}</span>
+                  <span className="tabular-nums">{money(invoice.sgst_total)}</span>
                 </div>
               </>
             )}
-            <div className="flex justify-between text-slate-700 pt-1 border-t border-slate-200">
-              <span className="font-sans">Total GST</span>
-              <span className="tabular-nums">{formatINR(totalTax)}</span>
-            </div>
+            {isInterState && (
+              <div className="flex justify-between text-slate-700">
+                <span className="font-sans">IGST Total</span>
+                <span className="tabular-nums">{money(invoice.igst_total)}</span>
+              </div>
+            )}
+            {!isNone && (
+              <div className="flex justify-between text-slate-700 pt-1 border-t border-slate-200">
+                <span className="font-sans">Total {taxName}</span>
+                <span className="tabular-nums">{money(totalTax)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t-2 border-slate-900">
               <span className="font-sans">Grand Total</span>
-              <span className="tabular-nums">{formatINR(invoice.grand_total)}</span>
+              <span className="tabular-nums">{money(invoice.grand_total)}</span>
             </div>
           </div>
         </section>
@@ -254,7 +303,7 @@ export function PrintableInvoice({ invoice, company, customer }) {
         {/* Signatory Footer */}
         <footer className="flex justify-between items-end pt-8 text-xs">
           <div className="text-[11px] text-slate-500">
-            This is a computer-generated GST Tax Invoice • Powered by ZOVA ERP
+            This is a computer-generated {taxLabels.invoiceTitle} • Powered by ZOVA ERP
           </div>
           <div className="text-right min-w-[200px]">
             <div className="font-bold text-slate-900">

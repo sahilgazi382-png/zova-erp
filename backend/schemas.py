@@ -27,13 +27,25 @@ class CompanyInfo(BaseModel):
     slug: str
     gstin: Optional[str] = None
     state_code: Optional[str] = None
+    country_code: str = "IN"
+    currency_code: str = "INR"
+    tax_regime: Literal["gst", "vat", "sales_tax", "none"] = "gst"
+    tax_id_label: str = "GSTIN"
+    date_format: Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"] = "DD/MM/YYYY"
+    timezone: str = "Asia/Kolkata"
     is_active: bool = True
 
 
 class CompanyUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=120)
-    gstin: Optional[str] = Field(default=None, max_length=20)
+    gstin: Optional[str] = Field(default=None, max_length=40)
     state_code: Optional[str] = Field(default=None, max_length=10)
+    country_code: Optional[str] = Field(default=None, min_length=2, max_length=3)
+    currency_code: Optional[str] = Field(default=None, min_length=3, max_length=3)
+    tax_regime: Optional[Literal["gst", "vat", "sales_tax", "none"]] = None
+    tax_id_label: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    date_format: Optional[Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]] = None
+    timezone: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
     @field_validator("name")
     @classmethod
@@ -52,6 +64,26 @@ class CompanyUpdate(BaseModel):
             return None
         cleaned = value.strip().upper()
         return cleaned or None
+
+    @field_validator("country_code", "currency_code")
+    @classmethod
+    def normalize_iso_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        if not cleaned:
+            raise ValueError("Code cannot be blank")
+        return cleaned
+
+    @field_validator("tax_id_label", "timezone")
+    @classmethod
+    def strip_non_empty_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
 
 
 class SubscriptionInfo(BaseModel):

@@ -20,7 +20,13 @@ import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { GstBadge } from "../components/StatusBadge";
 import { GST_RATES } from "../constants/indianStates";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { formatDate, formatINR, formatQty } from "../utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatQty,
+  getCurrencySymbol,
+  getTaxLabels,
+} from "../utils/format";
 
 const EMPTY_FORM = {
   name: "",
@@ -53,7 +59,11 @@ const MOVEMENT_TYPE_LABELS = {
 };
 
 export function ProductsPage() {
-  const { isAdmin } = useAuth();
+  const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const sym = getCurrencySymbol(tax.currencyCode);
+  const fmtDate = (v) => fmtDate(v, tax.dateFormat);
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -378,7 +388,7 @@ export function ProductsPage() {
                         )}
                       </div>
                       <div className="text-[11px] font-mono text-zinc-500 mt-0.5 tabular-nums">
-                        {formatDate(move.created_at)}
+                        {fmtDate(move.created_at)}
                       </div>
                     </div>
 
@@ -488,7 +498,7 @@ export function ProductsPage() {
                           <span>HSN: {product.hsn_code || "—"}</span>
                         </div>
                       </div>
-                      <GstBadge rate={product.gst_rate} />
+                      <GstBadge rate={product.gst_rate} label={tax.isNone ? 'none' : tax.taxName} />
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 rounded-md bg-[#18181b] border border-[#27272a] p-3">
@@ -497,7 +507,7 @@ export function ProductsPage() {
                           Sale Price
                         </div>
                         <div className="font-mono text-sm font-bold text-emerald-400 tabular-nums mt-0.5">
-                          {formatINR(product.sale_price)}
+                          {money(product.sale_price)}
                         </div>
                       </div>
                       <div>
@@ -505,7 +515,7 @@ export function ProductsPage() {
                           Purchase
                         </div>
                         <div className="font-mono text-sm font-medium text-zinc-200 tabular-nums mt-0.5">
-                          {formatINR(product.purchase_price)}
+                          {money(product.purchase_price)}
                         </div>
                       </div>
                       <div>
@@ -607,7 +617,7 @@ export function ProductsPage() {
             </div>
             <div>
               <label htmlFor="prod-hsn" className="label-text">
-                HSN Code
+                {tax.taxCodeLabel}
               </label>
               <input
                 id="prod-hsn"
@@ -637,7 +647,7 @@ export function ProductsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="prod-sale-price" className="label-text">
-                Sale Price (₹)
+                Sale Price ({sym})
               </label>
               <input
                 id="prod-sale-price"
@@ -653,7 +663,7 @@ export function ProductsPage() {
             </div>
             <div>
               <label htmlFor="prod-purchase-price" className="label-text">
-                Purchase (₹)
+                Purchase ({sym})
               </label>
               <input
                 id="prod-purchase-price"
@@ -668,7 +678,7 @@ export function ProductsPage() {
             </div>
             <div>
               <label htmlFor="prod-gst" className="label-text">
-                GST Slab
+                {tax.isNone ? 'Tax (Disabled)' : `${tax.taxName} Rate`}
               </label>
               <select
                 id="prod-gst"
@@ -678,7 +688,7 @@ export function ProductsPage() {
               >
                 {GST_RATES.map((rate) => (
                   <option key={rate} value={String(rate)}>
-                    {rate}% GST
+                    {tax.isNone ? 'No Tax' : `${rate}% ${tax.taxName}`}
                   </option>
                 ))}
               </select>

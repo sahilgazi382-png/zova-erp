@@ -26,9 +26,11 @@ import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStat
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
   calculateInvoicePreview,
+  formatCurrency,
   formatDate,
-  formatINR,
   formatQty,
+  getCurrencySymbol,
+  getTaxLabels,
 } from "../utils/format";
 
 const BILL_STATUS_FILTERS = ["all", "draft", "received", "paid", "cancelled"];
@@ -54,6 +56,10 @@ function makeEmptyLine() {
 
 export function PurchasesPage() {
   const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const sym = getCurrencySymbol(tax.currencyCode);
+  const fmtDate = (v) => fmtDate(v, tax.dateFormat);
   const { showToast } = useToast();
   const confirm = useConfirm();
 
@@ -178,9 +184,10 @@ export function PurchasesPage() {
           gst_rate: l.gst_rate,
         })),
         companyStateCode: company?.state_code,
+        taxRegime: tax.regime,
         supplyStateCode: selectedSupplier?.state_code,
       }),
-    [lines, company?.state_code, selectedSupplier?.state_code]
+    [lines, company?.state_code, tax.regime, selectedSupplier?.state_code]
   );
 
   const handleCreateBill = async (targetStatus) => {
@@ -495,19 +502,19 @@ export function PurchasesPage() {
                             {sup?.name || "Supplier"}
                           </td>
                           <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
-                            {formatDate(bill.bill_date)}
+                            {fmtDate(bill.bill_date)}
                           </td>
                           <td className="px-4 py-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
-                            {isInter ? "IGST" : "CGST+SGST"}
+                            {tax.isNone ? "No Tax" : tax.isGst ? (isInter ? "IGST" : "CGST+SGST") : tax.taxName}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <InvoiceStatusBadge status={bill.status} />
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-zinc-400 tabular-nums whitespace-nowrap">
-                            {formatINR(bill.subtotal)}
+                            {money(bill.subtotal)}
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
-                            {formatINR(bill.grand_total)}
+                            {money(bill.grand_total)}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
@@ -579,15 +586,15 @@ export function PurchasesPage() {
                           </div>
                           <div className="text-xs text-zinc-400 mt-1">
                             <span className="text-zinc-200">{sup?.name || "Supplier"}</span> •{" "}
-                            <span className="font-mono tabular-nums">{formatDate(bill.bill_date)}</span>
+                            <span className="font-mono tabular-nums">{fmtDate(bill.bill_date)}</span>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <div className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
-                            {formatINR(bill.grand_total)}
+                            {money(bill.grand_total)}
                           </div>
                           <div className="text-[10px] font-mono text-zinc-500">
-                            {isInter ? "IGST" : "CGST+SGST"}
+                            {tax.isNone ? "No Tax" : tax.isGst ? (isInter ? "IGST" : "CGST+SGST") : tax.taxName}
                           </div>
                         </div>
                       </div>
@@ -711,7 +718,7 @@ export function PurchasesPage() {
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         {sup.gstin ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 tabular-nums">
-                            GSTIN: {sup.gstin}
+                            {tax.taxIdLabel}: {sup.gstin}
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-[#18181b] text-zinc-400 border border-[#27272a]">
@@ -856,7 +863,7 @@ export function PurchasesPage() {
                       <option value="">Select product...</option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} — Cost {formatINR(p.purchase_price)} (Stock: {formatQty(p.stock_qty)})
+                          {p.name} — Cost {money(p.purchase_price)} (Stock: {formatQty(p.stock_qty)})
                         </option>
                       ))}
                     </select>
@@ -887,7 +894,7 @@ export function PurchasesPage() {
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
-                        Unit Cost (₹)
+                        Unit Cost ({sym})
                       </span>
                       <input
                         type="number"
@@ -903,7 +910,7 @@ export function PurchasesPage() {
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
-                        GST %
+                        {tax.taxName} %
                       </span>
                       <select
                         value={line.gst_rate}
@@ -922,9 +929,9 @@ export function PurchasesPage() {
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pt-1 tabular-nums">
-                    <span>Taxable: {formatINR(linePreview.taxable_amount || 0)}</span>
+                    <span>Taxable: {money(linePreview.taxable_amount || 0)}</span>
                     <span className="text-zinc-200 font-semibold">
-                      Line: {formatINR(linePreview.line_total || 0)}
+                      Line: {money(linePreview.line_total || 0)}
                     </span>
                   </div>
                 </div>
@@ -953,34 +960,34 @@ export function PurchasesPage() {
                 Input GST Summary
               </span>
               <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px]">
-                {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
+                {tax.isNone ? "No Tax" : tax.isGst ? (preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)") : tax.taxName}
               </span>
             </div>
             <div className="flex justify-between text-zinc-300">
               <span>Subtotal (Taxable)</span>
-              <span className="tabular-nums">{formatINR(preview.subtotal)}</span>
+              <span className="tabular-nums">{money(preview.subtotal)}</span>
             </div>
-            {preview.isInterState ? (
+            {(preview.isInterState || preview.isSingleTax) ? (
               <div className="flex justify-between text-zinc-300">
-                <span>IGST (Input Credit)</span>
-                <span className="tabular-nums">{formatINR(preview.igstTotal)}</span>
+                <span>{tax.isGst ? "IGST (Input Credit)" : `${tax.taxName} (Input Credit)`}</span>
+                <span className="tabular-nums">{money(preview.igstTotal)}</span>
               </div>
             ) : (
               <>
                 <div className="flex justify-between text-zinc-300">
                   <span>CGST (Input Credit)</span>
-                  <span className="tabular-nums">{formatINR(preview.cgstTotal)}</span>
+                  <span className="tabular-nums">{money(preview.cgstTotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-300">
                   <span>SGST (Input Credit)</span>
-                  <span className="tabular-nums">{formatINR(preview.sgstTotal)}</span>
+                  <span className="tabular-nums">{money(preview.sgstTotal)}</span>
                 </div>
               </>
             )}
             <div className="flex justify-between text-sm font-bold text-zinc-100 pt-2 mt-1 border-t border-amber-500/20">
               <span>Grand Total</span>
               <span className="tabular-nums text-amber-400">
-                {formatINR(preview.grandTotal)}
+                {money(preview.grandTotal)}
               </span>
             </div>
           </div>
@@ -1027,7 +1034,7 @@ export function PurchasesPage() {
         title={selectedBill ? selectedBill.bill_number : "Purchase Bill"}
         subtitle={
           selectedBill
-            ? `${supplierMap[selectedBill.supplier_id]?.name || "Supplier"} • ${formatDate(
+            ? `${supplierMap[selectedBill.supplier_id]?.name || "Supplier"} • ${fmtDate(
                 selectedBill.bill_date
               )}`
             : ""
@@ -1050,19 +1057,19 @@ export function PurchasesPage() {
                     <div className="min-w-0">
                       <div className="font-semibold text-zinc-100">{item.description}</div>
                       <div className="font-mono text-zinc-400 mt-1 tabular-nums">
-                        {formatQty(item.qty)} × {formatINR(item.unit_cost)} • GST{" "}
+                        {formatQty(item.qty)} × {money(item.unit_cost)} • GST{" "}
                         {Number(item.gst_rate)}%
                         {item.hsn_code ? ` • HSN ${item.hsn_code}` : ""}
                       </div>
                     </div>
                     <div className="text-right font-mono shrink-0 tabular-nums">
                       <div className="font-bold text-zinc-100 tabular-nums">
-                        {formatINR(item.line_total)}
+                        {money(item.line_total)}
                       </div>
                       <div className="text-[10px] text-zinc-500">
                         {Number(item.igst_amount) > 0
-                          ? `IGST ${formatINR(item.igst_amount)}`
-                          : `C ${formatINR(item.cgst_amount)} + S ${formatINR(
+                          ? `IGST ${money(item.igst_amount)}`
+                          : `C ${money(item.cgst_amount)} + S ${money(
                               item.sgst_amount
                             )}`}
                       </div>
@@ -1075,28 +1082,28 @@ export function PurchasesPage() {
             <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
               <div className="flex justify-between text-zinc-300">
                 <span>Subtotal</span>
-                <span>{formatINR(selectedBill.subtotal)}</span>
+                <span>{money(selectedBill.subtotal)}</span>
               </div>
-              {Number(selectedBill.igst_total) > 0 ? (
+              {(Number(selectedBill.igst_total) > 0 || (!tax.isGst && !tax.isNone)) ? (
                 <div className="flex justify-between text-zinc-300">
-                  <span>IGST Input</span>
-                  <span>{formatINR(selectedBill.igst_total)}</span>
+                  <span>{tax.isGst ? "IGST Input" : `${tax.taxName} Input`}</span>
+                  <span>{money(selectedBill.igst_total)}</span>
                 </div>
               ) : (
                 <>
                   <div className="flex justify-between text-zinc-300">
                     <span>CGST Input</span>
-                    <span>{formatINR(selectedBill.cgst_total)}</span>
+                    <span>{money(selectedBill.cgst_total)}</span>
                   </div>
                   <div className="flex justify-between text-zinc-300">
                     <span>SGST Input</span>
-                    <span>{formatINR(selectedBill.sgst_total)}</span>
+                    <span>{money(selectedBill.sgst_total)}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between text-sm font-bold text-amber-400 pt-2 border-t border-[#27272a]">
                 <span>Grand Total</span>
-                <span>{formatINR(selectedBill.grand_total)}</span>
+                <span>{money(selectedBill.grand_total)}</span>
               </div>
             </div>
 
@@ -1164,7 +1171,7 @@ export function PurchasesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="sup-gstin" className="label-text">
-                GSTIN
+                {tax.taxIdLabel}
               </label>
               <input
                 id="sup-gstin"

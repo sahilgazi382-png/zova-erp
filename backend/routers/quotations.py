@@ -130,7 +130,7 @@ def create_quotation(
 
     company_res = (
         admin_client.table("companies")
-        .select("id, state_code, is_active")
+        .select("id, state_code, tax_regime, is_active")
         .eq("id", company_id)
         .limit(1)
         .execute()
@@ -141,6 +141,7 @@ def create_quotation(
     if not company_rows[0].get("is_active", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Company account is inactive")
     company_state = _normalize_state(company_rows[0].get("state_code"))
+    company_tax_regime = (company_rows[0].get("tax_regime") or "gst").lower()
 
     customer_res = (
         admin_client.table("customers")
@@ -216,6 +217,7 @@ def create_quotation(
             gst_rate=gst_rate,
             company_state=company_state,
             supply_state=effective_supply_state,
+            tax_regime=company_tax_regime,
         )
 
         subtotal += taxable

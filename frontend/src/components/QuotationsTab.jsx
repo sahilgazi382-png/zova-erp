@@ -19,9 +19,11 @@ import { InvoiceStatusBadge } from "./StatusBadge";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
 import {
   calculateInvoicePreview,
+  formatCurrency,
   formatDate,
-  formatINR,
   formatQty,
+  getCurrencySymbol,
+  getTaxLabels,
 } from "../utils/format";
 
 const QUOTE_FILTERS = ["all", "draft", "sent", "accepted", "converted", "rejected"];
@@ -46,6 +48,10 @@ export function QuotationsTab({
   setCreateOpen,
 }) {
   const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const sym = getCurrencySymbol(tax.currencyCode);
+  const fmtDate = (v) => fmtDate(v, tax.dateFormat);
   const { showToast } = useToast();
 
   const [quotations, setQuotations] = useState([]);
@@ -131,9 +137,10 @@ export function QuotationsTab({
       calculateInvoicePreview({
         items: lines,
         companyStateCode: company?.state_code,
+        taxRegime: tax.regime,
         supplyStateCode: effectiveSupplyState,
       }),
-    [lines, company?.state_code, effectiveSupplyState]
+    [lines, company?.state_code, tax.regime, effectiveSupplyState]
   );
 
   const handleCreateQuotation = async () => {
@@ -294,18 +301,18 @@ export function QuotationsTab({
                       <span className="text-zinc-200 font-medium">
                         {cust?.name || "Customer"}
                       </span>{" "}
-                      • {formatDate(quote.quote_date)}
+                      • {fmtDate(quote.quote_date)}
                       {quote.valid_until && (
-                        <span> • Valid till {formatDate(quote.valid_until)}</span>
+                        <span> • Valid till {fmtDate(quote.valid_until)}</span>
                       )}
                     </div>
                   </div>
                   <div className="sm:text-right shrink-0">
                     <div className="font-mono text-lg font-semibold text-sky-400 tabular-nums">
-                      {formatINR(quote.grand_total)}
+                      {money(quote.grand_total)}
                     </div>
                     <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
-                      Taxable {formatINR(quote.subtotal)}
+                      Taxable {money(quote.subtotal)}
                     </div>
                   </div>
                 </div>
@@ -379,7 +386,7 @@ export function QuotationsTab({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create GST Quotation"
+        title={`Create ${tax.taxName} Quotation`}
         subtitle="Prepare an estimate with live GST preview. Convert to an invoice anytime in one tap."
         size="xl"
       >
@@ -466,7 +473,7 @@ export function QuotationsTab({
                       <option value="">Select product...</option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} — {formatINR(p.sale_price)}
+                          {p.name} — {money(p.sale_price)}
                         </option>
                       ))}
                     </select>
@@ -497,7 +504,7 @@ export function QuotationsTab({
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
-                        Price (₹)
+                        Price ({sym})
                       </span>
                       <input
                         type="number"
@@ -512,7 +519,7 @@ export function QuotationsTab({
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
-                        GST %
+                        {tax.taxName} %
                       </span>
                       <select
                         value={line.gst_rate}
@@ -530,9 +537,9 @@ export function QuotationsTab({
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 tabular-nums">
-                    <span>Taxable: {formatINR(linePreview.taxable_amount || 0)}</span>
+                    <span>Taxable: {money(linePreview.taxable_amount || 0)}</span>
                     <span className="text-zinc-200 font-semibold">
-                      Line: {formatINR(linePreview.line_total || 0)}
+                      Line: {money(linePreview.line_total || 0)}
                     </span>
                   </div>
                 </div>
@@ -560,33 +567,33 @@ export function QuotationsTab({
                 Quote Estimate Summary
               </span>
               <span className="text-[11px] text-sky-400">
-                {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
+                {tax.isNone ? "No Tax" : tax.isGst ? (preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)") : tax.taxName}
               </span>
             </div>
             <div className="flex justify-between text-zinc-300">
               <span>Subtotal</span>
-              <span>{formatINR(preview.subtotal)}</span>
+              <span>{money(preview.subtotal)}</span>
             </div>
-            {preview.isInterState ? (
+            {(preview.isInterState || preview.isSingleTax) ? (
               <div className="flex justify-between text-zinc-300">
-                <span>IGST</span>
-                <span>{formatINR(preview.igstTotal)}</span>
+                <span>{tax.isGst ? "IGST" : tax.taxName}</span>
+                <span>{money(preview.igstTotal)}</span>
               </div>
             ) : (
               <>
                 <div className="flex justify-between text-zinc-300">
                   <span>CGST</span>
-                  <span>{formatINR(preview.cgstTotal)}</span>
+                  <span>{money(preview.cgstTotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-300">
                   <span>SGST</span>
-                  <span>{formatINR(preview.sgstTotal)}</span>
+                  <span>{money(preview.sgstTotal)}</span>
                 </div>
               </>
             )}
             <div className="flex justify-between text-sm font-bold text-sky-400 pt-2 border-t border-sky-500/20">
               <span>Estimated Total</span>
-              <span>{formatINR(preview.grandTotal)}</span>
+              <span>{money(preview.grandTotal)}</span>
             </div>
           </div>
 
@@ -619,7 +626,7 @@ export function QuotationsTab({
         title={selectedQuote ? selectedQuote.quote_number : "Quotation"}
         subtitle={
           selectedQuote
-            ? `${customerMap[selectedQuote.customer_id]?.name || "Customer"} • ${formatDate(
+            ? `${customerMap[selectedQuote.customer_id]?.name || "Customer"} • ${fmtDate(
                 selectedQuote.quote_date
               )}`
             : ""
@@ -642,12 +649,12 @@ export function QuotationsTab({
                     <div>
                       <div className="font-semibold text-zinc-100">{item.description}</div>
                       <div className="font-mono text-zinc-400 mt-1 tabular-nums">
-                        {formatQty(item.qty)} × {formatINR(item.unit_price)} • GST{" "}
+                        {formatQty(item.qty)} × {money(item.unit_price)} • GST{" "}
                         {Number(item.gst_rate)}%
                       </div>
                     </div>
                     <div className="text-right font-mono font-bold text-zinc-100 tabular-nums">
-                      {formatINR(item.line_total)}
+                      {money(item.line_total)}
                     </div>
                   </div>
                 ))}
@@ -657,28 +664,28 @@ export function QuotationsTab({
             <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
               <div className="flex justify-between text-zinc-300">
                 <span>Subtotal</span>
-                <span>{formatINR(selectedQuote.subtotal)}</span>
+                <span>{money(selectedQuote.subtotal)}</span>
               </div>
-              {Number(selectedQuote.igst_total) > 0 ? (
+              {(Number(selectedQuote.igst_total) > 0 || (!tax.isGst && !tax.isNone)) ? (
                 <div className="flex justify-between text-zinc-300">
-                  <span>IGST</span>
-                  <span>{formatINR(selectedQuote.igst_total)}</span>
+                  <span>{tax.isGst ? "IGST" : tax.taxName}</span>
+                  <span>{money(selectedQuote.igst_total)}</span>
                 </div>
               ) : (
                 <>
                   <div className="flex justify-between text-zinc-300">
                     <span>CGST</span>
-                    <span>{formatINR(selectedQuote.cgst_total)}</span>
+                    <span>{money(selectedQuote.cgst_total)}</span>
                   </div>
                   <div className="flex justify-between text-zinc-300">
                     <span>SGST</span>
-                    <span>{formatINR(selectedQuote.sgst_total)}</span>
+                    <span>{money(selectedQuote.sgst_total)}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between text-sm font-bold text-sky-400 pt-2 border-t border-[#27272a]">
                 <span>Grand Total</span>
-                <span>{formatINR(selectedQuote.grand_total)}</span>
+                <span>{money(selectedQuote.grand_total)}</span>
               </div>
             </div>
 

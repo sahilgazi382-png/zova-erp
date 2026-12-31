@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -12,33 +13,33 @@ import {
 
 const FEATURES = [
   {
-    title: "GST Invoicing & A4 PDF",
+    title: "Global Tax Invoicing & A4 PDF",
     description:
-      "Auto-split CGST/SGST vs IGST using company and customer state codes, with clean white-background A4 tax invoice PDFs.",
+      "Support GST (split CGST/SGST or IGST), VAT, Sales Tax, or tax-free invoicing across 8 currencies with crisp A4 PDF prints.",
     icon: FileText,
   },
   {
-    title: "Inventory & HSN Slabs",
+    title: "Inventory & Tax Slabs",
     description:
-      "Track stock levels across 0%, 5%, 12%, 18%, and 28% GST slabs with unique SKUs, HSN codes, and low-stock thresholds.",
+      "Track stock levels with unique SKUs, HSN/tax codes, audit-logged stock movements, and low-stock thresholds.",
     icon: Package,
   },
   {
     title: "Purchase Bills & Auto Stock-In",
     description:
-      "Record supplier bills with Input Tax Credit calculations and automatically increment stock when goods are received.",
+      "Record supplier bills with input tax credit calculations and automatically increment stock when goods are received.",
     icon: ShoppingBag,
   },
   {
     title: "Quotations to 1-Tap Invoice",
     description:
-      "Create GST estimates with validity dates and convert approved quotes straight into sales invoices without re-typing.",
+      "Create estimates with validity dates and convert approved quotes straight into sales invoices without re-typing.",
     icon: FileSpreadsheet,
   },
   {
-    title: "Payments, Expenses & GSTR-1",
+    title: "Payments, Expenses & CSV Exports",
     description:
-      "Log UPI, cash, card, or bank transfers, record operating overheads, view net profit, and export GSTR-1 CSVs.",
+      "Log UPI, card, cash, or bank transfers, record operating overheads, view net profit, and export accountant-ready CSVs.",
     icon: Wallet,
   },
   {
@@ -52,53 +53,57 @@ const FEATURES = [
 const PLANS = [
   {
     name: "Free Trial",
-    price: "₹0",
+    priceINR: "₹0",
+    priceUSD: "$0",
     period: "/mo",
-    tagline: "Everything required to start billing with GST.",
+    tagline: "Everything required to start billing with GST or VAT.",
     cta: "Start Free Trial",
     highlighted: false,
     perks: [
       "Up to 5 team members",
       "Unlimited products, customers & suppliers",
-      "GST invoicing & A4 PDF print",
+      "GST, VAT & Sales Tax invoicing + A4 PDF",
       "Purchase bills & auto stock-in",
       "Quotations & payment ledger",
     ],
   },
   {
     name: "Pro",
-    price: "₹499",
+    priceINR: "₹499",
+    priceUSD: "$9",
     period: "/mo",
-    tagline: "Built for growing wholesalers, retail shops & distributors.",
+    tagline: "Built for growing wholesalers, retail shops & global SMEs.",
     cta: "Start Free, Upgrade Anytime",
     highlighted: true,
     badge: "Popular",
     perks: [
       "Up to 15 team members",
-      "GSTR-1 ready CSV exports",
-      "Output vs Input GST credit tracking",
+      "GSTR-1 & global sales CSV exports",
+      "Output vs Input tax credit tracking",
       "Expense & net profit reporting",
       "Priority email & support",
     ],
   },
   {
     name: "Business",
-    price: "₹999",
+    priceINR: "₹999",
+    priceUSD: "$19",
     period: "/mo",
-    tagline: "For multi-counter teams scaling operations across India.",
+    tagline: "For multi-branch teams scaling operations worldwide.",
     cta: "Launch Business Workspace",
     highlighted: false,
     perks: [
       "Up to 50 team members",
-      "Dedicated GST onboarding",
+      "Dedicated onboarding support",
       "Custom invoice terms & series",
       "Full stock & payment audit history",
-      "Early access to new modules",
+      "Multi-currency & tax regime controls",
     ],
   },
 ];
 
 export function LandingPage() {
+  const [billingCurrency, setBillingCurrency] = useState("INR");
   return (
     <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100">
       {/* Top Navbar */}
@@ -290,13 +295,46 @@ export function LandingPage() {
           id="pricing"
           className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 border-t border-[#27272a]"
         >
-          <div className="max-w-xl mb-10">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              Simple, transparent pricing
-            </h2>
-            <p className="text-sm text-zinc-400 mt-1.5">
-              Start on the free trial today and scale seats as your business grows.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+            <div className="max-w-xl">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+                Simple, transparent pricing
+              </h2>
+              <p className="text-sm text-zinc-400 mt-1.5">
+                Start on the free trial today and scale seats as your business grows.
+              </p>
+            </div>
+
+            <div
+              className="inline-grid grid-cols-2 gap-1 p-1 rounded-md bg-[#111113] border border-[#27272a] self-start"
+              role="group"
+              aria-label="Pricing currency"
+            >
+              <button
+                type="button"
+                id="pricing-currency-inr"
+                onClick={() => setBillingCurrency("INR")}
+                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+                  billingCurrency === "INR"
+                    ? "bg-[#27272a] text-zinc-100"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                INR ₹
+              </button>
+              <button
+                type="button"
+                id="pricing-currency-usd"
+                onClick={() => setBillingCurrency("USD")}
+                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+                  billingCurrency === "USD"
+                    ? "bg-[#27272a] text-zinc-100"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                USD $
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
@@ -319,7 +357,7 @@ export function LandingPage() {
 
                   <div className="flex items-baseline gap-1">
                     <span className="font-mono text-3xl font-semibold text-zinc-50 tabular-nums tracking-tight">
-                      {plan.price}
+                      {billingCurrency === "USD" ? plan.priceUSD : plan.priceINR}
                     </span>
                     <span className="text-xs text-zinc-500">{plan.period}</span>
                   </div>

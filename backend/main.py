@@ -37,7 +37,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.9.1")
+app = FastAPI(title="ZOVA ERP API", version="1.0.0")
 
 
 @app.exception_handler(Exception)
@@ -129,6 +129,12 @@ def _build_company_info(row: dict) -> CompanyInfo:
         slug=row["slug"],
         gstin=row.get("gstin"),
         state_code=row.get("state_code"),
+        country_code=row.get("country_code") or "IN",
+        currency_code=row.get("currency_code") or "INR",
+        tax_regime=row.get("tax_regime") or "gst",
+        tax_id_label=row.get("tax_id_label") or "GSTIN",
+        date_format=row.get("date_format") or "DD/MM/YYYY",
+        timezone=row.get("timezone") or "Asia/Kolkata",
         is_active=bool(row.get("is_active", True)),
     )
 
@@ -193,7 +199,10 @@ def _fetch_company_and_subscription(
 ) -> tuple[CompanyInfo, Optional[SubscriptionInfo]]:
     company_res = (
         admin_client.table("companies")
-        .select("id, name, slug, gstin, state_code, is_active")
+        .select(
+            "id, name, slug, gstin, state_code, country_code, currency_code, "
+            "tax_regime, tax_id_label, date_format, timezone, is_active"
+        )
         .eq("id", company_id)
         .limit(1)
         .execute()
@@ -490,11 +499,21 @@ def update_company(
             detail="No fields provided for update",
         )
 
-    if "name" in updates and updates["name"] is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="name cannot be null",
-        )
+    non_nullable_fields = (
+        "name",
+        "country_code",
+        "currency_code",
+        "tax_regime",
+        "tax_id_label",
+        "date_format",
+        "timezone",
+    )
+    for field in non_nullable_fields:
+        if field in updates and updates[field] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{field} cannot be null",
+            )
 
     try:
         res = (

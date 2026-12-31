@@ -1,25 +1,18 @@
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { formatINR } from "../utils/format";
-
-function formatShortINR(value) {
-  const num = Number(value) || 0;
-  if (num >= 10000000) return `₹${(num / 10000000).toFixed(1)}Cr`;
-  if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
-  if (num >= 1000) return `₹${(num / 1000).toFixed(num >= 10000 ? 0 : 1)}k`;
-  return `₹${Math.round(num)}`;
-}
+import { formatCurrency, formatCurrencyCompact } from "../utils/format";
 
 function formatMonthLabel(monthKey) {
   if (!monthKey || monthKey.length < 7) return monthKey || "";
   const [year, month] = monthKey.split("-");
   const date = new Date(Number(year), Number(month) - 1, 1);
   if (Number.isNaN(date.getTime())) return monthKey;
-  return new Intl.DateTimeFormat("en-IN", { month: "short" }).format(date);
+  return new Intl.DateTimeFormat("en-US", { month: "short" }).format(date);
 }
 
-export function RevenueChart({ monthly = [] }) {
+export function RevenueChart({ monthly = [], currencyCode = "INR" }) {
   const [activeMonth, setActiveMonth] = useState(null);
+  const money = (v) => formatCurrency(v, currencyCode);
 
   const data = Array.isArray(monthly) ? monthly.slice(-6) : [];
   const hasAnyValue = data.some(
@@ -88,19 +81,19 @@ export function RevenueChart({ monthly = [] }) {
           <div>
             <div className="text-[11px] text-zinc-500">{selected.month} Sales</div>
             <div className="font-mono font-semibold text-zinc-100 tabular-nums mt-0.5">
-              {formatINR(selected.sales)}
+              {money(selected.sales)}
             </div>
           </div>
           <div>
             <div className="text-[11px] text-zinc-500">Purchases</div>
             <div className="font-mono font-semibold text-zinc-300 tabular-nums mt-0.5">
-              {formatINR(selected.purchases)}
+              {money(selected.purchases)}
             </div>
           </div>
           <div>
             <div className="text-[11px] text-zinc-500">Expenses</div>
             <div className="font-mono font-semibold text-rose-400 tabular-nums mt-0.5">
-              {formatINR(selected.expenses || 0)}
+              {money(selected.expenses || 0)}
             </div>
           </div>
         </div>
@@ -110,7 +103,7 @@ export function RevenueChart({ monthly = [] }) {
       <div className="overflow-x-auto pb-1">
         <div className="min-w-[280px] flex items-end gap-2 sm:gap-4 h-44 pt-5 px-1 border-b border-[#27272a] relative">
           <span className="text-[10px] font-mono tabular-nums text-zinc-500 absolute top-0 left-1">
-            {formatShortINR(maxVal)}
+            {formatCurrencyCompact(maxVal, currencyCode)}
           </span>
           <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#27272a] pointer-events-none" />
 
@@ -136,7 +129,7 @@ export function RevenueChart({ monthly = [] }) {
                 className={`flex-1 h-full flex flex-col justify-end items-center rounded-md px-1 pt-2 transition-colors focus:outline-none ${
                   isActive ? "bg-[#18181b]" : "hover:bg-[#141417]"
                 }`}
-                aria-label={`${point.month}: Sales ${formatINR(point.sales)}, Purchases ${formatINR(point.purchases)}, Expenses ${formatINR(point.expenses || 0)}`}
+                aria-label={`${point.month}: Sales ${money(point.sales)}, Purchases ${money(point.purchases)}, Expenses ${money(point.expenses || 0)}`}
               >
                 <div className="w-full h-full flex items-end justify-center gap-1 sm:gap-1.5">
                   <div

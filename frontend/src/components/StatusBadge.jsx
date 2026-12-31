@@ -46,11 +46,11 @@ export function PlanBadge({ plan, status }) {
   );
 }
 
-export function GstBadge({ rate }) {
+export function GstBadge({ rate, label = "GST" }) {
   const display = Number.isInteger(Number(rate)) ? Number(rate) : Number(rate).toFixed(2);
   return (
     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-medium bg-zinc-500/10 text-zinc-300 border border-zinc-700/80 whitespace-nowrap">
-      {display}% GST
+      {label === "none" ? "No Tax" : `${display}% ${label}`}
     </span>
   );
 }

@@ -8,7 +8,12 @@ import { useConfirm } from "../components/ConfirmModal";
 import { Modal } from "../components/Modal";
 import { ListSkeleton } from "../components/Skeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { formatDate, formatINR } from "../utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  getCurrencySymbol,
+  getTaxLabels,
+} from "../utils/format";
 
 const CATEGORIES = ["Rent", "Electricity", "Salary", "Transport", "Marketing", "Other"];
 
@@ -39,7 +44,11 @@ const EMPTY_FORM = {
 };
 
 export function ExpensesPage() {
-  const { isAdmin } = useAuth();
+  const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const sym = getCurrencySymbol(tax.currencyCode);
+  const fmtDate = (v) => fmtDate(v, tax.dateFormat);
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -133,7 +142,7 @@ export function ExpensesPage() {
   const handleDelete = async (expense) => {
     const ok = await confirm({
       title: "Delete expense?",
-      message: `Remove "${expense.title}" (${formatINR(expense.amount)})? This will update your Net Profit report.`,
+      message: `Remove "${expense.title}" (${money(expense.amount)})? This will update your Net Profit report.`,
       confirmLabel: "Delete",
       variant: "danger",
     });
@@ -188,7 +197,7 @@ export function ExpensesPage() {
               {monthFilter ? ` • ${monthFilter}` : ""}
             </div>
             <div className="font-mono text-2xl font-semibold text-rose-400 tabular-nums">
-              {formatINR(totalAmount)}
+              {money(totalAmount)}
             </div>
           </div>
         </div>
@@ -308,13 +317,13 @@ export function ExpensesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
-                        {formatDate(exp.expense_date)}
+                        {fmtDate(exp.expense_date)}
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-zinc-500 uppercase whitespace-nowrap">
                         {String(exp.payment_mode || "cash").replace("_", " ")}
                       </td>
                       <td className="px-4 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
-                        {formatINR(exp.amount)}
+                        {money(exp.amount)}
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -358,13 +367,13 @@ export function ExpensesPage() {
                       </span>
                     </div>
                     <div className="text-[11px] text-zinc-500 mt-1 font-mono tabular-nums">
-                      {formatDate(exp.expense_date)} •{" "}
+                      {fmtDate(exp.expense_date)} •{" "}
                       {String(exp.payment_mode || "cash").replace("_", " ").toUpperCase()}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
-                      {formatINR(exp.amount)}
+                      {money(exp.amount)}
                     </span>
                     {isAdmin && (
                       <button
@@ -447,7 +456,7 @@ export function ExpensesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="exp-amount" className="label-text">
-                Amount (₹) *
+                Amount ({sym}) *
               </label>
               <input
                 id="exp-amount"

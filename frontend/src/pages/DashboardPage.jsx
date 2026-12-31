@@ -20,11 +20,14 @@ import { useToast } from "../components/Toast";
 import { RevenueChart } from "../components/RevenueChart";
 import { ChartSkeleton, KpiGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge, PlanBadge } from "../components/StatusBadge";
-import { formatDate, formatINR } from "../utils/format";
+import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
 
 export function DashboardPage() {
   const { user, company, subscription, isAdmin } = useAuth();
   const { showToast } = useToast();
+  const tax = getTaxLabels(company);
+  const money = (v) => formatCurrency(v, tax.currencyCode);
+  const fmtDate = (v) => formatDate(v, tax.dateFormat);
 
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -112,14 +115,14 @@ export function DashboardPage() {
     {
       label: "Customers",
       value: customers.length,
-      sub: `${customers.filter((c) => c.gstin).length} GST registered`,
+      sub: `${customers.filter((c) => c.gstin).length} ${tax.taxName} registered`,
       icon: Users,
       to: "/customers",
     },
     {
       label: "Total Revenue",
-      value: formatINR(totalRevenue),
-      sub: `${invoices.length} invoices • ${formatINR(paidRevenue)} paid`,
+      value: money(totalRevenue),
+      sub: `${invoices.length} invoices • ${money(paidRevenue)} paid`,
       icon: IndianRupee,
       mono: true,
       to: "/invoices",
@@ -223,7 +226,7 @@ export function DashboardPage() {
                       {unpaidInvoicesCount} unpaid{" "}
                       {unpaidInvoicesCount === 1 ? "invoice" : "invoices"}
                     </strong>{" "}
-                    • <span className="font-mono tabular-nums">{formatINR(totalReceivables)}</span>{" "}
+                    • <span className="font-mono tabular-nums">{money(totalReceivables)}</span>{" "}
                     receivable.
                   </span>
                 </div>
@@ -231,13 +234,13 @@ export function DashboardPage() {
               </Link>
             )}
 
-            {isAdmin && (!company?.gstin || !company?.state_code) && (
+            {isAdmin && tax.isGst && (!company?.gstin || !company?.state_code) && (
               <Link
                 to="/settings"
                 className="md:col-span-2 rounded-lg bg-[#111113] border border-[#27272a] hover:border-zinc-600 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-zinc-300 transition-colors min-h-[42px]"
               >
                 <span>
-                  Complete your <strong className="text-zinc-100 font-medium">GSTIN &amp; home state code</strong> in Settings for automatic CGST/SGST vs IGST calculation.
+                  Complete your <strong className="text-zinc-100 font-medium">{tax.taxIdLabel} &amp; home state code</strong> in Settings for automatic CGST/SGST vs IGST calculation.
                 </span>
                 <span className="inline-flex items-center gap-1 font-medium text-zinc-100 whitespace-nowrap shrink-0">
                   <span>Settings</span>
@@ -284,8 +287,8 @@ export function DashboardPage() {
       {/* Quick Actions */}
       <section className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
         {[
-          { to: "/invoices?new=1", label: "New Invoice", sub: "GST tax invoice", icon: FileText },
-          { to: "/products?new=1", label: "Add Product", sub: "HSN & GST slab", icon: Package },
+          { to: "/invoices?new=1", label: "New Invoice", sub: tax.invoiceTitle, icon: FileText },
+          { to: "/products?new=1", label: "Add Product", sub: `${tax.taxCodeLabel} & rate`, icon: Package },
           { to: "/expenses?new=1", label: "Record Expense", sub: "Daily overheads", icon: Wallet },
           { to: "/leads?new=1", label: "Add Lead", sub: "CRM pipeline", icon: Target },
         ].map(({ to, label, sub, icon: Icon }) => (
@@ -308,17 +311,21 @@ export function DashboardPage() {
       </section>
 
       {/* Cashflow Chart */}
-      {loading ? <ChartSkeleton /> : <RevenueChart monthly={summary?.monthly || []} />}
+      {loading ? (
+        <ChartSkeleton />
+      ) : (
+        <RevenueChart monthly={summary?.monthly || []} currencyCode={tax.currencyCode} />
+      )}
 
-      {/* GST & Profit Summary Strip */}
+      {/* Tax & Profit Summary Strip */}
       <section className="surface-panel overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-5 py-3.5 bg-[#141417] border-b border-[#27272a]">
           <div>
             <h2 className="text-sm font-semibold text-zinc-100 tracking-tight">
-              GST, Profit &amp; Receivables
+              {tax.taxName}, Profit &amp; Receivables
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">
-              Output vs input tax credit, expenses, net profit, and GSTR-1 export.
+              Output vs input tax credit, expenses, net profit, and CSV export ({tax.currencyCode}).
             </p>
           </div>
           <button
@@ -333,23 +340,25 @@ export function DashboardPage() {
             ) : (
               <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
             )}
-            <span>{exporting ? "Exporting..." : "Export GSTR-1 CSV"}</span>
+            <span>{exporting ? "Exporting..." : tax.exportLabel}</span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#27272a]">
           <div className="p-4">
-            <div className="text-[11px] font-medium text-zinc-500">Net GST Payable</div>
+            <div className="text-[11px] font-medium text-zinc-500">
+              Net {tax.taxName} Payable
+            </div>
             <div
               className={`font-mono text-base font-semibold tabular-nums mt-1 ${
                 netGstPayable > 0 ? "text-amber-400" : "text-emerald-400"
               }`}
             >
-              {loading ? "—" : formatINR(Math.abs(netGstPayable))}
+              {loading ? "—" : money(Math.abs(netGstPayable))}
             </div>
             <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
-              {netGstPayable < 0 ? "ITC Credit • " : ""}
-              Out {formatINR(outputGst)} − In {formatINR(inputGst)}
+              {netGstPayable < 0 ? "Credit • " : ""}
+              Out {money(outputGst)} − In {money(inputGst)}
             </div>
           </div>
 
@@ -359,10 +368,10 @@ export function DashboardPage() {
           >
             <div className="text-[11px] font-medium text-zinc-500">Total Purchases</div>
             <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
-              {loading ? "—" : formatINR(totalPurchases)}
+              {loading ? "—" : money(totalPurchases)}
             </div>
             <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
-              {summary?.total_purchase_bills ?? 0} bills • ITC {formatINR(inputGst)}
+              {summary?.total_purchase_bills ?? 0} bills • Tax {money(inputGst)}
             </div>
           </Link>
 
@@ -372,7 +381,7 @@ export function DashboardPage() {
           >
             <div className="text-[11px] font-medium text-zinc-500">Total Expenses</div>
             <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
-              {loading ? "—" : formatINR(totalExpenses)}
+              {loading ? "—" : money(totalExpenses)}
             </div>
             <div className="text-[11px] text-zinc-500 mt-1">Operating overheads</div>
           </Link>
@@ -383,10 +392,10 @@ export function DashboardPage() {
           >
             <div className="text-[11px] font-medium text-zinc-500">Receivables</div>
             <div className="font-mono text-base font-semibold text-zinc-100 tabular-nums mt-1">
-              {loading ? "—" : formatINR(totalReceivables)}
+              {loading ? "—" : money(totalReceivables)}
             </div>
             <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-1">
-              Collected {formatINR(totalReceived)}
+              Collected {money(totalReceived)}
             </div>
           </Link>
 
@@ -397,7 +406,7 @@ export function DashboardPage() {
                 netProfit >= 0 ? "text-emerald-400" : "text-rose-400"
               }`}
             >
-              {loading ? "—" : formatINR(netProfit)}
+              {loading ? "—" : money(netProfit)}
             </div>
             <div className="text-[11px] text-zinc-500 mt-1">Sales − Purchases − Exp</div>
           </div>
@@ -429,7 +438,7 @@ export function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-zinc-200">No invoices yet</p>
               <p className="text-xs text-zinc-500 mt-1">
-                Create your first GST sales invoice to start tracking revenue.
+                Create your first {tax.invoiceTitle} to start tracking revenue.
               </p>
             </div>
             {isAdmin && (
@@ -466,16 +475,22 @@ export function DashboardPage() {
                         {customerMap[inv.customer_id] || "Customer"}
                       </td>
                       <td className="px-4 py-3 font-mono text-zinc-400 tabular-nums whitespace-nowrap">
-                        {formatDate(inv.invoice_date)}
+                        {fmtDate(inv.invoice_date)}
                       </td>
                       <td className="px-4 py-3 font-mono text-zinc-500 whitespace-nowrap">
-                        {Number(inv.igst_total) > 0 ? "IGST" : "CGST+SGST"}
+                        {tax.isNone
+                          ? "No Tax"
+                          : tax.isGst
+                          ? Number(inv.igst_total) > 0
+                            ? "IGST"
+                            : "CGST+SGST"
+                          : tax.taxName}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <InvoiceStatusBadge status={inv.status} />
                       </td>
                       <td className="px-5 py-3 text-right font-mono font-medium text-zinc-100 tabular-nums whitespace-nowrap">
-                        {formatINR(inv.grand_total)}
+                        {money(inv.grand_total)}
                       </td>
                     </tr>
                   ))}
@@ -501,16 +516,22 @@ export function DashboardPage() {
                     <div className="text-xs text-zinc-400 mt-1 truncate">
                       {customerMap[inv.customer_id] || "Customer"} •{" "}
                       <span className="font-mono tabular-nums">
-                        {formatDate(inv.invoice_date)}
+                        {fmtDate(inv.invoice_date)}
                       </span>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="font-mono text-xs font-semibold text-zinc-100 tabular-nums">
-                      {formatINR(inv.grand_total)}
+                      {money(inv.grand_total)}
                     </div>
                     <div className="text-[10px] text-zinc-500 font-mono">
-                      {Number(inv.igst_total) > 0 ? "IGST" : "CGST+SGST"}
+                      {tax.isNone
+                        ? "No Tax"
+                        : tax.isGst
+                        ? Number(inv.igst_total) > 0
+                          ? "IGST"
+                          : "CGST+SGST"
+                        : tax.taxName}
                     </div>
                   </div>
                 </Link>

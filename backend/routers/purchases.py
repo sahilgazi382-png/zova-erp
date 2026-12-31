@@ -72,18 +72,29 @@ def _compute_line_tax(
     gst_rate: Decimal,
     company_state: Optional[str],
     supplier_state: Optional[str],
+    tax_regime: str = "gst",
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal]:
     taxable = _q2(qty * unit_cost)
-    total_tax = _q2(taxable * gst_rate / Decimal("100"))
+    regime = (tax_regime or "gst").lower()
 
-    if company_state and supplier_state and company_state != supplier_state:
+    if regime == "none":
         cgst = Decimal("0.00")
         sgst = Decimal("0.00")
-        igst = total_tax
-    else:
-        cgst = _q2(total_tax / Decimal("2"))
-        sgst = total_tax - cgst
         igst = Decimal("0.00")
+    else:
+        total_tax = _q2(taxable * gst_rate / Decimal("100"))
+        if regime in ("vat", "sales_tax"):
+            cgst = Decimal("0.00")
+            sgst = Decimal("0.00")
+            igst = total_tax
+        elif company_state and supplier_state and company_state != supplier_state:
+            cgst = Decimal("0.00")
+            sgst = Decimal("0.00")
+            igst = total_tax
+        else:
+            cgst = _q2(total_tax / Decimal("2"))
+            sgst = total_tax - cgst
+            igst = Decimal("0.00")
 
     line_total = _q2(taxable + cgst + sgst + igst)
     return taxable, cgst, sgst, igst, line_total
@@ -238,7 +249,7 @@ def create_purchase_bill(
 
     company_res = (
         admin_client.table("companies")
-        .select("id, state_code, is_active")
+        .select("id, state_code, tax_regime, is_active")
         .eq("id", company_id)
         .limit(1)
         .execute()
@@ -249,6 +260,7 @@ def create_purchase_bill(
     if not company_rows[0].get("is_active", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Company account is inactive")
     company_state = _normalize_state(company_rows[0].get("state_code"))
+    company_tax_regime = (company_rows[0].get("tax_regime") or "gst").lower()
 
     supplier_res = (
         admin_client.table("suppliers")
@@ -326,6 +338,7 @@ def create_purchase_bill(
             gst_rate=gst_rate,
             company_state=company_state,
             supplier_state=supplier_state,
+            tax_regime=company_tax_regime,
         )
 
         subtotal += taxable

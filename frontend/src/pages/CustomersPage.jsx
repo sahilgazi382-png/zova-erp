@@ -17,6 +17,7 @@ import { Modal } from "../components/Modal";
 import { CardGridSkeleton } from "../components/Skeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { INDIAN_STATES, getStateLabel } from "../constants/indianStates";
+import { getTaxLabels } from "../utils/format";
 
 const EMPTY_FORM = {
   name: "",
@@ -28,7 +29,8 @@ const EMPTY_FORM = {
 };
 
 export function CustomersPage() {
-  const { isAdmin } = useAuth();
+  const { company, isAdmin } = useAuth();
+  const tax = getTaxLabels(company);
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -196,7 +198,7 @@ export function CustomersPage() {
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     {customer.gstin ? (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-500/10 text-sky-400 border border-sky-500/20 tabular-nums">
-                        GSTIN: {customer.gstin}
+                        {tax.taxIdLabel}: {customer.gstin}
                       </span>
                     ) : (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-[#18181b] text-zinc-400 border border-[#27272a]">
@@ -305,7 +307,7 @@ export function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="cust-gstin" className="label-text">
-                GSTIN
+                {tax.taxIdLabel}
               </label>
               <input
                 id="cust-gstin"
