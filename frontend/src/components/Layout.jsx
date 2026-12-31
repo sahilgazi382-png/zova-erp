@@ -3,6 +3,7 @@ import {
   Building2,
   FileText,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Package,
   Settings,
@@ -45,16 +46,30 @@ export function Layout() {
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#09090b] text-zinc-100">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 border-r border-[#27272a] bg-[#09090b] px-3 py-4 z-20">
-        <div className="flex items-center gap-2.5 px-2.5 mb-6">
-          <div className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center font-semibold text-xs tracking-tight shrink-0">
-            Z
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-semibold tracking-tight text-zinc-100 leading-none">
-              ZOVA ERP
-            </div>
-            <div className="text-[11px] text-zinc-500 mt-1 truncate">
-              GST &amp; Inventory
+        <div className="flex items-center justify-between gap-2 px-1.5 mb-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <NavLink
+              to="/apps"
+              id="desktop-apps-grid-btn"
+              title="All Apps"
+              aria-label="Open Apps launcher"
+              className={({ isActive }) =>
+                `inline-flex items-center justify-center w-8 h-8 rounded-md border transition-colors shrink-0 ${
+                  isActive
+                    ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                    : "bg-[#111113] text-zinc-400 border-[#27272a] hover:bg-[#18181b] hover:text-zinc-100 hover:border-zinc-700"
+                }`
+              }
+            >
+              <LayoutGrid className="w-4 h-4" strokeWidth={1.6} />
+            </NavLink>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold tracking-tight text-zinc-100 leading-none">
+                ZOVA ERP
+              </div>
+              <div className="text-[11px] text-zinc-500 mt-1 truncate">
+                {company?.name || "Workspace"}
+              </div>
             </div>
           </div>
         </div>
@@ -117,11 +132,23 @@ export function Layout() {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="no-print lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 h-14 bg-[#09090b] border-b border-[#27272a]">
+      <header className="no-print lg:hidden sticky top-0 z-20 flex items-center justify-between px-3 h-14 bg-[#09090b] border-b border-[#27272a]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center font-semibold text-xs shrink-0">
-            Z
-          </div>
+          <NavLink
+            to="/apps"
+            id="mobile-apps-grid-btn"
+            title="All Apps"
+            aria-label="Open Apps launcher"
+            className={({ isActive }) =>
+              `inline-flex items-center justify-center w-9 h-9 rounded-md border transition-colors shrink-0 ${
+                isActive
+                  ? "bg-[#18181b] text-zinc-100 border-zinc-600"
+                  : "bg-[#111113] text-zinc-300 border-[#27272a] hover:bg-[#18181b] hover:text-zinc-100"
+              }`
+            }
+          >
+            <LayoutGrid className="w-4 h-4" strokeWidth={1.6} />
+          </NavLink>
           <div className="min-w-0">
             <div className="text-[13px] font-semibold tracking-tight text-zinc-100 leading-none">
               ZOVA ERP

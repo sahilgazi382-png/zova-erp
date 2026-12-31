@@ -13,6 +13,7 @@ import { PurchasesPage } from "./pages/PurchasesPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { LeadsPage } from "./pages/LeadsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { AppsPage } from "./pages/AppsPage";
 
 function LoadingScreen() {
   return (
@@ -66,6 +67,8 @@ export default function App() {
                 </RequireAuth>
               }
             >
+              <Route path="/apps" element={<AppsPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/leads" element={<LeadsPage />} />
