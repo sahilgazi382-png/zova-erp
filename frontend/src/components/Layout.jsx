@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   Building2,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -24,6 +25,7 @@ import { ServerWakeupBanner } from "./ServerWakeupBanner";
 
 const SIDEBAR_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/pos", label: "POS Counter", icon: CreditCard },
   { to: "/products", label: "Products", icon: Package },
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/leads", label: "Leads", icon: Target },

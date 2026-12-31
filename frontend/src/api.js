@@ -615,4 +615,10 @@ export const api = {
     apiRequest(`/ledger/customers/${customerId}`, { params }),
   getSupplierLedger: (supplierId, params) =>
     apiRequest(`/ledger/suppliers/${supplierId}`, { params }),
+
+  // Point of Sale (Stage 14)
+  posCheckout: (payload) =>
+    apiRequest("/pos/checkout", { method: "POST", body: payload }),
+  getRecentPosOrders: (limit = 20) =>
+    apiRequest("/pos/recent", { params: { limit } }),
 };

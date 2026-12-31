@@ -1097,6 +1097,113 @@ class ApiKeyCreatedResponse(BaseModel):
     secret_key: str
 
 
+# =========================================================
+# Stage 14: Point of Sale (POS) Counter Billing
+# =========================================================
+
+PosPaymentMethod = Literal[
+    "cash", "card", "bank", "digital", "upi", "bank_transfer", "cheque"
+]
 
 
+class PosCartItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Optional[Decimal] = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
 
+
+class PosPaymentSplitCreate(BaseModel):
+    method: PosPaymentMethod
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    reference: Optional[str] = Field(default=None, max_length=120)
+
+    @field_validator("reference")
+    @classmethod
+    def strip_ref(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PosCheckoutRequest(BaseModel):
+    customer_id: Optional[UUID] = None
+    customer_name: Optional[str] = Field(default="Walk-in Customer", max_length=200)
+    items: list[PosCartItemCreate] = Field(..., min_length=1)
+    payments: list[PosPaymentSplitCreate] = Field(..., min_length=1)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("customer_name")
+    @classmethod
+    def normalize_customer_name(cls, value: Optional[str]) -> str:
+        if value is None:
+            return "Walk-in Customer"
+        cleaned = value.strip()
+        return cleaned or "Walk-in Customer"
+
+    @field_validator("notes")
+    @classmethod
+    def strip_notes(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PosReceiptItem(BaseModel):
+    product_id: str
+    description: str
+    sku: Optional[str] = None
+    hsn_code: Optional[str] = None
+    qty: float
+    unit_price: float
+    original_unit_price: float
+    discount_pct: float = 0.0
+    discount_amount: float = 0.0
+    gst_rate: float
+    taxable_amount: float
+    cgst_amount: float
+    sgst_amount: float
+    igst_amount: float
+    line_total: float
+
+
+class PosReceiptPayment(BaseModel):
+    method: str
+    db_mode: str
+    amount: float
+    reference: Optional[str] = None
+
+
+class PosReceiptResponse(BaseModel):
+    id: str
+    invoice_number: str
+    invoice_date: str
+    created_at: Optional[str] = None
+    status: str = "paid"
+    customer_id: str
+    customer_name: str
+    cashier_name: Optional[str] = None
+    subtotal: float
+    discount_total: float = 0.0
+    cgst_total: float = 0.0
+    sgst_total: float = 0.0
+    igst_total: float = 0.0
+    tax_total: float = 0.0
+    grand_total: float
+    amount_tendered: float
+    change_due: float = 0.0
+    notes: Optional[str] = None
+    items: list[PosReceiptItem] = Field(default_factory=list)
+    payments: list[PosReceiptPayment] = Field(default_factory=list)
+
+
+class PosCheckoutResponse(BaseModel):
+    invoice: InvoiceResponse
+    receipt: PosReceiptResponse
+    change_due: float = 0.0
+    amount_tendered: float
+    discount_total: float = 0.0

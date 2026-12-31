@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
   CornerDownLeft,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -37,6 +38,15 @@ const NAV_ITEMS = [
     to: "/dashboard",
     icon: LayoutDashboard,
     keywords: "overview analytics revenue kpi profit home",
+  },
+  {
+    id: "nav-pos",
+    group: "Navigation",
+    label: "Point of Sale (POS)",
+    hint: "Counter billing, split payments & receipts",
+    to: "/pos",
+    icon: CreditCard,
+    keywords: "pos counter register cashier receipt checkout thermal cash card",
   },
   {
     id: "nav-invoices",

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   BookOpen,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Package,
@@ -24,6 +25,14 @@ const ERP_APPS = [
     to: "/dashboard",
     icon: LayoutDashboard,
     category: "Overview",
+  },
+  {
+    id: "pos",
+    name: "Point of Sale",
+    description: "Counter billing, split payments & receipts",
+    to: "/pos",
+    icon: CreditCard,
+    category: "Revenue",
   },
   {
     id: "sales",

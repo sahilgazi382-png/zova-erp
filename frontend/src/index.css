@@ -465,4 +465,48 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  /* 80mm Thermal Receipt Print Mode (independent from A4 invoices) */
+  body.printing-receipt #root {
+    display: none !important;
+  }
+
+  body.printing-receipt .print-receipt-root {
+    display: block !important;
+    position: static !important;
+    width: 80mm !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 4mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    color-scheme: light !important;
+  }
+
+  body.printing-receipt .thermal-receipt-sheet {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }
+
+.print-receipt-root {
+  display: none;
+}
+
+.thermal-receipt-sheet {
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="light"] .thermal-receipt-sheet,
+[data-theme="light"] .print-receipt-root {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
