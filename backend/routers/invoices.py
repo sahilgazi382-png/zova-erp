@@ -483,6 +483,23 @@ def create_invoice(
             detail=f"Failed to save invoice items and was rolled back: {exc}",
         ) from exc
 
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "created",
+        "invoice",
+        invoice_id,
+        f"Created invoice {invoice_row['invoice_number']} ({payload.status}, total {float(_q2(grand_total)):.2f})",
+        {
+            "invoice_number": invoice_row["invoice_number"],
+            "status": payload.status,
+            "grand_total": float(_q2(grand_total)),
+        },
+    )
+
     return _serialize_invoice(invoice_row, items=created_items)
 
 
@@ -654,5 +671,22 @@ def update_invoice_status(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update invoice status: {exc}",
         ) from exc
+
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "status_changed",
+        "invoice",
+        str(invoice_id),
+        f"Invoice {invoice_row['invoice_number']} status changed: {current_status} → {target_status}",
+        {
+            "invoice_number": invoice_row["invoice_number"],
+            "from_status": current_status,
+            "to_status": target_status,
+        },
+    )
 
     return _serialize_invoice(updated_rows[0], items=items)

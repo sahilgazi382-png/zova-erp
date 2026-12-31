@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from auth import create_auth_client, get_current_user, get_supabase_client, require_admin
 from routers.customers import router as customers_router
+from routers.enterprise import log_audit_event, router as enterprise_router
 from routers.expenses import router as expenses_router
 from routers.invoices import router as invoices_router
 from routers.leads import router as leads_router
@@ -37,7 +38,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="1.0.0")
+app = FastAPI(title="ZOVA ERP API", version="1.1.0")
 
 
 @app.exception_handler(Exception)
@@ -85,6 +86,7 @@ app.include_router(suppliers_router)
 app.include_router(purchases_router)
 app.include_router(reports_router)
 app.include_router(team_router)
+app.include_router(enterprise_router)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
@@ -135,6 +137,12 @@ def _build_company_info(row: dict) -> CompanyInfo:
         tax_id_label=row.get("tax_id_label") or "GSTIN",
         date_format=row.get("date_format") or "DD/MM/YYYY",
         timezone=row.get("timezone") or "Asia/Kolkata",
+        logo_url=row.get("logo_url"),
+        invoice_footer=row.get("invoice_footer"),
+        bank_name=row.get("bank_name"),
+        bank_account_no=row.get("bank_account_no"),
+        bank_ifsc_swift=row.get("bank_ifsc_swift"),
+        bank_iban=row.get("bank_iban"),
         is_active=bool(row.get("is_active", True)),
     )
 
@@ -201,7 +209,8 @@ def _fetch_company_and_subscription(
         admin_client.table("companies")
         .select(
             "id, name, slug, gstin, state_code, country_code, currency_code, "
-            "tax_regime, tax_id_label, date_format, timezone, is_active"
+            "tax_regime, tax_id_label, date_format, timezone, logo_url, invoice_footer, "
+            "bank_name, bank_account_no, bank_ifsc_swift, bank_iban, is_active"
         )
         .eq("id", company_id)
         .limit(1)
@@ -534,6 +543,17 @@ def update_company(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Company not found",
         )
+
+    log_audit_event(
+        admin_client,
+        current_user.company_id,
+        current_user.id,
+        "updated",
+        "company",
+        current_user.company_id,
+        f"Updated company settings ({', '.join(sorted(updates.keys()))})",
+        {"fields": sorted(updates.keys())},
+    )
 
     return _build_company_info(rows[0])
 

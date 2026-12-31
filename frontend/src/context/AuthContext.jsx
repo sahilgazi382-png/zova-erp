@@ -97,7 +97,7 @@ export function AuthProvider({ children }) {
   const company = profile?.company || null;
   const subscription = profile?.subscription || null;
   const isAuthenticated = Boolean(token && user);
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || user?.role === "owner";
 
   return (
     <AuthContext.Provider

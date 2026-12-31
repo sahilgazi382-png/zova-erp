@@ -3,7 +3,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from auth import get_supabase_client, require_admin
+from auth import ADMIN_ROLES, get_supabase_client, require_admin
+from routers.enterprise import log_audit_event
 from schemas import (
     TeamMemberCreate,
     TeamMemberResponse,
@@ -107,6 +108,12 @@ def add_team_member(
     admin_client = _get_client_or_503()
     company_id = current_user.company_id
 
+    if payload.role == "owner" and current_user.role != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a workspace owner can assign the owner role",
+        )
+
     try:
         active_count, max_users = _get_seat_usage(admin_client, company_id)
     except Exception as exc:
@@ -169,7 +176,7 @@ def add_team_member(
         rows = insert_res.data or []
         if not rows:
             raise RuntimeError("Failed to create team member profile")
-        return _serialize_member(rows[0])
+        member_row = rows[0]
     except Exception as exc:
         if created_auth_user_id:
             try:
@@ -185,6 +192,18 @@ def add_team_member(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to add team member and rolled back auth user: {exc}",
         ) from exc
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "created",
+        "team",
+        str(member_row["id"]),
+        f"Added team member {payload.full_name} ({payload.email}) as {payload.role}",
+        {"email": payload.email, "role": payload.role},
+    )
+    return _serialize_member(member_row)
 
 
 @router.patch("/{user_id}", response_model=TeamMemberResponse)
@@ -217,10 +236,10 @@ def update_team_member(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="You cannot deactivate your own admin account",
             )
-        if "role" in updates and updates["role"] != "admin":
+        if "role" in updates and updates["role"] not in ADMIN_ROLES:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="You cannot demote your own admin account",
+                detail="You cannot demote your own owner/admin account",
             )
 
     existing_res = (
@@ -239,6 +258,17 @@ def update_team_member(
         )
 
     existing = existing_rows[0]
+    if existing.get("role") == "owner" and current_user.role != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a workspace owner can modify another owner",
+        )
+    if updates.get("role") == "owner" and current_user.role != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a workspace owner can promote a member to owner",
+        )
+
     if not existing.get("is_active", False) and updates.get("is_active") is True:
         active_count, max_users = _get_seat_usage(admin_client, company_id)
         if active_count >= max_users:
@@ -261,9 +291,27 @@ def update_team_member(
         rows = update_res.data or []
         if not rows:
             raise RuntimeError("Update returned no row")
-        return _serialize_member(rows[0])
+        updated_row = rows[0]
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update team member: {exc}",
         ) from exc
+
+    changes = []
+    if "role" in updates and updates["role"] != existing.get("role"):
+        changes.append(f"role {existing.get('role')} → {updates['role']}")
+    if "is_active" in updates and updates["is_active"] != existing.get("is_active"):
+        changes.append("reactivated" if updates["is_active"] else "deactivated")
+    change_text = ", ".join(changes) if changes else "updated access"
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "updated",
+        "team",
+        target_id,
+        f"Updated team member {existing.get('full_name') or existing['email']} ({change_text})",
+        {"changes": updates, "email": existing["email"]},
+    )
+    return _serialize_member(updated_row)

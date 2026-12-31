@@ -156,6 +156,24 @@ def record_payment(
                 detail=f"Payment saved but failed to mark invoice as paid: {exc}",
             ) from exc
 
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "recorded",
+        "payment",
+        str(payment_row["id"]),
+        f"Recorded payment of {float(payment_amount):.2f} via {payload.mode} (invoice status: {final_status})",
+        {
+            "invoice_id": invoice_id,
+            "amount": float(payment_amount),
+            "mode": payload.mode,
+            "invoice_status": final_status,
+        },
+    )
+
     return PaymentRecordResponse(
         payment=_serialize_payment(payment_row),
         invoice_id=invoice_id,

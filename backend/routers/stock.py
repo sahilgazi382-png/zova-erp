@@ -231,6 +231,25 @@ def adjust_stock_manual(
             detail=f"Failed to record stock movement and rolled back stock: {exc}",
         ) from exc
 
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "adjusted",
+        "stock",
+        pid,
+        f"Adjusted stock for '{prod['name']}' by {float(qty_change):+.2f} ({payload.movement_type}, balance {float(new_balance):.2f})",
+        {
+            "product_id": pid,
+            "movement_type": payload.movement_type,
+            "qty_change": float(qty_change),
+            "balance_after": float(new_balance),
+            "reason": payload.reason,
+        },
+    )
+
     product_map = {pid: prod}
     user_map = {
         current_user.id: {

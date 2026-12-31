@@ -122,10 +122,29 @@ def get_current_user(
     )
 
 
+ADMIN_ROLES = ("owner", "admin")
+
+
 def require_admin(current_user: UserProfile = Depends(get_current_user)) -> UserProfile:
-    if current_user.role != "admin":
+    if current_user.role not in ADMIN_ROLES:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
+            detail="Owner or admin privileges required",
         )
     return current_user
+
+
+def require_roles(*allowed_roles: str):
+    """Return a FastAPI dependency restricting access to the specified RBAC roles."""
+    allowed = set(allowed_roles) | set(ADMIN_ROLES)
+
+    def _checker(current_user: UserProfile = Depends(get_current_user)) -> UserProfile:
+        if current_user.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient role permissions for this action",
+            )
+        return current_user
+
+    return _checker
+

@@ -306,6 +306,19 @@ def convert_lead_to_customer(
             detail=f"Failed to update lead after customer creation: {exc}",
         ) from exc
 
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "converted",
+        "lead",
+        str(lead_id),
+        f"Converted lead '{lead['name']}' to customer '{customer_name}'",
+        {"lead_id": str(lead_id), "customer_id": customer_id},
+    )
+
     return LeadConvertResponse(
         lead=_serialize_lead(updated_leads[0]),
         customer=_serialize_customer(customer),

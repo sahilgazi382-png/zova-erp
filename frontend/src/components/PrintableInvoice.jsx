@@ -26,12 +26,26 @@ export function PrintableInvoice({ invoice, company, customer }) {
     Number(invoice.cgst_total || 0) +
     Number(invoice.sgst_total || 0);
 
+  const hasBankDetails = Boolean(
+    company?.bank_name ||
+      company?.bank_account_no ||
+      company?.bank_ifsc_swift ||
+      company?.bank_iban
+  );
+
   return createPortal(
     <div className="print-invoice-root" aria-hidden="true">
       <div className="print-invoice-sheet">
         {/* Top Header */}
         <header className="flex justify-between items-start gap-6 pb-4 border-b-2 border-slate-900">
           <div>
+            {company?.logo_url && (
+              <img
+                src={company.logo_url}
+                alt={company?.name || "Company Logo"}
+                className="max-h-12 max-w-[180px] object-contain mb-2"
+              />
+            )}
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
               {company?.name || "Company Name"}
             </h1>
@@ -244,9 +258,40 @@ export function PrintableInvoice({ invoice, company, customer }) {
           </table>
         </section>
 
-        {/* Totals & Notes */}
+        {/* Totals, Bank Details & Notes */}
         <section className="grid grid-cols-5 gap-6 pt-2 pb-6 border-b border-slate-300 text-xs">
-          <div className="col-span-3 space-y-2">
+          <div className="col-span-3 space-y-3">
+            {hasBankDetails && (
+              <div className="border border-slate-300 rounded-md p-2.5 bg-slate-50/70 space-y-0.5 text-[11px]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Bank / Payment Details
+                </div>
+                {company?.bank_name && (
+                  <div className="text-slate-700">
+                    <span className="font-semibold text-slate-900">Bank:</span>{" "}
+                    {company.bank_name}
+                  </div>
+                )}
+                {company?.bank_account_no && (
+                  <div className="text-slate-700">
+                    <span className="font-semibold text-slate-900">Account No.:</span>{" "}
+                    <span className="font-mono">{company.bank_account_no}</span>
+                  </div>
+                )}
+                {company?.bank_ifsc_swift && (
+                  <div className="text-slate-700">
+                    <span className="font-semibold text-slate-900">IFSC / SWIFT:</span>{" "}
+                    <span className="font-mono">{company.bank_ifsc_swift}</span>
+                  </div>
+                )}
+                {company?.bank_iban && (
+                  <div className="text-slate-700">
+                    <span className="font-semibold text-slate-900">IBAN:</span>{" "}
+                    <span className="font-mono">{company.bank_iban}</span>
+                  </div>
+                )}
+              </div>
+            )}
             {invoice.notes && (
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
@@ -255,7 +300,7 @@ export function PrintableInvoice({ invoice, company, customer }) {
                 <p className="text-slate-700 whitespace-pre-line">{invoice.notes}</p>
               </div>
             )}
-            <div className="pt-2 text-[11px] text-slate-600">
+            <div className="pt-1 text-[11px] text-slate-600">
               <div className="font-semibold text-slate-800">Declaration</div>
               <p className="mt-0.5 leading-snug">
                 We declare that this invoice shows the actual price of the goods/services
@@ -301,11 +346,18 @@ export function PrintableInvoice({ invoice, company, customer }) {
         </section>
 
         {/* Signatory Footer */}
-        <footer className="flex justify-between items-end pt-8 text-xs">
-          <div className="text-[11px] text-slate-500">
-            This is a computer-generated {taxLabels.invoiceTitle} • Powered by ZOVA ERP
+        <footer className="flex justify-between items-end pt-8 text-xs gap-6">
+          <div className="space-y-1 text-[11px] text-slate-500 max-w-md">
+            {company?.invoice_footer && (
+              <p className="text-slate-700 whitespace-pre-line font-medium">
+                {company.invoice_footer}
+              </p>
+            )}
+            <div>
+              This is a computer-generated {taxLabels.invoiceTitle} • Powered by ZOVA ERP
+            </div>
           </div>
-          <div className="text-right min-w-[200px]">
+          <div className="text-right min-w-[200px] shrink-0">
             <div className="font-bold text-slate-900">
               For {company?.name || "Company"}
             </div>

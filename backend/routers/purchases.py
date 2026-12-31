@@ -461,6 +461,23 @@ def create_purchase_bill(
             detail=f"Failed to save purchase bill items and was rolled back: {exc}",
         ) from exc
 
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "created",
+        "purchase",
+        bill_id,
+        f"Created purchase bill {bill_row['bill_number']} ({payload.status}, total {float(_q2(grand_total)):.2f})",
+        {
+            "bill_number": bill_row["bill_number"],
+            "status": payload.status,
+            "grand_total": float(_q2(grand_total)),
+        },
+    )
+
     return _serialize_bill(bill_row, items=created_items)
 
 
@@ -632,5 +649,22 @@ def update_purchase_bill_status(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update purchase bill status: {exc}",
         ) from exc
+
+    from routers.enterprise import log_audit_event
+
+    log_audit_event(
+        admin_client,
+        company_id,
+        current_user.id,
+        "status_changed",
+        "purchase",
+        str(bill_id),
+        f"Purchase bill {bill_row['bill_number']} status changed: {current_status} → {target_status}",
+        {
+            "bill_number": bill_row["bill_number"],
+            "from_status": current_status,
+            "to_status": target_status,
+        },
+    )
 
     return _serialize_bill(updated_rows[0], items=items)

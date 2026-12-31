@@ -279,4 +279,41 @@ export const api = {
   deleteLead: (id) => apiRequest(`/leads/${id}`, { method: "DELETE" }),
   convertLead: (id) =>
     apiRequest(`/leads/${id}/convert`, { method: "POST" }),
+
+  // Enterprise (Stage 12)
+  listAuditLogs: (params) => apiRequest("/enterprise/audit-logs", { params }),
+  listApiKeys: () => apiRequest("/enterprise/api-keys"),
+  createApiKey: (payload) =>
+    apiRequest("/enterprise/api-keys", { method: "POST", body: payload }),
+  revokeApiKey: (id) =>
+    apiRequest(`/enterprise/api-keys/${id}`, { method: "DELETE" }),
+  downloadCompanyBackup: async () => {
+    const token = getStoredToken();
+    const response = await fetch(`${API_BASE_URL}/enterprise/export`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) {
+      if (response.status === 401 && typeof unauthorizedHandler === "function") {
+        unauthorizedHandler();
+      }
+      const text = await response.text().catch(() => "");
+      throw new ApiError(text || `Backup export failed (${response.status})`, response.status);
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename =
+      match?.[1] || `zova-erp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return filename;
+  },
 };

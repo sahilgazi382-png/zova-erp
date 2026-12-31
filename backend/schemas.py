@@ -33,6 +33,12 @@ class CompanyInfo(BaseModel):
     tax_id_label: str = "GSTIN"
     date_format: Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"] = "DD/MM/YYYY"
     timezone: str = "Asia/Kolkata"
+    logo_url: Optional[str] = None
+    invoice_footer: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_account_no: Optional[str] = None
+    bank_ifsc_swift: Optional[str] = None
+    bank_iban: Optional[str] = None
     is_active: bool = True
 
 
@@ -46,6 +52,12 @@ class CompanyUpdate(BaseModel):
     tax_id_label: Optional[str] = Field(default=None, min_length=1, max_length=40)
     date_format: Optional[Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]] = None
     timezone: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    logo_url: Optional[str] = Field(default=None, max_length=500)
+    invoice_footer: Optional[str] = Field(default=None, max_length=1000)
+    bank_name: Optional[str] = Field(default=None, max_length=120)
+    bank_account_no: Optional[str] = Field(default=None, max_length=80)
+    bank_ifsc_swift: Optional[str] = Field(default=None, max_length=40)
+    bank_iban: Optional[str] = Field(default=None, max_length=64)
 
     @field_validator("name")
     @classmethod
@@ -57,13 +69,33 @@ class CompanyUpdate(BaseModel):
             raise ValueError("Company name cannot be blank")
         return cleaned
 
-    @field_validator("gstin", "state_code")
+    @field_validator("gstin", "state_code", "bank_ifsc_swift", "bank_iban")
     @classmethod
     def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
         cleaned = value.strip().upper()
         return cleaned or None
+
+    @field_validator("invoice_footer", "bank_name", "bank_account_no")
+    @classmethod
+    def strip_nullable_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("logo_url")
+    @classmethod
+    def validate_logo_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
+            raise ValueError("logo_url must start with https:// or http://")
+        return cleaned
 
     @field_validator("country_code", "currency_code")
     @classmethod
@@ -836,11 +868,22 @@ class ExpenseResponse(BaseModel):
     updated_at: Optional[str] = None
 
 
+RBAC_ROLE_LITERAL = Literal[
+    "owner",
+    "admin",
+    "accountant",
+    "sales",
+    "inventory_manager",
+    "viewer",
+    "staff",
+]
+
+
 class TeamMemberCreate(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=120)
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
-    role: Literal["admin", "staff"] = "staff"
+    role: RBAC_ROLE_LITERAL = "staff"
 
     @field_validator("full_name")
     @classmethod
@@ -857,7 +900,7 @@ class TeamMemberCreate(BaseModel):
 
 
 class TeamMemberUpdate(BaseModel):
-    role: Optional[Literal["admin", "staff"]] = None
+    role: Optional[RBAC_ROLE_LITERAL] = None
     is_active: Optional[bool] = None
 
 
@@ -1005,6 +1048,54 @@ class LeadResponse(BaseModel):
 class LeadConvertResponse(BaseModel):
     lead: LeadResponse
     customer: CustomerResponse
+
+
+class AuditLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    user_id: Optional[str] = None
+    user_name: Optional[str] = None
+    user_email: Optional[str] = None
+    action: str
+    entity_type: str
+    entity_id: Optional[str] = None
+    summary: str
+    metadata: dict = Field(default_factory=dict)
+    created_at: Optional[str] = None
+
+
+class ApiKeyCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("API key name must be at least 2 characters")
+        return cleaned
+
+
+class ApiKeyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    name: str
+    key_prefix: str
+    is_active: bool
+    last_used_at: Optional[str] = None
+    created_by: Optional[str] = None
+    created_by_name: Optional[str] = None
+    created_at: Optional[str] = None
+
+
+class ApiKeyCreatedResponse(BaseModel):
+    api_key: ApiKeyResponse
+    secret_key: str
+
 
 
 
