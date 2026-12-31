@@ -5,6 +5,7 @@ import {
   Eye,
   FileText,
   Plus,
+  Printer,
   Send,
   Trash2,
   XCircle,
@@ -13,6 +14,7 @@ import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
+import { PrintableInvoice } from "../components/PrintableInvoice";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
 import {
@@ -226,6 +228,26 @@ export function InvoicesPage() {
     } finally {
       setDetailLoading(false);
     }
+  };
+
+  useEffect(() => {
+    const clearPrintMode = () => {
+      document.body.classList.remove("printing-invoice");
+    };
+    window.addEventListener("afterprint", clearPrintMode);
+    return () => {
+      window.removeEventListener("afterprint", clearPrintMode);
+      clearPrintMode();
+    };
+  }, []);
+
+  const handlePrintInvoice = () => {
+    if (!selectedInvoice || detailLoading) return;
+    document.body.classList.add("printing-invoice");
+    // Wait one frame so portal DOM and print styles apply cleanly before print dialog opens.
+    requestAnimationFrame(() => {
+      window.print();
+    });
   };
 
   return (
@@ -721,9 +743,35 @@ export function InvoicesPage() {
                 {selectedInvoice.notes}
               </p>
             )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+              <button
+                type="button"
+                onClick={() => setSelectedInvoice(null)}
+                className="btn-secondary"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                id="print-invoice-btn"
+                onClick={handlePrintInvoice}
+                disabled={detailLoading || !selectedInvoice.items}
+                className="btn-primary"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
           </div>
         )}
       </Modal>
+
+      <PrintableInvoice
+        invoice={selectedInvoice}
+        company={company}
+        customer={selectedInvoice ? customerMap[selectedInvoice.customer_id] : null}
+      />
     </div>
   );
 }

@@ -146,6 +146,8 @@ export const api = {
   login: (payload) =>
     apiRequest("/auth/login", { method: "POST", body: payload, auth: false }),
   me: () => apiRequest("/auth/me"),
+  updateCompany: (payload) =>
+    apiRequest("/auth/company", { method: "PATCH", body: payload }),
 
   // Products
   listProducts: (params) => apiRequest("/products", { params }),

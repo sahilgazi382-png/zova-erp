@@ -83,6 +83,16 @@ export function AuthProvider({ children }) {
     [handleAuthSuccess]
   );
 
+  const updateCompany = useCallback(async (payload) => {
+    const updatedCompany = await api.updateCompany(payload);
+    setProfile((prev) => {
+      const next = { ...(prev || {}), company: updatedCompany };
+      setStoredProfile(next);
+      return next;
+    });
+    return updatedCompany;
+  }, []);
+
   const user = profile?.user || null;
   const company = profile?.company || null;
   const subscription = profile?.subscription || null;
@@ -103,6 +113,7 @@ export function AuthProvider({ children }) {
         signup,
         logout,
         refreshProfile,
+        updateCompany,
       }}
     >
       {children}

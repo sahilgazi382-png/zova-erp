@@ -8,13 +8,14 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from auth import create_auth_client, get_current_user, get_supabase_client
+from auth import create_auth_client, get_current_user, get_supabase_client, require_admin
 from routers.customers import router as customers_router
 from routers.invoices import router as invoices_router
 from routers.products import router as products_router
 from schemas import (
     AuthResponse,
     CompanyInfo,
+    CompanyUpdate,
     LoginRequest,
     MeResponse,
     SignupRequest,
@@ -26,7 +27,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="0.4.0")
+app = FastAPI(title="ZOVA ERP API", version="0.5.0")
 app.include_router(products_router)
 app.include_router(customers_router)
 app.include_router(invoices_router)
@@ -413,3 +414,53 @@ def me(current_user: UserProfile = Depends(get_current_user)):
         company=company,
         subscription=subscription,
     )
+
+
+@app.patch("/auth/company", response_model=CompanyInfo)
+def update_company(
+    payload: CompanyUpdate,
+    current_user: UserProfile = Depends(require_admin),
+):
+    try:
+        admin_client = get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fields provided for update",
+        )
+
+    if "name" in updates and updates["name"] is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="name cannot be null",
+        )
+
+    try:
+        res = (
+            admin_client.table("companies")
+            .update(updates)
+            .eq("id", current_user.company_id)
+            .execute()
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update company settings: {exc}",
+        ) from exc
+
+    rows = res.data or []
+    if not rows:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Company not found",
+        )
+
+    return _build_company_info(rows[0])
+

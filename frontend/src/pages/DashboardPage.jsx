@@ -144,6 +144,22 @@ export function DashboardPage() {
         </div>
       )}
 
+      {isAdmin && (!company?.gstin || !company?.state_code) && (
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs text-amber-200">
+          <span>
+            Complete your <strong>GSTIN &amp; home state code</strong> in Settings for automatic
+            CGST/SGST vs IGST invoice calculation and compliant PDF tax invoices.
+          </span>
+          <Link
+            to="/settings"
+            className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-amber-100 whitespace-nowrap"
+          >
+            <span>Open Settings</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
+
       {/* KPI Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
         {kpis.map(({ label, value, sub, icon: Icon, accent, mono }) => (

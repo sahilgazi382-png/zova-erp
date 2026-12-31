@@ -30,6 +30,30 @@ class CompanyInfo(BaseModel):
     is_active: bool = True
 
 
+class CompanyUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    gstin: Optional[str] = Field(default=None, max_length=20)
+    state_code: Optional[str] = Field(default=None, max_length=10)
+
+    @field_validator("name")
+    @classmethod
+    def strip_optional_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Company name cannot be blank")
+        return cleaned
+
+    @field_validator("gstin", "state_code")
+    @classmethod
+    def normalize_upper_optional(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
 class SubscriptionInfo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

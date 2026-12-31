@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  Settings,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { to: "/products", label: "Products", shortLabel: "Items", icon: Package },
   { to: "/customers", label: "Customers", shortLabel: "Clients", icon: Users },
   { to: "/invoices", label: "Invoices", shortLabel: "Bills", icon: FileText },
+  { to: "/settings", label: "Settings", shortLabel: "Setup", icon: Settings },
 ];
 
 export function Layout() {
@@ -29,7 +31,7 @@ export function Layout() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r border-slate-800/70 bg-obsidian-950/75 backdrop-blur-xl px-4 py-5 z-20">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r border-slate-800/70 bg-obsidian-950/75 backdrop-blur-xl px-4 py-5 z-20">
         <div className="flex items-center gap-3 px-2 mb-7">
           <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold text-base tracking-tight">
             Z
@@ -101,7 +103,7 @@ export function Layout() {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-obsidian-950/85 backdrop-blur-xl border-b border-slate-800/70">
+      <header className="no-print lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-obsidian-950/85 backdrop-blur-xl border-b border-slate-800/70">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold text-sm shrink-0">
             Z
@@ -127,8 +129,8 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 lg:pl-64 pb-24 lg:pb-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+      <main className="flex-1 lg:pl-64 pb-24 lg:pb-10 print:p-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 print:max-w-none print:p-0">
           <Outlet />
         </div>
       </main>
@@ -136,16 +138,16 @@ export function Layout() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-obsidian-950/90 backdrop-blur-xl border-t border-slate-800/80 pb-safe"
+        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-20 bg-obsidian-950/90 backdrop-blur-xl border-t border-slate-800/80 pb-safe"
       >
-        <div className="grid grid-cols-4 px-2 pt-2">
+        <div className="grid grid-cols-5 px-1 pt-2">
           {NAV_ITEMS.map(({ to, shortLabel, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
+                `flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition-colors ${
                   isActive ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
                 }`
               }
