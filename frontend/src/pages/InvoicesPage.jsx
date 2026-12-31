@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   Eye,
@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   Send,
   Trash2,
@@ -78,6 +79,8 @@ export function InvoicesPage() {
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const debouncedInvoiceSearch = useDebouncedValue(invoiceSearch, 280);
   const [loading, setLoading] = useState(true);
+  const [refsLoading, setRefsLoading] = useState(false);
+  const [refsError, setRefsError] = useState("");
 
   const [createOpen, setCreateOpen] = useState(false);
   const [customerId, setCustomerId] = useState("");
@@ -100,21 +103,67 @@ export function InvoicesPage() {
   const [payNotes, setPayNotes] = useState("");
   const [recordingPay, setRecordingPay] = useState(false);
 
+  const refreshReferenceData = useCallback(async () => {
+    setRefsLoading(true);
+    setRefsError("");
+    try {
+      const [custRes, prodRes] = await Promise.allSettled([
+        api.listCustomers(),
+        api.listProducts(),
+      ]);
+      const errors = [];
+      if (custRes.status === "fulfilled") {
+        setCustomers(Array.isArray(custRes.value) ? custRes.value : []);
+      } else {
+        errors.push(custRes.reason?.message || "Failed to load customers");
+      }
+      if (prodRes.status === "fulfilled") {
+        setProducts(Array.isArray(prodRes.value) ? prodRes.value : []);
+      } else {
+        errors.push(prodRes.reason?.message || "Failed to load products");
+      }
+      if (errors.length > 0) {
+        setRefsError(errors.join(" • "));
+      }
+    } finally {
+      setRefsLoading(false);
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setRefsLoading(true);
+    setRefsError("");
     try {
-      const [invData, custData, prodData] = await Promise.all([
+      const [invRes, custRes, prodRes] = await Promise.allSettled([
         api.listInvoices(statusFilter !== "all" ? { status: statusFilter } : undefined),
         api.listCustomers(),
         api.listProducts(),
       ]);
-      setInvoices(Array.isArray(invData) ? invData : []);
-      setCustomers(Array.isArray(custData) ? custData : []);
-      setProducts(Array.isArray(prodData) ? prodData : []);
-    } catch (err) {
-      showToast(err.message || "Failed to load invoices", "error");
+      if (invRes.status === "fulfilled") {
+        setInvoices(Array.isArray(invRes.value) ? invRes.value : []);
+      } else {
+        showToast(invRes.reason?.message || "Failed to load invoices", "error");
+      }
+      const refErrors = [];
+      if (custRes.status === "fulfilled") {
+        setCustomers(Array.isArray(custRes.value) ? custRes.value : []);
+      } else {
+        refErrors.push(custRes.reason?.message || "Failed to load customers");
+      }
+      if (prodRes.status === "fulfilled") {
+        setProducts(Array.isArray(prodRes.value) ? prodRes.value : []);
+      } else {
+        refErrors.push(prodRes.reason?.message || "Failed to load products");
+      }
+      if (refErrors.length > 0) {
+        const msg = refErrors.join(" • ");
+        setRefsError(msg);
+        showToast(msg, "error");
+      }
     } finally {
       setLoading(false);
+      setRefsLoading(false);
     }
   }, [statusFilter, showToast]);
 
@@ -128,7 +177,10 @@ export function InvoicesPage() {
     setNotes("");
     setLines([makeEmptyLine()]);
     setCreateOpen(true);
-  }, []);
+    if (customers.length === 0 || products.length === 0) {
+      refreshReferenceData();
+    }
+  }, [customers.length, products.length, refreshReferenceData]);
 
   useEffect(() => {
     const paramStatus = searchParams.get("status");
@@ -423,6 +475,9 @@ export function InvoicesPage() {
           products={products}
           customerMap={customerMap}
           productMap={productMap}
+          refsLoading={refsLoading}
+          refsError={refsError}
+          onRefreshRefs={refreshReferenceData}
           createOpen={quoteCreateOpen}
           setCreateOpen={setQuoteCreateOpen}
           onConverted={() => {
@@ -717,16 +772,48 @@ export function InvoicesPage() {
               <select
                 id="inv-customer"
                 value={customerId}
+                disabled={refsLoading && customers.length === 0}
                 onChange={(e) => handleCustomerChange(e.target.value)}
-                className="input-field"
+                className="input-field disabled:opacity-60"
               >
-                <option value="">Select customer...</option>
+                <option value="">
+                  {refsLoading && customers.length === 0
+                    ? "Loading customers..."
+                    : customers.length === 0
+                    ? "No customers yet"
+                    : "Select customer..."}
+                </option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} {c.state_code ? `(State ${c.state_code})` : ""}
                   </option>
                 ))}
               </select>
+              {refsError && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-rose-400">
+                  <span className="truncate">{refsError}</span>
+                  <button
+                    type="button"
+                    onClick={refreshReferenceData}
+                    className="inline-flex items-center gap-1 font-medium text-zinc-200 hover:underline shrink-0"
+                  >
+                    <RefreshCw className="w-3 h-3" strokeWidth={1.6} />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              )}
+              {!refsLoading && !refsError && customers.length === 0 && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                  <span>No customers found.</span>
+                  <Link
+                    to="/customers?new=1"
+                    onClick={() => setCreateOpen(false)}
+                    className="font-medium text-emerald-400 hover:underline shrink-0"
+                  >
+                    + Add Customer first
+                  </Link>
+                </div>
+              )}
             </div>
             <div>
               <label htmlFor="inv-pos" className="label-text">
@@ -762,6 +849,19 @@ export function InvoicesPage() {
               </button>
             </div>
 
+            {!refsLoading && !refsError && products.length === 0 && (
+              <div className="rounded-md bg-[#18181b] border border-[#27272a] px-3 py-2 flex items-center justify-between gap-2 text-xs text-zinc-400">
+                <span>No products found yet.</span>
+                <Link
+                  to="/products?new=1"
+                  onClick={() => setCreateOpen(false)}
+                  className="font-medium text-emerald-400 hover:underline shrink-0"
+                >
+                  + Add Product first
+                </Link>
+              </div>
+            )}
+
             {lines.map((line, index) => {
               const linePreview = preview.lines[index] || { line_total: 0 };
               const prod = productMap[line.product_id];
@@ -774,10 +874,17 @@ export function InvoicesPage() {
                     <select
                       aria-label={`Product line ${index + 1}`}
                       value={line.product_id}
+                      disabled={refsLoading && products.length === 0}
                       onChange={(e) => handleLineProductChange(line.key, e.target.value)}
-                      className="input-field py-2 text-xs flex-1"
+                      className="input-field py-2 text-xs flex-1 disabled:opacity-60"
                     >
-                      <option value="">Select product...</option>
+                      <option value="">
+                        {refsLoading && products.length === 0
+                          ? "Loading products..."
+                          : products.length === 0
+                          ? "No products yet"
+                          : "Select product..."}
+                      </option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} — {money(p.sale_price)} (Stock: {formatQty(p.stock_qty)})

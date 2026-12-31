@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowRightCircle,
   CheckCircle2,
@@ -6,6 +7,7 @@ import {
   FileSpreadsheet,
   Loader2,
   Plus,
+  RefreshCw,
   Send,
   Trash2,
   XCircle,
@@ -39,10 +41,13 @@ function makeEmptyLine() {
 }
 
 export function QuotationsTab({
-  customers,
-  products,
-  customerMap,
-  productMap,
+  customers = [],
+  products = [],
+  customerMap = {},
+  productMap = {},
+  refsLoading = false,
+  refsError = "",
+  onRefreshRefs,
   onConverted,
   createOpen,
   setCreateOpen,
@@ -94,7 +99,11 @@ export function QuotationsTab({
       setValidUntil("");
       setNotes("");
       setLines([makeEmptyLine()]);
+      if (customers.length === 0 || products.length === 0) {
+        onRefreshRefs?.();
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createOpen]);
 
   const handleCustomerChange = (nextId) => {
@@ -399,16 +408,48 @@ export function QuotationsTab({
               <select
                 id="qt-customer"
                 value={customerId}
+                disabled={refsLoading && customers.length === 0}
                 onChange={(e) => handleCustomerChange(e.target.value)}
-                className="input-field"
+                className="input-field disabled:opacity-60"
               >
-                <option value="">Select customer...</option>
+                <option value="">
+                  {refsLoading && customers.length === 0
+                    ? "Loading customers..."
+                    : customers.length === 0
+                    ? "No customers yet"
+                    : "Select customer..."}
+                </option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} {c.state_code ? `(${c.state_code})` : ""}
                   </option>
                 ))}
               </select>
+              {refsError && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-rose-400">
+                  <span className="truncate">{refsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => onRefreshRefs?.()}
+                    className="inline-flex items-center gap-1 font-medium text-zinc-200 hover:underline shrink-0"
+                  >
+                    <RefreshCw className="w-3 h-3" strokeWidth={1.6} />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              )}
+              {!refsLoading && !refsError && customers.length === 0 && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                  <span>No customers found.</span>
+                  <Link
+                    to="/customers?new=1"
+                    onClick={() => setCreateOpen(false)}
+                    className="font-medium text-emerald-400 hover:underline shrink-0"
+                  >
+                    + Add Customer first
+                  </Link>
+                </div>
+              )}
             </div>
             <div>
               <label htmlFor="qt-pos" className="label-text">
@@ -455,6 +496,19 @@ export function QuotationsTab({
               </button>
             </div>
 
+            {!refsLoading && !refsError && products.length === 0 && (
+              <div className="rounded-md bg-[#18181b] border border-[#27272a] px-3 py-2 flex items-center justify-between gap-2 text-xs text-zinc-400">
+                <span>No products found yet.</span>
+                <Link
+                  to="/products?new=1"
+                  onClick={() => setCreateOpen(false)}
+                  className="font-medium text-emerald-400 hover:underline shrink-0"
+                >
+                  + Add Product first
+                </Link>
+              </div>
+            )}
+
             {lines.map((line, index) => {
               const linePreview = preview.lines[index] || { line_total: 0, taxable_amount: 0 };
               const prod = productMap[line.product_id];
@@ -467,10 +521,17 @@ export function QuotationsTab({
                     <select
                       aria-label={`Quotation product line ${index + 1}`}
                       value={line.product_id}
+                      disabled={refsLoading && products.length === 0}
                       onChange={(e) => handleLineProductChange(line.key, e.target.value)}
-                      className="input-field py-2 text-xs flex-1"
+                      className="input-field py-2 text-xs flex-1 disabled:opacity-60"
                     >
-                      <option value="">Select product...</option>
+                      <option value="">
+                        {refsLoading && products.length === 0
+                          ? "Loading products..."
+                          : products.length === 0
+                          ? "No products yet"
+                          : "Select product..."}
+                      </option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} — {money(p.sale_price)}
