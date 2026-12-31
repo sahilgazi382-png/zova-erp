@@ -1113,6 +1113,16 @@ class PosCartItemCreate(BaseModel):
         default=None, ge=0, max_digits=12, decimal_places=2
     )
     discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+    variant_label: Optional[str] = Field(default=None, max_length=120)
+    variant_price_delta: Decimal = Field(default=Decimal("0.00"), max_digits=12, decimal_places=2)
+
+    @field_validator("variant_label")
+    @classmethod
+    def strip_variant_label(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
 
 class PosPaymentSplitCreate(BaseModel):
@@ -1130,10 +1140,20 @@ class PosPaymentSplitCreate(BaseModel):
 
 
 class PosCheckoutRequest(BaseModel):
+    register_id: Optional[str] = Field(default="main", max_length=64)
     customer_id: Optional[UUID] = None
     customer_name: Optional[str] = Field(default="Walk-in Customer", max_length=200)
+    pricelist_id: Optional[str] = Field(default=None, max_length=64)
+    coupon_code: Optional[str] = Field(default=None, max_length=64)
+    gift_card_code: Optional[str] = Field(default=None, max_length=64)
+    gift_card_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
+    loyalty_points_redeem: int = Field(default=0, ge=0)
+    table_id: Optional[str] = Field(default=None, max_length=64)
+    table_name: Optional[str] = Field(default=None, max_length=64)
+    guest_count: Optional[int] = Field(default=None, ge=1, le=100)
+    kot_printed: bool = False
     items: list[PosCartItemCreate] = Field(..., min_length=1)
-    payments: list[PosPaymentSplitCreate] = Field(..., min_length=1)
+    payments: list[PosPaymentSplitCreate] = Field(default_factory=list)
     order_discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
     order_discount_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     order_note: Optional[str] = Field(default=None, max_length=1000)
@@ -1147,7 +1167,23 @@ class PosCheckoutRequest(BaseModel):
         cleaned = value.strip()
         return cleaned or "Walk-in Customer"
 
-    @field_validator("notes", "order_note")
+    @field_validator("register_id")
+    @classmethod
+    def normalize_register_id(cls, value: Optional[str]) -> str:
+        if value is None:
+            return "main"
+        cleaned = value.strip().lower()
+        return cleaned or "main"
+
+    @field_validator("coupon_code", "gift_card_code")
+    @classmethod
+    def normalize_upper_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+    @field_validator("notes", "order_note", "pricelist_id", "table_id", "table_name")
     @classmethod
     def strip_notes(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -1161,6 +1197,7 @@ class PosReceiptItem(BaseModel):
     description: str
     sku: Optional[str] = None
     hsn_code: Optional[str] = None
+    variant_label: Optional[str] = None
     qty: float
     refunded_qty: float = 0.0
     unit_price: float
@@ -1188,10 +1225,25 @@ class PosReceiptResponse(BaseModel):
     invoice_date: str
     created_at: Optional[str] = None
     status: str = "paid"
+    register_id: str = "main"
+    register_name: Optional[str] = None
     session_id: Optional[str] = None
     customer_id: str
     customer_name: str
     cashier_name: Optional[str] = None
+    pricelist_id: Optional[str] = None
+    pricelist_name: Optional[str] = None
+    coupon_code: Optional[str] = None
+    coupon_discount: float = 0.0
+    gift_card_code: Optional[str] = None
+    gift_card_amount: float = 0.0
+    loyalty_points_redeemed: int = 0
+    loyalty_discount: float = 0.0
+    loyalty_points_earned: int = 0
+    table_id: Optional[str] = None
+    table_name: Optional[str] = None
+    guest_count: Optional[int] = None
+    kot_printed: bool = False
     subtotal: float
     discount_total: float = 0.0
     order_discount_total: float = 0.0
@@ -1217,14 +1269,27 @@ class PosCheckoutResponse(BaseModel):
     amount_tendered: float
     discount_total: float = 0.0
     order_discount_total: float = 0.0
+    coupon_discount: float = 0.0
+    gift_card_amount: float = 0.0
+    loyalty_discount: float = 0.0
+    loyalty_points_earned: int = 0
 
 
 # --- Stage 14.1: POS Sessions, Cash Moves & Refunds ---
 
 
 class PosSessionOpenRequest(BaseModel):
+    register_id: Optional[str] = Field(default="main", max_length=64)
     opening_cash: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
     note: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("register_id")
+    @classmethod
+    def normalize_register_id(cls, value: Optional[str]) -> str:
+        if value is None:
+            return "main"
+        cleaned = value.strip().lower()
+        return cleaned or "main"
 
     @field_validator("note")
     @classmethod
@@ -1236,9 +1301,18 @@ class PosSessionOpenRequest(BaseModel):
 
 
 class PosCashMoveRequest(BaseModel):
+    register_id: Optional[str] = Field(default="main", max_length=64)
     type: Literal["in", "out"]
     amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     reason: str = Field(..., min_length=1, max_length=300)
+
+    @field_validator("register_id")
+    @classmethod
+    def normalize_register_id(cls, value: Optional[str]) -> str:
+        if value is None:
+            return "main"
+        cleaned = value.strip().lower()
+        return cleaned or "main"
 
     @field_validator("reason")
     @classmethod
@@ -1260,8 +1334,17 @@ class PosCashMoveResponse(BaseModel):
 
 
 class PosSessionCloseRequest(BaseModel):
+    register_id: Optional[str] = Field(default="main", max_length=64)
     counted_cash: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
     closing_note: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("register_id")
+    @classmethod
+    def normalize_register_id(cls, value: Optional[str]) -> str:
+        if value is None:
+            return "main"
+        cleaned = value.strip().lower()
+        return cleaned or "main"
 
     @field_validator("closing_note")
     @classmethod
@@ -1274,6 +1357,8 @@ class PosSessionCloseRequest(BaseModel):
 
 class PosSessionSummary(BaseModel):
     session_id: str
+    register_id: str = "main"
+    register_name: Optional[str] = None
     status: Literal["open", "closed"]
     opened_by_name: Optional[str] = None
     closed_by_name: Optional[str] = None
@@ -1314,9 +1399,10 @@ class PosRefundRequest(BaseModel):
     invoice_id: UUID
     items: list[PosRefundItemCreate] = Field(..., min_length=1)
     refund_method: Literal["cash", "card", "bank", "digital"] = "cash"
+    register_id: Optional[str] = Field(default=None, max_length=64)
     reason: Optional[str] = Field(default=None, max_length=500)
 
-    @field_validator("reason")
+    @field_validator("reason", "register_id")
     @classmethod
     def strip_reason(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -1353,4 +1439,146 @@ class PosRefundReceiptResponse(BaseModel):
     tax_total: float = 0.0
     refund_total: float
     items: list[PosRefundItemReceipt] = Field(default_factory=list)
+
+
+# --- Stage 14.2: Multi-Register, Pricelists, Promotions, Loyalty, Variants, Tables ---
+
+
+class PosRegisterUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=1, max_length=100)
+    location: Optional[str] = Field(default=None, max_length=150)
+    mode: Literal["retail", "restaurant"] = "retail"
+    active: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Register name cannot be blank")
+        return cleaned
+
+
+class PosRegisterResponse(BaseModel):
+    id: str
+    name: str
+    location: Optional[str] = None
+    mode: Literal["retail", "restaurant"] = "retail"
+    active: bool = True
+    has_open_session: bool = False
+
+
+class PosPricelistUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=1, max_length=100)
+    discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+    customer_tier: Optional[str] = Field(default="retail", max_length=40)
+    overrides: dict[str, Decimal] = Field(default_factory=dict)
+    active: bool = True
+
+
+class PosPricelistResponse(BaseModel):
+    id: str
+    name: str
+    discount_pct: float = 0.0
+    customer_tier: str = "retail"
+    overrides: dict[str, float] = Field(default_factory=dict)
+    active: bool = True
+
+
+class PosPromotionUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    kind: Literal["coupon", "gift_card"] = "coupon"
+    code: str = Field(..., min_length=2, max_length=48)
+    type: Literal["percent", "fixed"] = "percent"
+    value: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    min_order: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=12, decimal_places=2)
+    issued_to: Optional[str] = Field(default=None, max_length=150)
+    expiry: Optional[str] = Field(default=None, max_length=32)
+    active: bool = True
+
+    @field_validator("code")
+    @classmethod
+    def upper_code(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if len(cleaned) < 2:
+            raise ValueError("Code must be at least 2 characters")
+        return cleaned
+
+
+class PosPromotionResponse(BaseModel):
+    id: str
+    kind: Literal["coupon", "gift_card"]
+    code: str
+    type: Literal["percent", "fixed"] = "percent"
+    value: float
+    balance: Optional[float] = None
+    min_order: float = 0.0
+    issued_to: Optional[str] = None
+    expiry: Optional[str] = None
+    active: bool = True
+
+
+class PosPromotionValidateRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=64)
+    order_subtotal: Decimal = Field(default=Decimal("0.00"), ge=0)
+
+    @field_validator("code")
+    @classmethod
+    def upper_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class PosPromotionValidateResponse(BaseModel):
+    valid: bool
+    kind: Optional[Literal["coupon", "gift_card"]] = None
+    code: str
+    discount_amount: float = 0.0
+    balance: Optional[float] = None
+    message: str
+
+
+class PosLoyaltyResponse(BaseModel):
+    customer_id: str
+    customer_name: Optional[str] = None
+    points_balance: int = 0
+    total_earned: int = 0
+    total_redeemed: int = 0
+    earn_rate_per_100: int = 1
+    redeem_value_per_point: float = 1.0
+
+
+class PosVariantOption(BaseModel):
+    label: str = Field(..., min_length=1, max_length=100)
+    price_delta: Decimal = Field(default=Decimal("0.00"), max_digits=12, decimal_places=2)
+
+
+class PosCatalogMetaUpsertRequest(BaseModel):
+    product_id: UUID
+    variants: list[PosVariantOption] = Field(default_factory=list)
+    combo_items: list[str] = Field(default_factory=list)
+
+
+class PosCatalogMetaEntry(BaseModel):
+    product_id: str
+    variants: list[dict] = Field(default_factory=list)
+    combo_items: list[str] = Field(default_factory=list)
+
+
+class PosTableUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=1, max_length=40)
+    floor: Optional[str] = Field(default="Main Floor", max_length=80)
+    seats: int = Field(default=4, ge=1, le=50)
+    status: Literal["free", "occupied", "reserved"] = "free"
+
+
+class PosTableResponse(BaseModel):
+    id: str
+    name: str
+    floor: str = "Main Floor"
+    seats: int = 4
+    status: Literal["free", "occupied", "reserved"] = "free"
+
 

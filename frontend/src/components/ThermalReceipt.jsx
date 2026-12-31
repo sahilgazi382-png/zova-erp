@@ -1,6 +1,14 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, FileText, Plus, Printer, RotateCcw, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ChefHat,
+  FileText,
+  Plus,
+  Printer,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { formatCurrency, formatDate, formatQty, getTaxLabels } from "../utils/format";
 
 const METHOD_LABELS = {
@@ -56,7 +64,7 @@ function SaleReceiptSheet({ receipt, company }) {
           </div>
         )}
         <div className="text-[10px] uppercase tracking-widest font-semibold text-slate-700 pt-1">
-          Sales Receipt
+          {receipt.offline_pending ? "Sales Receipt (Pending Sync)" : "Sales Receipt"}
         </div>
       </div>
 
@@ -65,6 +73,21 @@ function SaleReceiptSheet({ receipt, company }) {
           <span className="text-slate-600">Receipt #:</span>
           <span className="font-bold text-black">{receipt.invoice_number}</span>
         </div>
+        {receipt.register_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Register:</span>
+            <span className="truncate">{receipt.register_name}</span>
+          </div>
+        )}
+        {receipt.table_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Table:</span>
+            <span className="font-semibold">
+              {receipt.table_name}
+              {receipt.guest_count ? ` (${receipt.guest_count} guests)` : ""}
+            </span>
+          </div>
+        )}
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Date:</span>
           <span>
@@ -84,6 +107,12 @@ function SaleReceiptSheet({ receipt, company }) {
             {receipt.customer_name || "Walk-in Customer"}
           </span>
         </div>
+        {receipt.pricelist_name && receipt.pricelist_id !== "retail" && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600">Pricelist:</span>
+            <span className="truncate">{receipt.pricelist_name}</span>
+          </div>
+        )}
       </div>
 
       <div className="py-2.5 border-b border-dashed border-slate-400">
@@ -95,7 +124,10 @@ function SaleReceiptSheet({ receipt, company }) {
           {items.map((item, idx) => (
             <div key={`${item.product_id}-${idx}`} className="space-y-0.5">
               <div className="flex justify-between gap-2 font-semibold text-black">
-                <span className="truncate">{item.description}</span>
+                <span className="truncate">
+                  {item.description}
+                  {item.variant_label ? ` (${item.variant_label})` : ""}
+                </span>
                 <span className="tabular-nums shrink-0">{money(item.line_total)}</span>
               </div>
               <div className="flex justify-between text-[10px] text-slate-600 tabular-nums">
@@ -123,6 +155,12 @@ function SaleReceiptSheet({ receipt, company }) {
           <div className="flex justify-between text-slate-700">
             <span>Discount{Number(receipt.order_discount_total) > 0 ? " (incl. order)" : ""}</span>
             <span>-{money(combinedDiscount)}</span>
+          </div>
+        )}
+        {Number(receipt.coupon_discount) > 0 && (
+          <div className="flex justify-between text-slate-700">
+            <span>Coupon ({receipt.coupon_code})</span>
+            <span>-{money(receipt.coupon_discount)}</span>
           </div>
         )}
         {!tax.isNone && (
@@ -161,6 +199,22 @@ function SaleReceiptSheet({ receipt, company }) {
 
       <div className="py-2.5 border-b border-dashed border-slate-400 space-y-1 text-[10px] tabular-nums">
         <div className="font-bold uppercase text-slate-700 mb-0.5">Payment</div>
+        {Number(receipt.loyalty_discount) > 0 && (
+          <div className="flex justify-between">
+            <span className="text-slate-700">
+              Loyalty ({receipt.loyalty_points_redeemed} pts)
+            </span>
+            <span>-{money(receipt.loyalty_discount)}</span>
+          </div>
+        )}
+        {Number(receipt.gift_card_amount) > 0 && (
+          <div className="flex justify-between">
+            <span className="text-slate-700">
+              Gift Card ({receipt.gift_card_code})
+            </span>
+            <span>-{money(receipt.gift_card_amount)}</span>
+          </div>
+        )}
         {payments.map((p, idx) => (
           <div key={`${p.method}-${idx}`} className="flex justify-between">
             <span className="text-slate-700">{METHOD_LABELS[p.method] || p.method}</span>
@@ -177,6 +231,12 @@ function SaleReceiptSheet({ receipt, company }) {
             <span>{money(receipt.change_due)}</span>
           </div>
         )}
+        {Number(receipt.loyalty_points_earned) > 0 && (
+          <div className="flex justify-between text-slate-700 pt-1">
+            <span>Points Earned</span>
+            <span className="font-bold">+{receipt.loyalty_points_earned} pts</span>
+          </div>
+        )}
       </div>
 
       {receipt.order_note && (
@@ -191,7 +251,57 @@ function SaleReceiptSheet({ receipt, company }) {
         ) : (
           <div>Thank you for shopping with us!</div>
         )}
-        <div className="text-[9px] text-slate-500 pt-1">Powered by ZOVA ERP • PAID</div>
+        <div className="text-[9px] text-slate-500 pt-1">
+          Powered by ZOVA ERP • {receipt.offline_pending ? "OFFLINE QUEUED" : "PAID"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KotTicketSheet({ kot, company }) {
+  const items = kot.items || [];
+  return (
+    <div className="thermal-receipt-sheet w-full max-w-[304px] mx-auto bg-white text-slate-900 px-4 py-5 border border-slate-300 rounded-md text-[11px] leading-relaxed">
+      <div className="text-center border-b-2 border-dashed border-slate-900 pb-3 space-y-0.5">
+        <div className="text-[11px] font-bold uppercase tracking-widest text-slate-700">
+          *** KITCHEN ORDER TICKET ***
+        </div>
+        <div className="text-lg font-extrabold text-black tracking-tight">
+          {kot.table_name ? `TABLE ${kot.table_name}` : kot.order_label || "TAKEAWAY"}
+        </div>
+        <div className="text-[10px] text-slate-700">
+          {company?.name || "ZOVA ERP"} • {formatTime(kot.created_at || new Date().toISOString())}
+          {kot.guest_count ? ` • ${kot.guest_count} Guests` : ""}
+        </div>
+      </div>
+
+      <div className="py-3 border-b border-dashed border-slate-400 space-y-2.5">
+        {items.map((item, idx) => (
+          <div key={`${item.product_id}-${idx}`} className="flex items-start gap-2.5">
+            <span className="font-extrabold text-sm text-black min-w-[28px] tabular-nums">
+              {formatQty(item.qty)}x
+            </span>
+            <div className="min-w-0">
+              <div className="font-bold text-xs text-black">{item.name || item.description}</div>
+              {item.variant_label && (
+                <div className="text-[10px] uppercase tracking-wider text-slate-700">
+                  → {item.variant_label}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {kot.order_note && (
+        <div className="py-2.5 border-b border-dashed border-slate-400 text-xs font-semibold text-black">
+          NOTE: {kot.order_note}
+        </div>
+      )}
+
+      <div className="pt-2.5 text-center text-[9.5px] text-slate-500">
+        Prepare & Serve • KOT #{kot.kot_number || String(Date.now()).slice(-4)}
       </div>
     </div>
   );
@@ -241,12 +351,6 @@ function RefundReceiptSheet({ receipt, company }) {
             {fmtDate(receipt.created_at)} {formatTime(receipt.created_at)}
           </span>
         </div>
-        {receipt.cashier_name && (
-          <div className="flex justify-between gap-2">
-            <span className="text-slate-600">Processed by:</span>
-            <span className="truncate">{receipt.cashier_name}</span>
-          </div>
-        )}
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Customer:</span>
           <span className="truncate font-semibold">{receipt.customer_name}</span>
@@ -324,14 +428,16 @@ function ZReportSheet({ session, company }) {
           Z-REPORT (SESSION SUMMARY)
         </div>
         <div className="text-[9.5px] text-slate-600 uppercase">
-          Status: {session.status}
+          {session.register_name || session.register_id || "Main Counter"} • {session.status}
         </div>
       </div>
 
       <div className="py-2.5 border-b border-dashed border-slate-400 space-y-0.5 text-[10px]">
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Session ID:</span>
-          <span className="font-mono font-semibold">{String(session.session_id || "").slice(0, 8).toUpperCase()}</span>
+          <span className="font-mono font-semibold">
+            {String(session.session_id || "").slice(0, 8).toUpperCase()}
+          </span>
         </div>
         <div className="flex justify-between gap-2">
           <span className="text-slate-600">Opened:</span>
@@ -345,18 +451,6 @@ function ZReportSheet({ session, company }) {
             <span>
               {fmtDate(session.closed_at)} {formatTime(session.closed_at)}
             </span>
-          </div>
-        )}
-        {session.opened_by_name && (
-          <div className="flex justify-between gap-2">
-            <span className="text-slate-600">Opened by:</span>
-            <span className="truncate">{session.opened_by_name}</span>
-          </div>
-        )}
-        {session.closed_by_name && (
-          <div className="flex justify-between gap-2">
-            <span className="text-slate-600">Closed by:</span>
-            <span className="truncate">{session.closed_by_name}</span>
           </div>
         )}
       </div>
@@ -469,6 +563,7 @@ export function ThermalReceipt({
   mode = "sale",
   receipt,
   zReport,
+  kot,
   company,
   onClose,
   onNewSale,
@@ -485,7 +580,7 @@ export function ThermalReceipt({
     };
   }, []);
 
-  const payload = mode === "zreport" ? zReport : receipt;
+  const payload = mode === "zreport" ? zReport : mode === "kot" ? kot : receipt;
   if (!payload || typeof document === "undefined") return null;
 
   const handlePrint = () => {
@@ -498,6 +593,8 @@ export function ThermalReceipt({
   const sheetNode =
     mode === "zreport" ? (
       <ZReportSheet session={zReport} company={company} />
+    ) : mode === "kot" ? (
+      <KotTicketSheet kot={kot} company={company} />
     ) : mode === "refund" ? (
       <RefundReceiptSheet receipt={receipt} company={company} />
     ) : (
@@ -507,27 +604,42 @@ export function ThermalReceipt({
   const headerTitle =
     mode === "zreport"
       ? "Z-Report Summary"
-      : mode === "refund"
-        ? "Refund Processed"
-        : isReprint
-          ? "Receipt Preview"
-          : "Sale Completed";
+      : mode === "kot"
+        ? "Kitchen Order Ticket (KOT)"
+        : mode === "refund"
+          ? "Refund Processed"
+          : isReprint
+            ? "Receipt Preview"
+            : "Sale Completed";
 
   const headerRef =
     mode === "zreport"
       ? `Session ${String(zReport?.session_id || "").slice(0, 8).toUpperCase()}`
-      : mode === "refund"
-        ? receipt?.refund_number
-        : receipt?.invoice_number;
+      : mode === "kot"
+        ? kot?.table_name
+          ? `Table ${kot.table_name}`
+          : "Counter Order"
+        : mode === "refund"
+          ? receipt?.refund_number
+          : receipt?.invoice_number;
 
   const HeaderIcon =
-    mode === "zreport" ? FileText : mode === "refund" ? RotateCcw : CheckCircle2;
+    mode === "zreport"
+      ? FileText
+      : mode === "kot"
+        ? ChefHat
+        : mode === "refund"
+          ? RotateCcw
+          : CheckCircle2;
+
   const iconTone =
     mode === "zreport"
       ? "text-sky-400"
-      : mode === "refund"
+      : mode === "kot"
         ? "text-amber-400"
-        : "text-emerald-400";
+        : mode === "refund"
+          ? "text-amber-400"
+          : "text-emerald-400";
 
   return (
     <>
@@ -572,7 +684,13 @@ export function ThermalReceipt({
               className="btn-secondary min-h-[40px]"
             >
               <Printer className="w-4 h-4" strokeWidth={1.6} />
-              <span>{mode === "zreport" ? "Print Z-Report" : "Print Receipt"}</span>
+              <span>
+                {mode === "zreport"
+                  ? "Print Z-Report"
+                  : mode === "kot"
+                    ? "Print KOT"
+                    : "Print Receipt"}
+              </span>
             </button>
             <button
               type="button"

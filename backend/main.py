@@ -40,7 +40,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="1.3.1")
+app = FastAPI(title="ZOVA ERP API", version="1.4.0")
 
 
 @app.exception_handler(Exception)

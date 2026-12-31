@@ -616,20 +616,43 @@ export const api = {
   getSupplierLedger: (supplierId, params) =>
     apiRequest(`/ledger/suppliers/${supplierId}`, { params }),
 
-  // Point of Sale (Stage 14 & 14.1)
+  // Point of Sale (Stage 14, 14.1 & 14.2)
   posCheckout: (payload) =>
     apiRequest("/pos/checkout", { method: "POST", body: payload }),
   getRecentPosOrders: (limit = 20) =>
     apiRequest("/pos/recent", { params: { limit } }),
-  getActivePosSession: () => apiRequest("/pos/session/active"),
+  getActivePosSession: (registerId = "main") =>
+    apiRequest("/pos/session/active", { params: { register_id: registerId } }),
   openPosSession: (payload) =>
     apiRequest("/pos/session/open", { method: "POST", body: payload }),
   posCashMove: (payload) =>
     apiRequest("/pos/session/cash-move", { method: "POST", body: payload }),
   closePosSession: (payload) =>
     apiRequest("/pos/session/close", { method: "POST", body: payload }),
-  getPosSessions: (limit = 20) =>
-    apiRequest("/pos/sessions", { params: { limit } }),
+  getPosSessions: (registerId = null, limit = 20) =>
+    apiRequest("/pos/sessions", {
+      params: registerId ? { register_id: registerId, limit } : { limit },
+    }),
   posRefund: (payload) =>
     apiRequest("/pos/refund", { method: "POST", body: payload }),
+
+  // Stage 14.2 Enterprise POS Config
+  getPosRegisters: () => apiRequest("/pos/registers"),
+  savePosRegister: (payload) =>
+    apiRequest("/pos/registers", { method: "POST", body: payload }),
+  getPosPricelists: () => apiRequest("/pos/pricelists"),
+  savePosPricelist: (payload) =>
+    apiRequest("/pos/pricelists", { method: "POST", body: payload }),
+  getPosPromotions: () => apiRequest("/pos/promotions"),
+  savePosPromotion: (payload) =>
+    apiRequest("/pos/promotions", { method: "POST", body: payload }),
+  validatePosPromotion: (payload) =>
+    apiRequest("/pos/promotions/validate", { method: "POST", body: payload }),
+  getCustomerLoyalty: (customerId) => apiRequest(`/pos/loyalty/${customerId}`),
+  getPosCatalogMeta: () => apiRequest("/pos/catalog-meta"),
+  savePosCatalogMeta: (payload) =>
+    apiRequest("/pos/catalog-meta", { method: "POST", body: payload }),
+  getPosTables: () => apiRequest("/pos/tables"),
+  savePosTable: (payload) =>
+    apiRequest("/pos/tables", { method: "POST", body: payload }),
 };
