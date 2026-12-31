@@ -2,24 +2,86 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #09090b;
+  --bg-surface: #111113;
+  --bg-subtle: #141417;
+  --bg-footer: #0e0e11;
+  --bg-elevated: #18181b;
+  --bg-active: #27272a;
+  --border-hairline: #27272a;
+  --border-strong: #3f3f46;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --btn-primary-bg: #f4f4f5;
+  --btn-primary-fg: #09090b;
+  --btn-primary-hover: #ffffff;
+  --btn-primary-active: #e4e4e7;
+  --btn-secondary-bg: #18181b;
+  --btn-secondary-hover: #27272a;
+  --btn-secondary-fg: #e4e4e7;
+  --backdrop-color: rgba(0, 0, 0, 0.75);
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --scrollbar-thumb: #27272a;
+  --scrollbar-thumb-hover: #3f3f46;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f4f4f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #fafafa;
+  --bg-footer: #fafafa;
+  --bg-elevated: #f4f4f5;
+  --bg-active: #e4e4e7;
+  --border-hairline: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --btn-primary-bg: #09090b;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-hover: #27272a;
+  --btn-primary-active: #18181b;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-hover: #f4f4f5;
+  --btn-secondary-fg: #18181b;
+  --backdrop-color: rgba(9, 9, 11, 0.42);
+  --shadow-card: 0 1px 2px 0 rgba(9, 9, 11, 0.04);
+  --shadow-overlay: 0 20px 48px -12px rgba(9, 9, 11, 0.18);
+  --scrollbar-thumb: #d4d4d8;
+  --scrollbar-thumb-hover: #a1a1aa;
+}
+
 @layer base {
   html,
   body {
     min-height: 100%;
     overflow-x: hidden;
-    background-color: #09090b;
-    color: #fafafa;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   body {
     background-image: none;
   }
 
-  input,
-  select,
-  textarea {
+  [data-theme="dark"] input,
+  [data-theme="dark"] select,
+  [data-theme="dark"] textarea {
     color-scheme: dark;
+  }
+
+  [data-theme="light"] input,
+  [data-theme="light"] select,
+  [data-theme="light"] textarea {
+    color-scheme: light;
   }
 
   button:focus-visible,
@@ -34,48 +96,294 @@
 
 @layer components {
   .glass-panel {
-    @apply bg-[#111113] border border-[#27272a] rounded-lg;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    @apply rounded-lg;
+    box-shadow: var(--shadow-card);
   }
 
   .glass-card {
-    @apply bg-[#111113] border border-[#27272a] rounded-lg transition-colors duration-150;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    @apply rounded-lg transition-colors duration-150;
+    box-shadow: var(--shadow-card);
   }
 
   .surface-panel {
-    @apply bg-[#111113] border border-[#27272a] rounded-lg;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    @apply rounded-lg;
+    box-shadow: var(--shadow-card);
   }
 
   .input-field {
-    @apply w-full rounded-md bg-[#18181b] border border-[#27272a] px-3 py-2 min-h-[40px] text-sm text-zinc-100 placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+    @apply w-full rounded-md px-3 py-2 min-h-[40px] text-sm placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500;
+  }
+
+  [data-theme="light"] .input-field {
+    background-color: #ffffff;
+    border-color: #e4e4e7;
+    color: #09090b;
+  }
+
+  [data-theme="light"] .input-field:focus {
+    border-color: #71717a;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-zinc-100 hover:bg-white active:bg-zinc-200 px-3.5 py-2 min-h-[40px] text-sm font-medium text-zinc-950 transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 focus-visible:ring-offset-1 focus-visible:ring-offset-[#09090b] disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 min-h-[40px] text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed;
+    --tw-ring-offset-color: var(--bg-canvas);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--btn-primary-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background-color: var(--btn-primary-active);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#18181b] hover:bg-zinc-800 border border-[#27272a] hover:border-zinc-700 px-3.5 py-2 min-h-[40px] text-sm font-medium text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: var(--btn-secondary-bg);
+    border: 1px solid var(--border-hairline);
+    color: var(--btn-secondary-fg);
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 min-h-[40px] text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--btn-secondary-hover);
+    border-color: var(--border-strong);
   }
 
   .btn-danger {
     @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 px-3 py-2 min-h-[36px] text-xs font-medium text-rose-400 transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-rose-500/60 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
+  [data-theme="light"] .btn-danger {
+    background-color: rgba(225, 29, 72, 0.08);
+    border-color: rgba(225, 29, 72, 0.25);
+    color: #be123c;
+  }
+
+  [data-theme="light"] .btn-danger:hover:not(:disabled) {
+    background-color: rgba(225, 29, 72, 0.14);
+  }
+
   .label-text {
-    @apply block text-xs font-medium text-zinc-400 mb-1.5;
+    color: var(--text-secondary);
+    @apply block text-xs font-medium mb-1.5;
   }
 
   .table-shell {
-    @apply bg-[#111113] border border-[#27272a] rounded-lg overflow-hidden;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    @apply rounded-lg overflow-hidden;
+    box-shadow: var(--shadow-card);
   }
 
   .table-head {
-    @apply sticky top-0 z-10 bg-[#141417]/95 backdrop-blur-sm border-b border-[#27272a] text-[11px] font-medium uppercase tracking-wider text-zinc-500;
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-muted);
+    @apply sticky top-0 z-10 backdrop-blur-sm text-[11px] font-medium uppercase tracking-wider;
   }
 
   .table-row {
-    @apply border-b border-[#27272a]/70 last:border-b-0 hover:bg-[#18181b]/70 transition-colors duration-100;
+    border-bottom: 1px solid var(--border-hairline);
+    @apply last:border-b-0 transition-colors duration-100;
   }
+
+  .table-row:hover {
+    background-color: var(--bg-elevated);
+  }
+}
+
+/* ============================================================================
+   Enterprise Light Mode mappings for neutral surfaces, borders, text & accents.
+   Strictly excludes .print-invoice-root so A4 PDF invoices always print white.
+   ============================================================================ */
+[data-theme="light"] .bg-\[\#09090b\] {
+  background-color: #f4f4f5;
+}
+[data-theme="light"] header.bg-\[\#09090b\],
+[data-theme="light"] header.bg-\[\#09090b\]\/95,
+[data-theme="light"] aside.bg-\[\#09090b\],
+[data-theme="light"] nav.bg-\[\#09090b\],
+[data-theme="light"] footer.bg-\[\#09090b\] {
+  background-color: #ffffff;
+}
+[data-theme="light"] header.bg-\[\#09090b\]\/95 {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+[data-theme="light"] .bg-\[\#0e0e11\] {
+  background-color: #fafafa;
+}
+[data-theme="light"] .bg-\[\#111113\] {
+  background-color: #ffffff;
+}
+[data-theme="light"] .bg-\[\#141417\],
+[data-theme="light"] .bg-\[\#141417\]\/95 {
+  background-color: #fafafa;
+}
+[data-theme="light"] .bg-\[\#18181b\] {
+  background-color: #f4f4f5;
+}
+[data-theme="light"] .bg-\[\#18181b\]\/60 {
+  background-color: rgba(244, 244, 245, 0.72);
+}
+[data-theme="light"] .bg-\[\#18181b\]\/70 {
+  background-color: rgba(244, 244, 245, 0.85);
+}
+[data-theme="light"] .bg-\[\#27272a\] {
+  background-color: #e4e4e7;
+}
+[data-theme="light"] .bg-zinc-800 {
+  background-color: #e4e4e7;
+}
+[data-theme="light"] .bg-zinc-800\/40 {
+  background-color: rgba(228, 228, 231, 0.45);
+}
+[data-theme="light"] .bg-zinc-800\/60 {
+  background-color: rgba(228, 228, 231, 0.65);
+}
+[data-theme="light"] .bg-zinc-800\/80 {
+  background-color: rgba(228, 228, 231, 0.85);
+}
+[data-theme="light"] .bg-black\/75 {
+  background-color: rgba(9, 9, 11, 0.42);
+}
+[data-theme="light"] .shadow-overlay {
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Inverted monochrome chips (e.g., Z monogram, active badges) */
+[data-theme="light"] .bg-zinc-100.text-zinc-950 {
+  background-color: #09090b;
+  color: #ffffff;
+}
+
+/* Hover surface states */
+[data-theme="light"] .hover\:bg-\[\#141417\]:hover {
+  background-color: #f4f4f5;
+}
+[data-theme="light"] .hover\:bg-\[\#18181b\]:hover,
+[data-theme="light"] .hover\:bg-\[\#18181b\]\/60:hover,
+[data-theme="light"] .hover\:bg-\[\#18181b\]\/70:hover,
+[data-theme="light"] .hover\:bg-zinc-800:hover {
+  background-color: #e4e4e7;
+}
+[data-theme="light"] .hover\:border-zinc-700:hover {
+  border-color: #d4d4d8;
+}
+
+/* Borders & Dividers */
+[data-theme="light"] .border-\[\#27272a\] {
+  border-color: #e4e4e7;
+}
+[data-theme="light"] .border-\[\#27272a\]\/60 {
+  border-color: rgba(228, 228, 231, 0.7);
+}
+[data-theme="light"] .border-\[\#27272a\]\/70 {
+  border-color: rgba(228, 228, 231, 0.8);
+}
+[data-theme="light"] .border-\[\#27272a\]\/80 {
+  border-color: rgba(228, 228, 231, 0.9);
+}
+[data-theme="light"] .border-zinc-700,
+[data-theme="light"] .border-zinc-700\/80,
+[data-theme="light"] .border-zinc-600 {
+  border-color: #d4d4d8;
+}
+[data-theme="light"] .border-zinc-500 {
+  border-color: #71717a;
+}
+[data-theme="light"] .border-zinc-100 {
+  border-color: #09090b;
+}
+[data-theme="light"] .divide-\[\#27272a\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e4e7;
+}
+[data-theme="light"] .divide-\[\#27272a\]\/70 > :not([hidden]) ~ :not([hidden]),
+[data-theme="light"] .divide-\[\#27272a\]\/80 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(228, 228, 231, 0.85);
+}
+
+/* Text hierarchy */
+[data-theme="light"] .text-zinc-50,
+[data-theme="light"] .text-zinc-100 {
+  color: #09090b;
+}
+[data-theme="light"] .text-zinc-200 {
+  color: #18181b;
+}
+[data-theme="light"] .text-zinc-300 {
+  color: #3f3f46;
+}
+[data-theme="light"] .text-zinc-400 {
+  color: #52525b;
+}
+[data-theme="light"] .text-zinc-500 {
+  color: #71717a;
+}
+[data-theme="light"] .text-zinc-600 {
+  color: #a1a1aa;
+}
+[data-theme="light"] .hover\:text-zinc-100:hover {
+  color: #09090b;
+}
+[data-theme="light"] .hover\:text-zinc-200:hover {
+  color: #18181b;
+}
+[data-theme="light"] .hover\:text-zinc-300:hover {
+  color: #27272a;
+}
+[data-theme="light"] .placeholder-zinc-500::placeholder {
+  color: #71717a;
+}
+
+/* Keep white text crisp inside dark primary buttons & danger buttons */
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .bg-zinc-100.text-zinc-950,
+[data-theme="light"] .bg-rose-500.text-white {
+  color: #ffffff;
+}
+
+/* Accessible deepened semantic badge colors in light mode */
+[data-theme="light"] .text-emerald-400 {
+  color: #047857;
+}
+[data-theme="light"] .text-amber-400 {
+  color: #b45309;
+}
+[data-theme="light"] .text-amber-300 {
+  color: #92400e;
+}
+[data-theme="light"] .text-rose-400 {
+  color: #be123c;
+}
+[data-theme="light"] .text-rose-300 {
+  color: #9f1239;
+}
+[data-theme="light"] .text-sky-400 {
+  color: #0369a1;
+}
+[data-theme="light"] .text-violet-400 {
+  color: #6d28d9;
+}
+[data-theme="light"] .text-teal-400 {
+  color: #0f766e;
+}
+
+/* Keep Recharts/SVG grid & labels crisp */
+[data-theme="light"] .print-invoice-root,
+[data-theme="light"] .print-invoice-sheet {
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
 .tabular-nums {
@@ -98,15 +406,15 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: var(--scrollbar-thumb-hover);
 }
 
-/* Printable A4 Indian GST Tax Invoice */
+/* Printable A4 Tax Invoice (always crisp white regardless of active theme) */
 .print-invoice-root {
   display: none;
 }

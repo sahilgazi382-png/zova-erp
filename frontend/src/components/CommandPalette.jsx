@@ -5,15 +5,18 @@ import {
   FileText,
   LayoutDashboard,
   LayoutGrid,
+  Moon,
   Package,
   Plus,
   Search,
   Settings,
   ShoppingBag,
+  Sun,
   Target,
   Users,
   Wallet,
 } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 const NAV_ITEMS = [
   {
@@ -149,14 +152,36 @@ const QUICK_ACTIONS = [
 
 export function CommandPalette({ open, onClose, isAdmin = true }) {
   const navigate = useNavigate();
+  const { isLight, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
   const itemRefs = useRef([]);
 
   const allItems = useMemo(() => {
-    return isAdmin ? [...QUICK_ACTIONS, ...NAV_ITEMS] : NAV_ITEMS;
-  }, [isAdmin]);
+    const themeAction = {
+      id: "act-toggle-theme",
+      group: "Quick Actions",
+      label: isLight ? "Switch to Dark Mode" : "Switch to Light Mode",
+      hint: isLight ? "Use the dark enterprise theme" : "Use the light enterprise theme",
+      icon: isLight ? Moon : Sun,
+      keywords: "theme appearance color light dark mode toggle",
+      action: toggleTheme,
+    };
+    return isAdmin
+      ? [...QUICK_ACTIONS, themeAction, ...NAV_ITEMS]
+      : [themeAction, ...NAV_ITEMS];
+  }, [isAdmin, isLight, toggleTheme]);
+
+  const executeItem = (item) => {
+    if (!item) return;
+    if (typeof item.action === "function") {
+      item.action();
+    } else if (item.to) {
+      navigate(item.to);
+    }
+    onClose();
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -205,13 +230,12 @@ export function CommandPalette({ open, onClose, isAdmin = true }) {
         );
       } else if (e.key === "Enter" && filtered[activeIndex]) {
         e.preventDefault();
-        navigate(filtered[activeIndex].to);
-        onClose();
+        executeItem(filtered[activeIndex]);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, filtered, activeIndex, navigate, onClose]);
+  }, [open, filtered, activeIndex, onClose]);
 
   if (!open) return null;
 
@@ -282,10 +306,7 @@ export function CommandPalette({ open, onClose, isAdmin = true }) {
                       }}
                       type="button"
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => {
-                        navigate(item.to);
-                        onClose();
-                      }}
+                      onClick={() => executeItem(item)}
                       className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 min-h-[42px] rounded-md text-left transition-colors ${
                         active
                           ? "bg-[#18181b] text-zinc-100"

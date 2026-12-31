@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
@@ -8,11 +9,11 @@ export default {
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
-        canvas: "#09090b",
+        canvas: "var(--bg-canvas)",
         surface: {
-          DEFAULT: "#111113",
-          elevated: "#18181b",
-          border: "#27272a",
+          DEFAULT: "var(--bg-surface)",
+          elevated: "var(--bg-elevated)",
+          border: "var(--border-hairline)",
         },
         // Keep legacy token names mapped to crisp neutral zinc scale for full compatibility
         obsidian: {

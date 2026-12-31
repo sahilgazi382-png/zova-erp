@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./components/Toast";
 import { ConfirmProvider } from "./components/ConfirmModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -48,11 +49,12 @@ function HomeGate() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <ToastProvider>
-        <ConfirmProvider>
-          <AuthProvider>
-            <BrowserRouter>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <ToastProvider>
+          <ConfirmProvider>
+            <AuthProvider>
+              <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/signup" element={<AuthPage />} />
@@ -82,10 +84,11 @@ export default function App() {
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </BrowserRouter>
-          </AuthProvider>
-        </ConfirmProvider>
-      </ToastProvider>
-    </ErrorBoundary>
+              </BrowserRouter>
+            </AuthProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }

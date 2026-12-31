@@ -5,11 +5,14 @@ import {
   Check,
   FileSpreadsheet,
   FileText,
+  Moon,
   Package,
   ShieldCheck,
   ShoppingBag,
+  Sun,
   Wallet,
 } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 const FEATURES = [
   {
@@ -104,6 +107,7 @@ const PLANS = [
 
 export function LandingPage() {
   const [billingCurrency, setBillingCurrency] = useState("INR");
+  const { isLight, toggleTheme } = useTheme();
   return (
     <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100">
       {/* Top Navbar */}
@@ -128,6 +132,20 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="landing-theme-toggle-btn"
+              onClick={toggleTheme}
+              title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+              aria-label={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-zinc-400 hover:text-zinc-100 transition-colors"
+            >
+              {isLight ? (
+                <Moon className="w-4 h-4" strokeWidth={1.6} />
+              ) : (
+                <Sun className="w-4 h-4" strokeWidth={1.6} />
+              )}
+            </button>
             <Link to="/login" className="btn-secondary py-1.5 px-3 min-h-[36px] text-xs">
               Sign In
             </Link>

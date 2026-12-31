@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#09090b" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("zova-theme");
+          var theme = t === "light" ? "light" : "dark";
+          var root = document.documentElement;
+          root.setAttribute("data-theme", theme);
+          if (theme === "light") {
+            root.classList.remove("dark");
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute("content", "#ffffff");
+          } else {
+            root.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="ZOVA ERP — Global multi-country billing, inventory, accounting, and GST, VAT & sales tax management for businesses worldwide."
@@ -16,7 +33,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-canvas text-zinc-100 antialiased selection:bg-zinc-100/20 selection:text-zinc-50">
+  <body class="antialiased selection:bg-zinc-500/25">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -6,15 +6,18 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
+  Moon,
   Package,
   Search,
   Settings,
   ShoppingBag,
+  Sun,
   Target,
   Users,
   Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { CommandPalette } from "./CommandPalette";
 
 const SIDEBAR_ITEMS = [
@@ -38,6 +41,7 @@ const MOBILE_NAV_ITEMS = [
 
 export function Layout() {
   const { user, company, subscription, isAdmin, logout } = useAuth();
+  const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -176,20 +180,37 @@ export function Layout() {
           )}
         </div>
 
-        <button
-          type="button"
-          id="desktop-command-btn"
-          onClick={() => setPaletteOpen(true)}
-          className="inline-flex items-center gap-6 px-2.5 py-1.5 rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.6} />
-            <span>Jump to module or action...</span>
-          </span>
-          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-500">
-            Ctrl K
-          </kbd>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="desktop-command-btn"
+            onClick={() => setPaletteOpen(true)}
+            className="inline-flex items-center gap-6 px-2.5 py-1.5 rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.6} />
+              <span>Jump to module or action...</span>
+            </span>
+            <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-500">
+              Ctrl K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            id="desktop-theme-toggle-btn"
+            onClick={toggleTheme}
+            title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+            aria-label={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+            className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-[#111113] hover:bg-[#18181b] border border-[#27272a] hover:border-zinc-700 text-zinc-400 hover:text-zinc-100 transition-colors"
+          >
+            {isLight ? (
+              <Moon className="w-4 h-4" strokeWidth={1.6} />
+            ) : (
+              <Sun className="w-4 h-4" strokeWidth={1.6} />
+            )}
+          </button>
+        </div>
       </header>
 
       {/* Mobile Top Header */}
@@ -229,6 +250,20 @@ export function Layout() {
             className="inline-flex items-center justify-center w-9 h-9 rounded-md text-zinc-400 hover:bg-[#18181b] hover:text-zinc-100 transition-colors"
           >
             <Search className="w-4 h-4" strokeWidth={1.6} />
+          </button>
+          <button
+            type="button"
+            id="mobile-theme-toggle-btn"
+            onClick={toggleTheme}
+            aria-label={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+            title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-zinc-400 hover:bg-[#18181b] hover:text-zinc-100 transition-colors"
+          >
+            {isLight ? (
+              <Moon className="w-4 h-4" strokeWidth={1.6} />
+            ) : (
+              <Sun className="w-4 h-4" strokeWidth={1.6} />
+            )}
           </button>
           {[
             { to: "/leads", label: "Leads", icon: Target },
