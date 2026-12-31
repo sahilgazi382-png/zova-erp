@@ -1582,3 +1582,181 @@ class PosTableResponse(BaseModel):
     status: Literal["free", "occupied", "reserved"] = "free"
 
 
+# =========================================================
+# Stage 15: Full Odoo-Grade Purchases & Procurement Workflow
+# =========================================================
+
+ProcurementStatus = Literal[
+    "rfq",
+    "sent",
+    "pending_approval",
+    "confirmed",
+    "partially_received",
+    "received",
+    "billed",
+    "locked",
+    "cancelled",
+]
+
+
+class ProcurementItemCreate(BaseModel):
+    product_id: UUID
+    description: Optional[str] = Field(default=None, max_length=250)
+    ordered_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    tax_rate: Optional[Decimal] = Field(default=None, ge=0, le=100)
+    discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+
+
+class ProcurementOrderCreate(BaseModel):
+    supplier_id: UUID
+    currency_code: Optional[str] = Field(default=None, max_length=10)
+    expected_delivery_date: Optional[str] = Field(default=None, max_length=32)
+    payment_terms: Optional[str] = Field(default=None, max_length=120)
+    landed_cost_estimate: Decimal = Field(default=Decimal("0.00"), ge=0)
+    approval_limit: Optional[Decimal] = Field(default=None, ge=0)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    items: list[ProcurementItemCreate] = Field(..., min_length=1)
+
+    @field_validator("notes", "payment_terms", "expected_delivery_date", "currency_code")
+    @classmethod
+    def strip_opt(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class ProcurementStateUpdate(BaseModel):
+    status: ProcurementStatus
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class ProcurementReceiveItem(BaseModel):
+    product_id: UUID
+    receive_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    lot_note: Optional[str] = Field(default=None, max_length=200)
+
+
+class ProcurementReceiveRequest(BaseModel):
+    items: list[ProcurementReceiveItem] = Field(..., min_length=1)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class ProcurementReturnItem(BaseModel):
+    product_id: UUID
+    return_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class ProcurementReturnRequest(BaseModel):
+    items: list[ProcurementReturnItem] = Field(..., min_length=1)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class ProcurementLandedCostRequest(BaseModel):
+    freight: Decimal = Field(default=Decimal("0.00"), ge=0)
+    customs: Decimal = Field(default=Decimal("0.00"), ge=0)
+    handling: Decimal = Field(default=Decimal("0.00"), ge=0)
+    allocation_method: Literal["by_value", "by_qty"] = "by_value"
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class ProcurementCreateBillRequest(BaseModel):
+    bill_number: Optional[str] = Field(default=None, max_length=64)
+    bill_date: Optional[date] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ProcurementOrderItemResponse(BaseModel):
+    product_id: str
+    description: str
+    sku: Optional[str] = None
+    hsn_code: Optional[str] = None
+    ordered_qty: float
+    received_qty: float = 0.0
+    returned_qty: float = 0.0
+    billed_qty: float = 0.0
+    unit_price: float
+    tax_rate: float
+    discount_pct: float = 0.0
+    taxable_amount: float
+    cgst_amount: float = 0.0
+    sgst_amount: float = 0.0
+    igst_amount: float = 0.0
+    landed_cost_allocated: float = 0.0
+    line_total: float
+    match_status: Literal["matched", "qty_mismatch", "pending_receipt"] = "pending_receipt"
+
+
+class ProcurementOrderResponse(BaseModel):
+    id: str
+    po_number: str
+    status: ProcurementStatus
+    supplier_id: str
+    supplier_name: str
+    supplier_email: Optional[str] = None
+    supplier_phone: Optional[str] = None
+    supplier_gstin: Optional[str] = None
+    supplier_state_code: Optional[str] = None
+    currency_code: str = "INR"
+    expected_delivery_date: Optional[str] = None
+    payment_terms: Optional[str] = None
+    landed_cost_estimate: float = 0.0
+    landed_cost_total: float = 0.0
+    subtotal: float = 0.0
+    cgst_total: float = 0.0
+    sgst_total: float = 0.0
+    igst_total: float = 0.0
+    tax_total: float = 0.0
+    grand_total: float = 0.0
+    notes: Optional[str] = None
+    created_by_name: Optional[str] = None
+    approved_by_name: Optional[str] = None
+    approved_at: Optional[str] = None
+    created_at: str
+    updated_at: str
+    match_status: Literal["matched", "qty_mismatch", "pending_receipt"] = "pending_receipt"
+    grn_history: list[dict] = Field(default_factory=list)
+    debit_notes: list[dict] = Field(default_factory=list)
+    linked_bill_ids: list[str] = Field(default_factory=list)
+    landed_cost_details: Optional[dict] = None
+    items: list[ProcurementOrderItemResponse] = Field(default_factory=list)
+
+
+class VendorPricelistUpsertRequest(BaseModel):
+    supplier_id: UUID
+    product_id: UUID
+    unit_price: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    min_qty: Decimal = Field(default=Decimal("1.00"), gt=0, max_digits=12, decimal_places=2)
+    lead_time_days: int = Field(default=7, ge=0, le=365)
+    currency_code: Optional[str] = Field(default=None, max_length=10)
+
+
+class VendorPricelistResponse(BaseModel):
+    id: str
+    supplier_id: str
+    supplier_name: Optional[str] = None
+    product_id: str
+    product_name: Optional[str] = None
+    product_sku: Optional[str] = None
+    unit_price: float
+    min_qty: float = 1.0
+    lead_time_days: int = 7
+    currency_code: str = "INR"
+
+
+class ReorderSuggestionResponse(BaseModel):
+    product_id: str
+    product_name: str
+    sku: Optional[str] = None
+    stock_qty: float
+    low_stock_threshold: float
+    suggested_qty: float
+    preferred_supplier_id: Optional[str] = None
+    preferred_supplier_name: Optional[str] = None
+    estimated_unit_price: float
+    lead_time_days: Optional[int] = None
+
+
+

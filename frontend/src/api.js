@@ -149,8 +149,9 @@ const INVALIDATION_MAP = {
   "/invoices": ["/invoices", "/quotations", "/payments", "/reports", "/ledger", "/products", "/stock"],
   "/quotations": ["/quotations", "/invoices", "/reports", "/ledger", "/products", "/stock"],
   "/payments": ["/payments", "/invoices", "/reports", "/ledger"],
-  "/purchases": ["/purchases", "/reports", "/ledger", "/products", "/stock"],
-  "/products": ["/products", "/stock", "/reports"],
+  "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/dashboard"],
+  "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/ledger", "/dashboard", "/reports"],
+  "/products": ["/products", "/stock", "/reports", "/procurement"],
   "/stock": ["/stock", "/products", "/reports"],
   "/customers": ["/customers", "/ledger", "/reports"],
   "/suppliers": ["/suppliers", "/ledger", "/reports"],
@@ -655,4 +656,41 @@ export const api = {
   getPosTables: () => apiRequest("/pos/tables"),
   savePosTable: (payload) =>
     apiRequest("/pos/tables", { method: "POST", body: payload }),
+
+  // Stage 15: Procurement (RFQ -> PO, GRN, 3-Way Match, Returns, Landed Costs)
+  listProcurementOrders: (params) =>
+    apiRequest("/procurement/orders", { params }),
+  createProcurementOrder: (payload) =>
+    apiRequest("/procurement/orders", { method: "POST", body: payload }),
+  updateProcurementState: (orderId, payload) =>
+    apiRequest(`/procurement/orders/${orderId}/state`, {
+      method: "PATCH",
+      body: payload,
+    }),
+  approveProcurementOrder: (orderId) =>
+    apiRequest(`/procurement/orders/${orderId}/approve`, { method: "POST" }),
+  receiveProcurementGoods: (orderId, payload) =>
+    apiRequest(`/procurement/orders/${orderId}/receive`, {
+      method: "POST",
+      body: payload,
+    }),
+  createProcurementBill: (orderId, payload = {}) =>
+    apiRequest(`/procurement/orders/${orderId}/create-bill`, {
+      method: "POST",
+      body: payload,
+    }),
+  returnProcurementGoods: (orderId, payload) =>
+    apiRequest(`/procurement/orders/${orderId}/return`, {
+      method: "POST",
+      body: payload,
+    }),
+  allocateProcurementLandedCosts: (orderId, payload) =>
+    apiRequest(`/procurement/orders/${orderId}/landed-costs`, {
+      method: "POST",
+      body: payload,
+    }),
+  listVendorPricelists: () => apiRequest("/procurement/vendor-pricelists"),
+  saveVendorPricelist: (payload) =>
+    apiRequest("/procurement/vendor-pricelists", { method: "POST", body: payload }),
+  getReorderSuggestions: () => apiRequest("/procurement/reorder-suggestions"),
 };

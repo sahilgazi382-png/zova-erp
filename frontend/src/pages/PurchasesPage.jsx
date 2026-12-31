@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   Edit3,
   Eye,
+  FileText,
   Loader2,
   Mail,
   MapPin,
@@ -13,6 +15,7 @@ import {
   Plus,
   Search,
   ShoppingBag,
+  Tag,
   Trash2,
   Truck,
   XCircle,
@@ -25,6 +28,9 @@ import { Modal } from "../components/Modal";
 import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
+import { ProcurementTab } from "../components/ProcurementTab";
+import { VendorPricelistsTab } from "../components/VendorPricelistsTab";
+import { ReorderSuggestionsTab } from "../components/ReorderSuggestionsTab";
 import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStates";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -66,7 +72,8 @@ export function PurchasesPage() {
   const { showToast } = useToast();
   const confirm = useConfirm();
 
-  const [activeTab, setActiveTab] = useState("bills");
+  const [activeTab, setActiveTab] = useState("orders");
+  const [prefillRfq, setPrefillRfq] = useState(null);
   const [bills, setBills] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -374,10 +381,10 @@ export function PurchasesPage() {
     <div className="space-y-5">
       <PageHeader
         module="Purchases"
-        title="Purchases & Suppliers"
-        subtitle="Track input tax purchase bills, auto stock-in inventory, and supplier records."
+        title="Purchases & Procurement"
+        subtitle="Manage RFQs & POs, GRN partial receiving, 3-way matching, debit notes, vendor bills, pricelists & reorders."
         actions={
-          isAdmin && (
+          isAdmin && (activeTab === "bills" || activeTab === "suppliers") && (
             <button
               type="button"
               id={activeTab === "bills" ? "new-purchase-btn" : "new-supplier-btn"}
@@ -392,34 +399,49 @@ export function PurchasesPage() {
       />
 
       {/* Section Tabs */}
-      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
-        <button
-          type="button"
-          onClick={() => setActiveTab("bills")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "bills"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>Purchase Bills ({bills.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("suppliers")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "suppliers"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <Truck className="w-4 h-4" />
-          <span>Suppliers ({suppliers.length})</span>
-        </button>
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+        {[
+          { id: "orders", label: "RFQs & POs", icon: FileText },
+          { id: "bills", label: `Vendor Bills (${bills.length})`, icon: ShoppingBag },
+          { id: "suppliers", label: `Suppliers (${suppliers.length})`, icon: Truck },
+          { id: "pricelists", label: "Vendor Pricelists", icon: Tag },
+          { id: "reorder", label: "Low Stock / Reorder", icon: AlertTriangle },
+        ].map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            id={`purchases-tab-${id}`}
+            onClick={() => setActiveTab(id)}
+            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md transition-colors min-h-[38px] ${
+              activeTab === id
+                ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+                : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
-      {activeTab === "bills" ? (
+      {activeTab === "orders" ? (
+        <ProcurementTab
+          suppliers={suppliers}
+          products={products}
+          prefillRfq={prefillRfq}
+          onPrefillConsumed={() => setPrefillRfq(null)}
+          onChanged={loadAll}
+        />
+      ) : activeTab === "pricelists" ? (
+        <VendorPricelistsTab suppliers={suppliers} products={products} />
+      ) : activeTab === "reorder" ? (
+        <ReorderSuggestionsTab
+          onCreateRfq={(suggestion) => {
+            setPrefillRfq(suggestion);
+            setActiveTab("orders");
+          }}
+        />
+      ) : activeTab === "bills" ? (
         <>
           <div className="surface-panel p-3.5">
             <div className="relative">
