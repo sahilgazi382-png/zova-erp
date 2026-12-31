@@ -599,7 +599,11 @@ class ReportsSummaryResponse(BaseModel):
     total_purchases: float
     purchases_taxable: float
     input_gst: float
+    total_expenses: float
+    total_received: float
+    total_receivables: float
     gross_profit_estimate: float
+    net_profit: float
     net_gst_payable: float
     total_invoices: int
     total_purchase_bills: int
@@ -608,4 +612,194 @@ class ReportsSummaryResponse(BaseModel):
     sales_by_status: dict[str, int]
     purchases_by_status: dict[str, int]
     monthly: list[MonthlySummaryPoint]
+
+
+class QuotationItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    description: Optional[str] = Field(default=None, max_length=250)
+    hsn_code: Optional[str] = Field(default=None, max_length=20)
+    gst_rate: Optional[Decimal] = None
+
+    @field_validator("description", "hsn_code")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("gst_rate")
+    @classmethod
+    def validate_optional_gst(cls, value: Optional[Decimal]) -> Optional[Decimal]:
+        if value is None:
+            return None
+        if value not in VALID_GST_RATES:
+            raise ValueError("gst_rate must be one of 0, 5, 12, 18, 28")
+        return value.quantize(Decimal("0.01"))
+
+
+class QuotationCreate(BaseModel):
+    customer_id: UUID
+    quote_number: Optional[str] = Field(default=None, max_length=64)
+    quote_date: Optional[date] = None
+    valid_until: Optional[date] = None
+    place_of_supply: Optional[str] = Field(default=None, max_length=10)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    items: list[QuotationItemCreate] = Field(..., min_length=1)
+
+    @field_validator("quote_number", "notes")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("place_of_supply")
+    @classmethod
+    def normalize_state_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
+
+
+class QuotationStatusUpdate(BaseModel):
+    status: Literal["draft", "sent", "accepted", "rejected"]
+
+
+class QuotationConvertRequest(BaseModel):
+    status: Literal["draft", "issued"] = "draft"
+
+
+class QuotationItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    quotation_id: str
+    product_id: str
+    description: str
+    hsn_code: Optional[str] = None
+    qty: float
+    unit_price: float
+    gst_rate: float
+    taxable_amount: float
+    cgst_amount: float
+    sgst_amount: float
+    igst_amount: float
+    line_total: float
+
+
+class QuotationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    customer_id: str
+    quote_number: str
+    quote_date: str
+    valid_until: Optional[str] = None
+    status: str
+    place_of_supply: Optional[str] = None
+    subtotal: float
+    cgst_total: float
+    sgst_total: float
+    igst_total: float
+    grand_total: float
+    notes: Optional[str] = None
+    converted_invoice_id: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+    items: Optional[list[QuotationItemResponse]] = None
+
+
+class PaymentCreate(BaseModel):
+    invoice_id: UUID
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    payment_date: Optional[date] = None
+    mode: Literal["cash", "upi", "bank_transfer", "card", "cheque"]
+    reference: Optional[str] = Field(default=None, max_length=120)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("reference", "notes")
+    @classmethod
+    def strip_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class PaymentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    invoice_id: str
+    amount: float
+    payment_date: str
+    mode: str
+    reference: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
+
+
+class PaymentRecordResponse(BaseModel):
+    payment: PaymentResponse
+    invoice_id: str
+    invoice_status: str
+    invoice_grand_total: float
+    total_paid: float
+    remaining_balance: float
+
+
+class PaymentsListResponse(BaseModel):
+    payments: list[PaymentResponse]
+    total_paid: float
+    invoice_grand_total: Optional[float] = None
+    remaining_balance: Optional[float] = None
+
+
+class ExpenseCreate(BaseModel):
+    category: str = Field(..., min_length=1, max_length=60)
+    title: str = Field(..., min_length=1, max_length=200)
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    expense_date: Optional[date] = None
+    payment_mode: str = Field(default="cash", min_length=1, max_length=40)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("category", "title", "payment_mode")
+    @classmethod
+    def strip_required_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def strip_optional_notes(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class ExpenseResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    category: str
+    title: str
+    amount: float
+    expense_date: str
+    payment_mode: str
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
 

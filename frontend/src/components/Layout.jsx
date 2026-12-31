@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -18,6 +19,7 @@ const SIDEBAR_ITEMS = [
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/invoices", label: "Invoices", icon: FileText },
   { to: "/purchases", label: "Purchases", icon: ShoppingBag },
+  { to: "/expenses", label: "Expenses", icon: Wallet },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -127,10 +129,25 @@ export function Layout() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <NavLink
+            to="/expenses"
+            aria-label="Expenses"
+            title="Expenses"
+            className={({ isActive }) =>
+              `p-2 rounded-lg border transition-colors ${
+                isActive
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                  : "bg-slate-800/70 text-slate-300 border-slate-700/60 hover:text-white"
+              }`
+            }
+          >
+            <Wallet className="w-4 h-4" />
+          </NavLink>
           <NavLink
             to="/settings"
             aria-label="Company Settings"
+            title="Settings"
             className={({ isActive }) =>
               `p-2 rounded-lg border transition-colors ${
                 isActive
@@ -145,10 +162,10 @@ export function Layout() {
             type="button"
             onClick={handleLogout}
             id="mobile-logout-btn"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-800/70 border border-slate-700/60 hover:text-rose-300 hover:border-rose-500/30 transition-colors"
+            aria-label="Sign out"
+            className="p-2 rounded-lg text-slate-300 bg-slate-800/70 border border-slate-700/60 hover:text-rose-300 hover:border-rose-500/30 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Exit</span>
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>

@@ -75,10 +75,13 @@ export function DashboardPage() {
   const totalRevenue = summary?.total_sales ?? 0;
   const paidRevenue = summary?.paid_sales ?? 0;
   const totalPurchases = summary?.total_purchases ?? 0;
+  const totalExpenses = summary?.total_expenses ?? 0;
+  const totalReceived = summary?.total_received ?? 0;
+  const totalReceivables = summary?.total_receivables ?? 0;
   const outputGst = summary?.output_gst ?? 0;
   const inputGst = summary?.input_gst ?? 0;
   const netGstPayable = summary?.net_gst_payable ?? 0;
-  const grossProfit = summary?.gross_profit_estimate ?? 0;
+  const netProfit = summary?.net_profit ?? 0;
 
   const recentInvoices = invoices.slice(0, 5);
   const customerMap = Object.fromEntries(customers.map((c) => [c.id, c.name]));
@@ -218,10 +221,10 @@ export function DashboardPage() {
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span>GST &amp; Profit Reports</span>
+              <span>GST, Profit &amp; Receivables</span>
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Live output vs input tax credit summary and GSTR-1 ready sales export.
+              Live output vs input tax credit, expenses, net profit, and GSTR-1 CSV export.
             </p>
           </div>
           <button
@@ -236,19 +239,19 @@ export function DashboardPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
           <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Net GST Payable
             </div>
             <div
-              className={`font-mono text-xl font-extrabold tabular-nums mt-1.5 ${
+              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
                 netGstPayable > 0 ? "text-amber-300" : "text-emerald-300"
               }`}
             >
               {loading ? "—" : formatINR(Math.abs(netGstPayable))}
             </div>
-            <div className="text-[11px] text-slate-400 font-mono mt-1">
+            <div className="text-[10px] text-slate-400 font-mono mt-1">
               {netGstPayable < 0 ? "ITC Credit • " : ""}
               Out {formatINR(outputGst)} − In {formatINR(inputGst)}
             </div>
@@ -258,27 +261,58 @@ export function DashboardPage() {
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Total Purchases
             </div>
-            <div className="font-mono text-xl font-extrabold text-slate-100 tabular-nums mt-1.5">
+            <div className="font-mono text-lg font-extrabold text-slate-100 tabular-nums mt-1.5">
               {loading ? "—" : formatINR(totalPurchases)}
             </div>
-            <div className="text-[11px] text-slate-400 font-mono mt-1">
-              {summary?.total_purchase_bills ?? 0} bills • Input GST {formatINR(inputGst)}
+            <div className="text-[10px] text-slate-400 font-mono mt-1">
+              {summary?.total_purchase_bills ?? 0} bills • ITC {formatINR(inputGst)}
+            </div>
+          </div>
+
+          <Link
+            to="/expenses"
+            className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 hover:border-rose-500/40 p-4 transition-colors"
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Total Expenses
+            </div>
+            <div className="font-mono text-lg font-extrabold text-rose-300 tabular-nums mt-1.5">
+              {loading ? "—" : formatINR(totalExpenses)}
+            </div>
+            <div className="text-[10px] text-slate-400 mt-1">
+              Operating overheads →
+            </div>
+          </Link>
+
+          <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Pending Receivables
+            </div>
+            <div
+              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
+                totalReceivables > 0 ? "text-sky-300" : "text-slate-200"
+              }`}
+            >
+              {loading ? "—" : formatINR(totalReceivables)}
+            </div>
+            <div className="text-[10px] text-slate-400 font-mono mt-1">
+              Collected: {formatINR(totalReceived)}
             </div>
           </div>
 
           <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-4">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Gross Profit Estimate
+              Net Profit
             </div>
             <div
-              className={`font-mono text-xl font-extrabold tabular-nums mt-1.5 ${
-                grossProfit >= 0 ? "text-emerald-300" : "text-rose-300"
+              className={`font-mono text-lg font-extrabold tabular-nums mt-1.5 ${
+                netProfit >= 0 ? "text-emerald-300" : "text-rose-300"
               }`}
             >
-              {loading ? "—" : formatINR(grossProfit)}
+              {loading ? "—" : formatINR(netProfit)}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
-              Taxable sales minus taxable purchases
+            <div className="text-[10px] text-slate-400 mt-1">
+              Sales − Purchases − Expenses
             </div>
           </div>
         </div>

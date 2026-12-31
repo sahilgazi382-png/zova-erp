@@ -3,7 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   Eye,
+  FileSpreadsheet,
   FileText,
+  IndianRupee,
   Plus,
   Printer,
   Send,
@@ -15,6 +17,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { Modal } from "../components/Modal";
 import { PrintableInvoice } from "../components/PrintableInvoice";
+import { QuotationsTab } from "../components/QuotationsTab";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
 import {
@@ -25,6 +28,13 @@ import {
 } from "../utils/format";
 
 const STATUS_FILTERS = ["all", "draft", "issued", "paid", "cancelled"];
+const PAYMENT_MODES = [
+  { value: "upi", label: "UPI" },
+  { value: "cash", label: "Cash" },
+  { value: "bank_transfer", label: "Bank Transfer" },
+  { value: "card", label: "Card" },
+  { value: "cheque", label: "Cheque" },
+];
 
 function makeEmptyLine() {
   return {
@@ -40,6 +50,11 @@ export function InvoicesPage() {
   const { company, isAdmin } = useAuth();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") === "quotations" ? "quotations" : "invoices"
+  );
+  const [quoteCreateOpen, setQuoteCreateOpen] = useState(false);
 
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -57,6 +72,16 @@ export function InvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+
+  // Payment tracking state
+  const [paymentInfo, setPaymentInfo] = useState(null);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [payAmount, setPayAmount] = useState("");
+  const [payMode, setPayMode] = useState("upi");
+  const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
+  const [payRef, setPayRef] = useState("");
+  const [payNotes, setPayNotes] = useState("");
+  const [recordingPay, setRecordingPay] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -220,13 +245,63 @@ export function InvoicesPage() {
   const openDetailModal = async (invoice) => {
     setDetailLoading(true);
     setSelectedInvoice(invoice);
+    setPaymentInfo(null);
     try {
-      const full = await api.getInvoice(invoice.id);
+      const [full, payData] = await Promise.all([
+        api.getInvoice(invoice.id),
+        api.listPayments({ invoice_id: invoice.id }),
+      ]);
       setSelectedInvoice(full);
+      setPaymentInfo(payData);
     } catch (err) {
       showToast(err.message || "Failed to load invoice details", "error");
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const openRecordPaymentModal = () => {
+    if (!selectedInvoice) return;
+    const remaining =
+      paymentInfo?.remaining_balance ?? Number(selectedInvoice.grand_total || 0);
+    setPayAmount(remaining > 0 ? remaining.toFixed(2) : "");
+    setPayMode("upi");
+    setPayDate(new Date().toISOString().slice(0, 10));
+    setPayRef("");
+    setPayNotes("");
+    setPaymentModalOpen(true);
+  };
+
+  const handleRecordPayment = async (e) => {
+    e.preventDefault();
+    if (!selectedInvoice) return;
+    setRecordingPay(true);
+    try {
+      const result = await api.recordPayment({
+        invoice_id: selectedInvoice.id,
+        amount: Number(payAmount),
+        mode: payMode,
+        payment_date: payDate || undefined,
+        reference: payRef.trim() || null,
+        notes: payNotes.trim() || null,
+      });
+      showToast(
+        result.invoice_status === "paid"
+          ? `Payment recorded — ${selectedInvoice.invoice_number} is now PAID!`
+          : `Payment of ${formatINR(payAmount)} recorded`,
+        "success"
+      );
+      setPaymentModalOpen(false);
+      setSelectedInvoice((prev) =>
+        prev ? { ...prev, status: result.invoice_status } : prev
+      );
+      const refreshedPay = await api.listPayments({ invoice_id: selectedInvoice.id });
+      setPaymentInfo(refreshedPay);
+      loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to record payment", "error");
+    } finally {
+      setRecordingPay(false);
     }
   };
 
@@ -254,43 +329,90 @@ export function InvoicesPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">Invoices</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-50">
+            Sales &amp; Billing
+          </h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            Create Indian GST invoices with live CGST/SGST vs IGST tax splits and stock tracking.
+            GST invoices, payment tracking, printable A4 tax PDFs, and convertible quotations.
           </p>
         </div>
         {isAdmin && (
           <button
             type="button"
-            id="new-invoice-btn"
-            onClick={openCreateModal}
+            id={activeTab === "invoices" ? "new-invoice-btn" : "new-quotation-btn"}
+            onClick={() =>
+              activeTab === "invoices" ? openCreateModal() : setQuoteCreateOpen(true)
+            }
             className="btn-primary self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
-            <span>Create Invoice</span>
+            <span>{activeTab === "invoices" ? "Create Invoice" : "New Quotation"}</span>
           </button>
         )}
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {STATUS_FILTERS.map((st) => (
-          <button
-            key={st}
-            type="button"
-            onClick={() => setStatusFilter(st)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
-              statusFilter === st
-                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
-            }`}
-          >
-            {st}
-          </button>
-        ))}
+      {/* Section Tabs */}
+      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-xl bg-obsidian-950/80 border border-slate-800/80">
+        <button
+          type="button"
+          onClick={() => setActiveTab("invoices")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "invoices"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>Invoices ({invoices.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("quotations")}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+            activeTab === "quotations"
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+              : "text-slate-400 hover:text-slate-200 border border-transparent"
+          }`}
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          <span>Quotations</span>
+        </button>
       </div>
 
-      {/* List */}
+      {activeTab === "quotations" ? (
+        <QuotationsTab
+          customers={customers}
+          products={products}
+          customerMap={customerMap}
+          productMap={productMap}
+          createOpen={quoteCreateOpen}
+          setCreateOpen={setQuoteCreateOpen}
+          onConverted={() => {
+            setActiveTab("invoices");
+            loadAll();
+          }}
+        />
+      ) : (
+        <>
+          {/* Status Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {STATUS_FILTERS.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
+                  statusFilter === st
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                    : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          {/* List */}
       {loading ? (
         <div className="glass-panel p-10 text-center text-sm text-slate-400">
           Loading invoices...
@@ -402,6 +524,8 @@ export function InvoicesPage() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Create GST Invoice Modal */}
@@ -738,6 +862,69 @@ export function InvoicesPage() {
               </div>
             </div>
 
+            {/* Payments Summary & History */}
+            {(selectedInvoice.status === "issued" || selectedInvoice.status === "paid") && (
+              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      Payments
+                    </div>
+                    <div className="text-xs font-mono text-slate-400 mt-0.5">
+                      Paid:{" "}
+                      <span className="text-emerald-300 font-semibold">
+                        {formatINR(paymentInfo?.total_paid ?? 0)}
+                      </span>{" "}
+                      • Balance Due:{" "}
+                      <span className="text-amber-300 font-semibold">
+                        {formatINR(
+                          paymentInfo?.remaining_balance ??
+                            Math.max(Number(selectedInvoice.grand_total) - (paymentInfo?.total_paid ?? 0), 0)
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  {isAdmin &&
+                    selectedInvoice.status === "issued" &&
+                    (paymentInfo?.remaining_balance ?? Number(selectedInvoice.grand_total)) > 0 && (
+                      <button
+                        type="button"
+                        id="open-record-payment-btn"
+                        onClick={openRecordPaymentModal}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors"
+                      >
+                        <IndianRupee className="w-3.5 h-3.5" />
+                        <span>Record Payment</span>
+                      </button>
+                    )}
+                </div>
+
+                {(paymentInfo?.payments || []).length > 0 && (
+                  <div className="divide-y divide-slate-800/70 border-t border-slate-800/70 pt-2">
+                    {paymentInfo.payments.map((pay) => (
+                      <div
+                        key={pay.id}
+                        className="py-1.5 flex items-center justify-between gap-2 text-xs font-mono"
+                      >
+                        <div className="text-slate-300">
+                          <span className="uppercase text-sky-300 font-semibold">
+                            {String(pay.mode).replace("_", " ")}
+                          </span>{" "}
+                          • {formatDate(pay.payment_date)}
+                          {pay.reference && (
+                            <span className="text-slate-500"> • Ref: {pay.reference}</span>
+                          )}
+                        </div>
+                        <span className="font-bold text-emerald-300 tabular-nums">
+                          {formatINR(pay.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {selectedInvoice.notes && (
               <p className="text-xs text-slate-400 bg-obsidian-950/50 rounded-xl p-3 border border-slate-800/70">
                 {selectedInvoice.notes}
@@ -765,6 +952,113 @@ export function InvoicesPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Record Payment Modal */}
+      <Modal
+        open={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        title="Record Payment"
+        subtitle={
+          selectedInvoice
+            ? `${selectedInvoice.invoice_number} • Balance Due: ${formatINR(
+                paymentInfo?.remaining_balance ?? selectedInvoice.grand_total
+              )}`
+            : ""
+        }
+      >
+        <form onSubmit={handleRecordPayment} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="pay-amount" className="label-text">
+                Amount Received (₹) *
+              </label>
+              <input
+                id="pay-amount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                max={paymentInfo?.remaining_balance ?? selectedInvoice?.grand_total ?? undefined}
+                required
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="pay-date" className="label-text">
+                Payment Date
+              </label>
+              <input
+                id="pay-date"
+                type="date"
+                value={payDate}
+                onChange={(e) => setPayDate(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="pay-mode" className="label-text">
+                Payment Mode
+              </label>
+              <select
+                id="pay-mode"
+                value={payMode}
+                onChange={(e) => setPayMode(e.target.value)}
+                className="input-field"
+              >
+                {PAYMENT_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="pay-ref" className="label-text">
+                Reference / UTR (Optional)
+              </label>
+              <input
+                id="pay-ref"
+                type="text"
+                placeholder="e.g. UPI/TXN12345"
+                value={payRef}
+                onChange={(e) => setPayRef(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="pay-notes" className="label-text">
+              Notes (Optional)
+            </label>
+            <textarea
+              id="pay-notes"
+              rows={2}
+              placeholder="Partial payment, bank details..."
+              value={payNotes}
+              onChange={(e) => setPayNotes(e.target.value)}
+              className="input-field resize-none text-xs"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setPaymentModalOpen(false)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={recordingPay} className="btn-primary">
+              {recordingPay ? "Saving..." : "Save Payment"}
+            </button>
+          </div>
+        </form>
       </Modal>
 
       <PrintableInvoice

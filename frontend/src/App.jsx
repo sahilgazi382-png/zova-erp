@@ -8,6 +8,7 @@ import { ProductsPage } from "./pages/ProductsPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
+import { ExpensesPage } from "./pages/ExpensesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function RequireAuth({ children }) {
@@ -53,6 +54,7 @@ export default function App() {
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/purchases" element={<PurchasesPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

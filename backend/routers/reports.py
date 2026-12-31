@@ -40,7 +40,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
     try:
         inv_res = (
             admin_client.table("invoices")
-            .select("invoice_date, status, subtotal, cgst_total, sgst_total, igst_total, grand_total")
+            .select("id, invoice_date, status, subtotal, cgst_total, sgst_total, igst_total, grand_total")
             .eq("company_id", company_id)
             .execute()
         )
@@ -57,6 +57,18 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
             .eq("is_active", True)
             .execute()
         )
+        exp_res = (
+            admin_client.table("expenses")
+            .select("amount")
+            .eq("company_id", company_id)
+            .execute()
+        )
+        pay_res = (
+            admin_client.table("payments")
+            .select("invoice_id, amount")
+            .eq("company_id", company_id)
+            .execute()
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -66,6 +78,8 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
     invoices = inv_res.data or []
     bills = bill_res.data or []
     products = prod_res.data or []
+    expenses = exp_res.data or []
+    payments = pay_res.data or []
 
     sales_by_status = {"draft": 0, "issued": 0, "paid": 0, "cancelled": 0}
     purchases_by_status = {"draft": 0, "received": 0, "paid": 0, "cancelled": 0}
@@ -75,6 +89,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
     sales_taxable = Decimal("0.00")
     output_gst = Decimal("0.00")
     paid_sales = Decimal("0.00")
+    non_cancelled_invoice_ids: set[str] = set()
 
     for inv in invoices:
         st = inv.get("status", "draft")
@@ -82,6 +97,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
         if st == "cancelled":
             continue
 
+        non_cancelled_invoice_ids.add(str(inv.get("id", "")))
         grand = Decimal(str(inv.get("grand_total", 0)))
         taxable = Decimal(str(inv.get("subtotal", 0)))
         gst = (
@@ -101,6 +117,29 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
                 month_key, {"sales": Decimal("0.00"), "purchases": Decimal("0.00")}
             )
             bucket["sales"] += grand
+
+    payments_by_invoice: dict[str, Decimal] = {}
+    total_received = Decimal("0.00")
+    for pay in payments:
+        inv_id = str(pay.get("invoice_id", ""))
+        amt = Decimal(str(pay.get("amount", 0)))
+        if inv_id in non_cancelled_invoice_ids:
+            total_received += amt
+            payments_by_invoice[inv_id] = payments_by_invoice.get(inv_id, Decimal("0.00")) + amt
+
+    total_receivables = Decimal("0.00")
+    for inv in invoices:
+        st = inv.get("status", "draft")
+        if st == "issued":
+            inv_id = str(inv.get("id", ""))
+            grand = Decimal(str(inv.get("grand_total", 0)))
+            paid_for_inv = payments_by_invoice.get(inv_id, Decimal("0.00"))
+            total_receivables += max(grand - paid_for_inv, Decimal("0.00"))
+
+    total_expenses = sum(
+        (Decimal(str(exp.get("amount", 0))) for exp in expenses),
+        Decimal("0.00"),
+    )
 
     total_purchases = Decimal("0.00")
     purchases_taxable = Decimal("0.00")
@@ -137,6 +176,7 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
     )
 
     gross_profit_estimate = _q2(sales_taxable - purchases_taxable)
+    net_profit = _q2(sales_taxable - purchases_taxable - total_expenses)
     net_gst_payable = _q2(output_gst - input_gst)
 
     monthly_points = [
@@ -156,7 +196,11 @@ def get_reports_summary(current_user: UserProfile = Depends(get_current_user)):
         total_purchases=float(_q2(total_purchases)),
         purchases_taxable=float(_q2(purchases_taxable)),
         input_gst=float(_q2(input_gst)),
+        total_expenses=float(_q2(total_expenses)),
+        total_received=float(_q2(total_received)),
+        total_receivables=float(_q2(total_receivables)),
         gross_profit_estimate=float(gross_profit_estimate),
+        net_profit=float(net_profit),
         net_gst_payable=float(net_gst_payable),
         total_invoices=len(invoices),
         total_purchase_bills=len(bills),

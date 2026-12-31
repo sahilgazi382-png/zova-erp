@@ -1,0 +1,690 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowRightCircle,
+  CheckCircle2,
+  Eye,
+  FileSpreadsheet,
+  Plus,
+  Send,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { api } from "../api";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "./Toast";
+import { Modal } from "./Modal";
+import { InvoiceStatusBadge } from "./StatusBadge";
+import { GST_RATES, INDIAN_STATES } from "../constants/indianStates";
+import {
+  calculateInvoicePreview,
+  formatDate,
+  formatINR,
+  formatQty,
+} from "../utils/format";
+
+const QUOTE_FILTERS = ["all", "draft", "sent", "accepted", "converted", "rejected"];
+
+function makeEmptyLine() {
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    product_id: "",
+    qty: "1",
+    unit_price: "",
+    gst_rate: "18",
+  };
+}
+
+export function QuotationsTab({
+  customers,
+  products,
+  customerMap,
+  productMap,
+  onConverted,
+  createOpen,
+  setCreateOpen,
+}) {
+  const { company, isAdmin } = useAuth();
+  const { showToast } = useToast();
+
+  const [quotations, setQuotations] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+
+  const [customerId, setCustomerId] = useState("");
+  const [placeOfSupply, setPlaceOfSupply] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState([makeEmptyLine()]);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [selectedQuote, setSelectedQuote] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+
+  const loadQuotations = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await api.listQuotations(
+        statusFilter !== "all" ? { status: statusFilter } : undefined
+      );
+      setQuotations(Array.isArray(data) ? data : []);
+    } catch (err) {
+      showToast(err.message || "Failed to load quotations", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, showToast]);
+
+  useEffect(() => {
+    loadQuotations();
+  }, [loadQuotations]);
+
+  useEffect(() => {
+    if (createOpen) {
+      setCustomerId("");
+      setPlaceOfSupply("");
+      setValidUntil("");
+      setNotes("");
+      setLines([makeEmptyLine()]);
+    }
+  }, [createOpen]);
+
+  const handleCustomerChange = (nextId) => {
+    setCustomerId(nextId);
+    const cust = customerMap[nextId];
+    setPlaceOfSupply(cust?.state_code || "");
+  };
+
+  const handleLineProductChange = (lineKey, nextProductId) => {
+    const prod = productMap[nextProductId];
+    setLines((prev) =>
+      prev.map((line) =>
+        line.key === lineKey
+          ? {
+              ...line,
+              product_id: nextProductId,
+              unit_price: prod ? String(prod.sale_price) : line.unit_price,
+              gst_rate: prod ? String(Number(prod.gst_rate)) : line.gst_rate,
+            }
+          : line
+      )
+    );
+  };
+
+  const handleLineFieldChange = (lineKey, field, value) => {
+    setLines((prev) =>
+      prev.map((line) => (line.key === lineKey ? { ...line, [field]: value } : line))
+    );
+  };
+
+  const addLine = () => setLines((prev) => [...prev, makeEmptyLine()]);
+  const removeLine = (lineKey) =>
+    setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== lineKey) : prev));
+
+  const effectiveSupplyState =
+    placeOfSupply || customerMap[customerId]?.state_code || "";
+
+  const preview = useMemo(
+    () =>
+      calculateInvoicePreview({
+        items: lines,
+        companyStateCode: company?.state_code,
+        supplyStateCode: effectiveSupplyState,
+      }),
+    [lines, company?.state_code, effectiveSupplyState]
+  );
+
+  const handleCreateQuotation = async () => {
+    if (!customerId) {
+      showToast("Please select a customer", "error");
+      return;
+    }
+    const validItems = lines.filter((l) => l.product_id && Number(l.qty) > 0);
+    if (validItems.length === 0) {
+      showToast("Add at least one product line item with quantity > 0", "error");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const created = await api.createQuotation({
+        customer_id: customerId,
+        valid_until: validUntil || null,
+        place_of_supply: effectiveSupplyState || null,
+        notes: notes.trim() || null,
+        items: validItems.map((line) => ({
+          product_id: line.product_id,
+          qty: Number(line.qty),
+          unit_price: line.unit_price !== "" ? Number(line.unit_price) : undefined,
+          gst_rate: Number(line.gst_rate),
+        })),
+      });
+      showToast(`Quotation ${created.quote_number} created`, "success");
+      setCreateOpen(false);
+      loadQuotations();
+    } catch (err) {
+      showToast(err.message || "Failed to create quotation", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (quote, nextStatus) => {
+    setBusyId(quote.id);
+    try {
+      await api.updateQuotationStatus(quote.id, nextStatus);
+      showToast(`Quotation ${quote.quote_number} marked as ${nextStatus}`, "success");
+      loadQuotations();
+    } catch (err) {
+      showToast(err.message || "Failed to update status", "error");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConvert = async (quote, targetStatus = "draft") => {
+    setBusyId(quote.id);
+    try {
+      const invoice = await api.convertQuotation(quote.id, targetStatus);
+      showToast(
+        `Converted ${quote.quote_number} → ${invoice.invoice_number} (${invoice.status})`,
+        "success"
+      );
+      setSelectedQuote(null);
+      loadQuotations();
+      onConverted?.(invoice);
+    } catch (err) {
+      showToast(err.message || "Failed to convert quotation", "error");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openDetail = async (quote) => {
+    setSelectedQuote(quote);
+    setDetailLoading(true);
+    try {
+      const full = await api.getQuotation(quote.id);
+      setSelectedQuote(full);
+    } catch (err) {
+      showToast(err.message || "Failed to load quotation items", "error");
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {QUOTE_FILTERS.map((st) => (
+          <button
+            key={st}
+            type="button"
+            onClick={() => setStatusFilter(st)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition-colors ${
+              statusFilter === st
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                : "bg-obsidian-900/70 text-slate-400 border-slate-700/50 hover:text-slate-200"
+            }`}
+          >
+            {st}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="glass-panel p-10 text-center text-sm text-slate-400">
+          Loading quotations...
+        </div>
+      ) : quotations.length === 0 ? (
+        <div className="glass-panel p-10 text-center">
+          <FileSpreadsheet className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+          <p className="text-sm font-semibold text-slate-200">No quotations found</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Send a GST estimate to a customer and convert it to an invoice in one tap.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {quotations.map((quote) => {
+            const cust = customerMap[quote.customer_id];
+            const busy = busyId === quote.id;
+            const canConvert = quote.status !== "converted" && quote.status !== "rejected";
+            return (
+              <div
+                key={quote.id}
+                className="glass-panel p-4 flex flex-col gap-3.5 hover:border-slate-600/60 transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-base font-bold text-slate-100">
+                        {quote.quote_number}
+                      </span>
+                      <InvoiceStatusBadge status={quote.status} />
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/60">
+                        {Number(quote.igst_total) > 0 ? "IGST" : "CGST + SGST"}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400 mt-1.5">
+                      <span className="text-slate-200 font-medium">
+                        {cust?.name || "Customer"}
+                      </span>{" "}
+                      • {formatDate(quote.quote_date)}
+                      {quote.valid_until && (
+                        <span> • Valid till {formatDate(quote.valid_until)}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="sm:text-right shrink-0">
+                    <div className="font-mono text-lg font-extrabold text-sky-300 tabular-nums">
+                      {formatINR(quote.grand_total)}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-500">
+                      Taxable {formatINR(quote.subtotal)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/70">
+                  <button
+                    type="button"
+                    onClick={() => openDetail(quote)}
+                    className="btn-secondary py-1.5 px-3 text-xs"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Items</span>
+                  </button>
+
+                  {isAdmin && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {quote.status === "draft" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(quote, "sent")}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors disabled:opacity-50"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Mark Sent</span>
+                        </button>
+                      )}
+                      {quote.status === "sent" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(quote, "accepted")}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 px-3 py-1.5 text-xs font-semibold text-teal-300 transition-colors disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Accept</span>
+                        </button>
+                      )}
+                      {canConvert && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleConvert(quote, "draft")}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors disabled:opacity-50"
+                        >
+                          <ArrowRightCircle className="w-3.5 h-3.5" />
+                          <span>Convert to Invoice</span>
+                        </button>
+                      )}
+                      {canConvert && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(quote, "rejected")}
+                          className="btn-danger py-1.5 px-3 text-xs"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Reject</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Create Quotation Modal */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create GST Quotation"
+        subtitle="Prepare an estimate with live GST preview. Convert to an invoice anytime in one tap."
+        size="xl"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label htmlFor="qt-customer" className="label-text">
+                Customer *
+              </label>
+              <select
+                id="qt-customer"
+                value={customerId}
+                onChange={(e) => handleCustomerChange(e.target.value)}
+                className="input-field"
+              >
+                <option value="">Select customer...</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {c.state_code ? `(${c.state_code})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="qt-pos" className="label-text">
+                Place of Supply
+              </label>
+              <select
+                id="qt-pos"
+                value={placeOfSupply}
+                onChange={(e) => setPlaceOfSupply(e.target.value)}
+                className="input-field"
+              >
+                <option value="">Auto (customer state)</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code} — {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="qt-valid" className="label-text">
+                Valid Until
+              </label>
+              <input
+                id="qt-valid"
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+                className="input-field font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="label-text mb-0">Line Items</span>
+              <button
+                type="button"
+                onClick={addLine}
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Item</span>
+              </button>
+            </div>
+
+            {lines.map((line, index) => {
+              const linePreview = preview.lines[index] || { line_total: 0, taxable_amount: 0 };
+              const prod = productMap[line.product_id];
+              return (
+                <div
+                  key={line.key}
+                  className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 p-3 space-y-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Quotation product line ${index + 1}`}
+                      value={line.product_id}
+                      onChange={(e) => handleLineProductChange(line.key, e.target.value)}
+                      className="input-field py-2 text-xs flex-1"
+                    >
+                      <option value="">Select product...</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} — {formatINR(p.sale_price)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => removeLine(line.key)}
+                      disabled={lines.length === 1}
+                      className="p-2 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-30 transition-colors"
+                      aria-label="Remove line"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        Qty {prod ? `(${prod.unit})` : ""}
+                      </span>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={line.qty}
+                        onChange={(e) => handleLineFieldChange(line.key, "qty", e.target.value)}
+                        className="input-field py-1.5 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        Price (₹)
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.unit_price}
+                        onChange={(e) =>
+                          handleLineFieldChange(line.key, "unit_price", e.target.value)
+                        }
+                        className="input-field py-1.5 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 block mb-1">
+                        GST %
+                      </span>
+                      <select
+                        value={line.gst_rate}
+                        onChange={(e) =>
+                          handleLineFieldChange(line.key, "gst_rate", e.target.value)
+                        }
+                        className="input-field py-1.5 text-xs font-mono"
+                      >
+                        {GST_RATES.map((r) => (
+                          <option key={r} value={String(r)}>
+                            {r}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span>Taxable: {formatINR(linePreview.taxable_amount || 0)}</span>
+                    <span className="text-slate-200 font-semibold">
+                      Line: {formatINR(linePreview.line_total || 0)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div>
+            <label htmlFor="qt-notes" className="label-text">
+              Notes / Terms
+            </label>
+            <textarea
+              id="qt-notes"
+              rows={2}
+              placeholder="Validity terms, delivery timeline..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input-field resize-none text-xs"
+            />
+          </div>
+
+          <div className="rounded-xl bg-sky-500/8 border border-sky-500/25 p-4 space-y-1.5 font-mono text-xs">
+            <div className="flex items-center justify-between mb-1">
+              <span className="font-sans text-xs font-bold uppercase tracking-wider text-sky-300">
+                Quote Estimate Summary
+              </span>
+              <span className="text-[11px] text-sky-200">
+                {preview.isInterState ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}
+              </span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>Subtotal</span>
+              <span>{formatINR(preview.subtotal)}</span>
+            </div>
+            {preview.isInterState ? (
+              <div className="flex justify-between text-slate-300">
+                <span>IGST</span>
+                <span>{formatINR(preview.igstTotal)}</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between text-slate-300">
+                  <span>CGST</span>
+                  <span>{formatINR(preview.cgstTotal)}</span>
+                </div>
+                <div className="flex justify-between text-slate-300">
+                  <span>SGST</span>
+                  <span>{formatINR(preview.sgstTotal)}</span>
+                </div>
+              </>
+            )}
+            <div className="flex justify-between text-sm font-bold text-sky-300 pt-2 border-t border-sky-500/25">
+              <span>Estimated Total</span>
+              <span>{formatINR(preview.grandTotal)}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="btn-secondary"
+              disabled={submitting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateQuotation}
+              disabled={submitting}
+              className="btn-primary"
+            >
+              {submitting ? "Creating..." : "Save Quotation"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Quotation Detail Modal */}
+      <Modal
+        open={Boolean(selectedQuote)}
+        onClose={() => setSelectedQuote(null)}
+        title={selectedQuote ? selectedQuote.quote_number : "Quotation"}
+        subtitle={
+          selectedQuote
+            ? `${customerMap[selectedQuote.customer_id]?.name || "Customer"} • ${formatDate(
+                selectedQuote.quote_date
+              )}`
+            : ""
+        }
+        size="lg"
+      >
+        {selectedQuote && (
+          <div className="space-y-4">
+            <InvoiceStatusBadge status={selectedQuote.status} />
+
+            {detailLoading ? (
+              <div className="py-8 text-center text-sm text-slate-400">
+                Loading items...
+              </div>
+            ) : (
+              <div className="rounded-xl bg-obsidian-950/70 border border-slate-800/80 divide-y divide-slate-800/70">
+                {(selectedQuote.items || []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-slate-100">{item.description}</div>
+                      <div className="font-mono text-slate-400 mt-1">
+                        {formatQty(item.qty)} × {formatINR(item.unit_price)} • GST{" "}
+                        {Number(item.gst_rate)}%
+                      </div>
+                    </div>
+                    <div className="text-right font-mono font-bold text-slate-100">
+                      {formatINR(item.line_total)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-xl bg-obsidian-950/60 border border-slate-800/80 p-3.5 font-mono text-xs space-y-1.5">
+              <div className="flex justify-between text-slate-300">
+                <span>Subtotal</span>
+                <span>{formatINR(selectedQuote.subtotal)}</span>
+              </div>
+              {Number(selectedQuote.igst_total) > 0 ? (
+                <div className="flex justify-between text-slate-300">
+                  <span>IGST</span>
+                  <span>{formatINR(selectedQuote.igst_total)}</span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between text-slate-300">
+                    <span>CGST</span>
+                    <span>{formatINR(selectedQuote.cgst_total)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-300">
+                    <span>SGST</span>
+                    <span>{formatINR(selectedQuote.sgst_total)}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between text-sm font-bold text-sky-300 pt-2 border-t border-slate-800">
+                <span>Grand Total</span>
+                <span>{formatINR(selectedQuote.grand_total)}</span>
+              </div>
+            </div>
+
+            {isAdmin &&
+              selectedQuote.status !== "converted" &&
+              selectedQuote.status !== "rejected" && (
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-800/80">
+                  <button
+                    type="button"
+                    disabled={busyId === selectedQuote.id}
+                    onClick={() => handleConvert(selectedQuote, "draft")}
+                    className="btn-secondary"
+                  >
+                    Convert as Draft
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === selectedQuote.id}
+                    onClick={() => handleConvert(selectedQuote, "issued")}
+                    className="btn-primary"
+                  >
+                    <ArrowRightCircle className="w-4 h-4" />
+                    <span>Convert &amp; Issue Invoice</span>
+                  </button>
+                </div>
+              )}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

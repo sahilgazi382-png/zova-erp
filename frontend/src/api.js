@@ -229,4 +229,32 @@ export const api = {
     window.URL.revokeObjectURL(url);
     return filename;
   },
+
+  // Quotations
+  listQuotations: (params) => apiRequest("/quotations", { params }),
+  getQuotation: (id) => apiRequest(`/quotations/${id}`),
+  createQuotation: (payload) =>
+    apiRequest("/quotations", { method: "POST", body: payload }),
+  updateQuotationStatus: (id, status) =>
+    apiRequest(`/quotations/${id}/status`, {
+      method: "PATCH",
+      body: { status },
+    }),
+  convertQuotation: (id, status = "draft") =>
+    apiRequest(`/quotations/${id}/convert`, {
+      method: "POST",
+      params: { status },
+      body: { status },
+    }),
+
+  // Payments
+  listPayments: (params) => apiRequest("/payments", { params }),
+  recordPayment: (payload) =>
+    apiRequest("/payments", { method: "POST", body: payload }),
+
+  // Expenses
+  listExpenses: (params) => apiRequest("/expenses", { params }),
+  createExpense: (payload) =>
+    apiRequest("/expenses", { method: "POST", body: payload }),
+  deleteExpense: (id) => apiRequest(`/expenses/${id}`, { method: "DELETE" }),
 };
