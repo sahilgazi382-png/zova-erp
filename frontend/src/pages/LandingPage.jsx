@@ -15,13 +15,13 @@ const FEATURES = [
   {
     title: "Global Tax Invoicing & A4 PDF",
     description:
-      "Support GST (split CGST/SGST or IGST), VAT, Sales Tax, or tax-free invoicing across 8 currencies with crisp A4 PDF prints.",
+      "Support GST, VAT, Sales Tax, or tax-free invoicing across 8 currencies with branded A4 PDF prints, bank details, and IBAN/SWIFT headers.",
     icon: FileText,
   },
   {
     title: "Inventory & Tax Slabs",
     description:
-      "Track stock levels with unique SKUs, HSN/tax codes, audit-logged stock movements, and low-stock thresholds.",
+      "Track stock levels with unique SKUs, product/tax codes, audit-logged stock movements, and low-stock thresholds.",
     icon: Package,
   },
   {
@@ -37,15 +37,15 @@ const FEATURES = [
     icon: FileSpreadsheet,
   },
   {
-    title: "Payments, Expenses & CSV Exports",
+    title: "Payments, Expenses & Reports",
     description:
-      "Log UPI, card, cash, or bank transfers, record operating overheads, view net profit, and export accountant-ready CSVs.",
+      "Log bank transfers, IBAN/SWIFT wires, cards, cash, or digital payments, record overheads, monitor net profit, and export tax-compliant reports.",
     icon: Wallet,
   },
   {
     title: "Multi-Tenant Team Roles",
     description:
-      "Strict row-level tenant isolation per workspace. Invite staff or co-admins within your active seat limit.",
+      "Strict row-level tenant isolation per workspace. Assign owner, admin, accountant, sales, inventory, or viewer roles with full audit logs.",
     icon: ShieldCheck,
   },
 ];
@@ -56,7 +56,7 @@ const PLANS = [
     priceINR: "₹0",
     priceUSD: "$0",
     period: "/mo",
-    tagline: "Everything required to start billing with GST or VAT.",
+    tagline: "Everything required to start billing globally with GST, VAT, or Sales Tax.",
     cta: "Start Free Trial",
     highlighted: false,
     perks: [
@@ -78,7 +78,7 @@ const PLANS = [
     badge: "Popular",
     perks: [
       "Up to 15 team members",
-      "GSTR-1 & global sales CSV exports",
+      "Tax-compliant sales CSV exports",
       "Output vs Input tax credit tracking",
       "Expense & net profit reporting",
       "Priority email & support",
@@ -94,9 +94,9 @@ const PLANS = [
     highlighted: false,
     perks: [
       "Up to 50 team members",
-      "Dedicated onboarding support",
-      "Custom invoice terms & series",
-      "Full stock & payment audit history",
+      "Granular RBAC, API keys & audit logs",
+      "Branded invoices, bank & IBAN/SWIFT details",
+      "Full stock, payment & JSON backup history",
       "Multi-currency & tax regime controls",
     ],
   },
@@ -146,17 +146,17 @@ export function LandingPage() {
             <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#111113] border border-[#27272a] text-[11px] font-medium text-zinc-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Indian GST Billing, Inventory &amp; Accounting</span>
+                <span>Global ERP · Billing, Inventory &amp; Accounting</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-zinc-50 leading-[1.1]">
-                Financial operations software built for Indian businesses.
+                Financial operations software built for global businesses.
               </h1>
 
               <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
-                Generate compliant CGST/SGST and IGST invoices, automate stock-in from
-                purchase bills, track UPI payments, monitor net profit, and export
-                GSTR-1 CSVs from one fast, isolated workspace.
+                Generate compliant GST, VAT, and sales tax invoices in any currency,
+                automate stock-in from purchase bills, track payments, monitor net profit,
+                and export audit-ready reports from one fast, isolated workspace.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
@@ -184,7 +184,7 @@ export function LandingPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
-                  Mobile &amp; desktop ready
+                  Multi-currency &amp; tax ready
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
@@ -199,7 +199,7 @@ export function LandingPage() {
                 <div className="flex items-center justify-between px-5 py-3.5 bg-[#141417] border-b border-[#27272a]">
                   <div>
                     <div className="text-[11px] text-zinc-500 font-medium">
-                      Tax Invoice
+                      Multi-Currency Tax Invoice
                     </div>
                     <div className="font-mono text-sm font-medium text-zinc-100 tabular-nums mt-0.5">
                       INV-20261231-0042
@@ -215,13 +215,13 @@ export function LandingPage() {
                     <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3">
                       <div className="text-[11px] text-zinc-500">Net Profit</div>
                       <div className="font-mono text-base font-semibold text-zinc-100 mt-1 tabular-nums">
-                        ₹1,24,800
+                        $14,820
                       </div>
                     </div>
                     <div className="rounded-md bg-[#18181b] border border-[#27272a] p-3">
-                      <div className="text-[11px] text-zinc-500">GST Payable</div>
+                      <div className="text-[11px] text-zinc-500">Tax Payable</div>
                       <div className="font-mono text-base font-semibold text-zinc-100 mt-1 tabular-nums">
-                        ₹18,450
+                        $2,220
                       </div>
                     </div>
                   </div>
@@ -229,24 +229,24 @@ export function LandingPage() {
                   <div className="rounded-md border border-[#27272a] divide-y divide-[#27272a]/70 text-xs">
                     <div className="flex justify-between px-3 py-2 text-zinc-300">
                       <span>Taxable Subtotal</span>
-                      <span className="font-mono tabular-nums">₹50,000.00</span>
+                      <span className="font-mono tabular-nums">$10,000.00</span>
                     </div>
                     <div className="flex justify-between px-3 py-2 text-zinc-400">
-                      <span>CGST (9%)</span>
-                      <span className="font-mono tabular-nums">₹4,500.00</span>
+                      <span>GST / VAT / Sales Tax (18%)</span>
+                      <span className="font-mono tabular-nums">$1,800.00</span>
                     </div>
                     <div className="flex justify-between px-3 py-2 text-zinc-400">
-                      <span>SGST (9%)</span>
-                      <span className="font-mono tabular-nums">₹4,500.00</span>
+                      <span>Settlement</span>
+                      <span className="font-mono text-zinc-300">Bank / IBAN / SWIFT</span>
                     </div>
                     <div className="flex justify-between px-3 py-2.5 bg-[#141417] text-zinc-100 font-medium">
-                      <span>Grand Total</span>
-                      <span className="font-mono tabular-nums">₹59,000.00</span>
+                      <span>Grand Total (USD)</span>
+                      <span className="font-mono tabular-nums">$11,800.00</span>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                    <span>State 09 → State 09 (Intra-State)</span>
+                    <span>US · UK · EU · UAE · IN · SG</span>
                     <span className="font-mono text-zinc-400">A4 PDF Ready</span>
                   </div>
                 </div>
@@ -265,8 +265,8 @@ export function LandingPage() {
               Everything your business runs on
             </h2>
             <p className="text-sm text-zinc-400 mt-1.5">
-              Connect sales, purchases, stock movements, GST taxes, and team roles inside
-              one structured system.
+              Connect sales, purchases, stock movements, multi-regime taxes, and team roles
+              inside one structured system.
             </p>
           </div>
 
@@ -398,7 +398,7 @@ export function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-zinc-300">ZOVA ERP</span>
-            <span>• GST Billing, Inventory &amp; Accounting</span>
+            <span>• Global Billing, Inventory &amp; Accounting</span>
           </div>
           <div className="flex items-center gap-5">
             <Link to="/login" className="hover:text-zinc-200 transition-colors">
