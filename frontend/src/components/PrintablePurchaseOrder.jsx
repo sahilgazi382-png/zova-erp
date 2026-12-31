@@ -74,6 +74,12 @@ export function PrintablePurchaseOrder({ order, company }) {
               <span className="font-semibold text-slate-600">Date:</span>
               <span className="font-mono">{fmtDate(order.created_at)}</span>
             </div>
+            {order.agreement_number && (
+              <div className="flex justify-between">
+                <span className="font-semibold text-slate-600">Agreement Ref:</span>
+                <span className="font-mono">{order.agreement_number}</span>
+              </div>
+            )}
             {order.expected_delivery_date && (
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-600">Expected Delivery:</span>
@@ -92,6 +98,22 @@ export function PrintablePurchaseOrder({ order, company }) {
             </div>
           </div>
         </section>
+
+        {order.is_dropship && (
+          <section className="my-3 border border-slate-400 rounded-md p-3 bg-slate-50 text-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+              Dropship — Deliver Directly To Customer
+            </div>
+            {order.customer_name && (
+              <div className="font-bold text-slate-900 mt-0.5">{order.customer_name}</div>
+            )}
+            {order.dropship_address && (
+              <div className="text-slate-700 whitespace-pre-line mt-0.5">
+                {order.dropship_address}
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="py-4">
           <table className="w-full text-xs border-collapse">
@@ -139,10 +161,17 @@ export function PrintablePurchaseOrder({ order, company }) {
                 <p className="text-slate-700 whitespace-pre-line mt-1">{order.notes}</p>
               </div>
             )}
-            {order.approved_by_name && (
-              <div className="inline-block border-2 border-emerald-700 text-emerald-800 rounded px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider">
-                Approved by {order.approved_by_name}
-                {order.approved_at ? ` • ${fmtDate(order.approved_at)}` : ""}
+            {(order.approved_by_name || (order.approval_steps || []).some((s) => s.status === "approved")) && (
+              <div className="inline-block border-2 border-emerald-700 text-emerald-800 rounded px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider space-y-0.5">
+                <div>Approved</div>
+                {(order.approval_steps || []).filter((s) => s.status === "approved").map((s, idx) => (
+                  <div key={idx} className="font-mono font-semibold">
+                    {s.required_role}: {s.approved_by}
+                  </div>
+                ))}
+                {!((order.approval_steps || []).some((s) => s.status === "approved")) && order.approved_by_name && (
+                  <div className="font-mono">{order.approved_by_name}</div>
+                )}
               </div>
             )}
           </div>

@@ -1615,10 +1615,15 @@ class ProcurementOrderCreate(BaseModel):
     payment_terms: Optional[str] = Field(default=None, max_length=120)
     landed_cost_estimate: Decimal = Field(default=Decimal("0.00"), ge=0)
     approval_limit: Optional[Decimal] = Field(default=None, ge=0)
+    agreement_id: Optional[UUID] = None
+    is_dropship: bool = False
+    customer_id: Optional[UUID] = None
+    dropship_address: Optional[str] = Field(default=None, max_length=500)
+    linked_invoice_id: Optional[UUID] = None
     notes: Optional[str] = Field(default=None, max_length=1000)
     items: list[ProcurementItemCreate] = Field(..., min_length=1)
 
-    @field_validator("notes", "payment_terms", "expected_delivery_date", "currency_code")
+    @field_validator("notes", "payment_terms", "expected_delivery_date", "currency_code", "dropship_address")
     @classmethod
     def strip_opt(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -1714,6 +1719,15 @@ class ProcurementOrderResponse(BaseModel):
     created_by_name: Optional[str] = None
     approved_by_name: Optional[str] = None
     approved_at: Optional[str] = None
+    agreement_id: Optional[str] = None
+    agreement_number: Optional[str] = None
+    is_dropship: bool = False
+    customer_id: Optional[str] = None
+    customer_name: Optional[str] = None
+    dropship_address: Optional[str] = None
+    linked_invoice_id: Optional[str] = None
+    budget_status: Literal["within_budget", "warning", "exceeded"] = "within_budget"
+    approval_steps: list[dict] = Field(default_factory=list)
     created_at: str
     updated_at: str
     match_status: Literal["matched", "qty_mismatch", "pending_receipt"] = "pending_receipt"
@@ -1757,6 +1771,162 @@ class ReorderSuggestionResponse(BaseModel):
     preferred_supplier_name: Optional[str] = None
     estimated_unit_price: float
     lead_time_days: Optional[int] = None
+
+
+# =========================================================
+# Stage 15.1: Enterprise Odoo Purchases Pack
+# =========================================================
+
+
+class PurchaseAgreementItemCreate(BaseModel):
+    product_id: UUID
+    target_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit_price: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    tax_rate: Decimal = Field(default=Decimal("18.00"), ge=0, le=100)
+
+
+class PurchaseAgreementCreate(BaseModel):
+    agreement_type: Literal["blanket", "tender"] = "blanket"
+    title: str = Field(..., min_length=2, max_length=180)
+    supplier_id: Optional[UUID] = None
+    valid_from: Optional[str] = Field(default=None, max_length=32)
+    valid_until: Optional[str] = Field(default=None, max_length=32)
+    payment_terms: Optional[str] = Field(default=None, max_length=120)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    items: list[PurchaseAgreementItemCreate] = Field(..., min_length=1)
+
+
+class PurchaseAgreementItemResponse(BaseModel):
+    product_id: str
+    description: str
+    target_qty: float
+    ordered_qty: float = 0.0
+    remaining_qty: float = 0.0
+    unit_price: float
+    tax_rate: float
+
+
+class PurchaseAgreementResponse(BaseModel):
+    id: str
+    agreement_number: str
+    agreement_type: Literal["blanket", "tender"]
+    title: str
+    status: Literal["open", "awarded", "closed"] = "open"
+    supplier_id: Optional[str] = None
+    supplier_name: Optional[str] = None
+    valid_from: Optional[str] = None
+    valid_until: Optional[str] = None
+    payment_terms: Optional[str] = None
+    notes: Optional[str] = None
+    winning_order_id: Optional[str] = None
+    linked_order_ids: list[str] = Field(default_factory=list)
+    created_at: str
+    items: list[PurchaseAgreementItemResponse] = Field(default_factory=list)
+
+
+class AgreementCompareResponse(BaseModel):
+    agreement_id: str
+    agreement_number: str
+    title: str
+    best_price_order_id: Optional[str] = None
+    fastest_delivery_order_id: Optional[str] = None
+    quotes: list[dict] = Field(default_factory=list)
+
+
+class AgreementCreatePoRequest(BaseModel):
+    winning_order_id: Optional[UUID] = None
+    supplier_id: Optional[UUID] = None
+    quantities: dict[str, Decimal] = Field(default_factory=dict)
+    expected_delivery_date: Optional[str] = Field(default=None, max_length=32)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class ApprovalTierRule(BaseModel):
+    min_amount: Decimal = Field(..., ge=0)
+    required_role: Literal["admin", "owner"]
+
+
+class ApprovalRulesUpsertRequest(BaseModel):
+    tiers: list[ApprovalTierRule] = Field(default_factory=list)
+    monthly_budget_cap: Optional[Decimal] = Field(default=None, ge=0)
+    warning_pct: int = Field(default=80, ge=10, le=100)
+
+
+class ApprovalRulesResponse(BaseModel):
+    tiers: list[dict] = Field(default_factory=list)
+    monthly_budget_cap: Optional[float] = None
+    warning_pct: int = 80
+    this_month_spend: float = 0.0
+    budget_used_pct: Optional[float] = None
+
+
+class ChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    url: Optional[str] = Field(default=None, max_length=250000)
+    mime_type: Optional[str] = Field(default=None, max_length=100)
+
+
+class ChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "activity", "attachment"] = "note"
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[ChatterAttachment] = None
+
+
+class ChatterEntryResponse(BaseModel):
+    id: str
+    entry_type: str
+    message: str
+    author_name: Optional[str] = None
+    attachment: Optional[dict] = None
+    created_at: str
+
+
+class PurchaseAnalyticsResponse(BaseModel):
+    total_spend: float = 0.0
+    this_month_spend: float = 0.0
+    monthly_budget_cap: Optional[float] = None
+    budget_used_pct: Optional[float] = None
+    total_orders: int = 0
+    on_time_delivery_pct: Optional[float] = None
+    avg_lead_time_days: Optional[float] = None
+    monthly_spend: list[dict] = Field(default_factory=list)
+    top_suppliers: list[dict] = Field(default_factory=list)
+    top_products: list[dict] = Field(default_factory=list)
+    category_spend: list[dict] = Field(default_factory=list)
+    price_variances: list[dict] = Field(default_factory=list)
+
+
+class RecurringPoCreateRequest(BaseModel):
+    id: Optional[UUID] = None
+    name: str = Field(..., min_length=2, max_length=150)
+    supplier_id: UUID
+    frequency: Literal["weekly", "monthly", "quarterly"] = "monthly"
+    next_run_date: str = Field(..., min_length=10, max_length=10)
+    payment_terms: Optional[str] = Field(default="Net 30", max_length=120)
+    notes: Optional[str] = Field(default=None, max_length=500)
+    active: bool = True
+    items: list[ProcurementItemCreate] = Field(..., min_length=1)
+
+
+class RecurringPoResponse(BaseModel):
+    id: str
+    name: str
+    supplier_id: str
+    supplier_name: Optional[str] = None
+    frequency: Literal["weekly", "monthly", "quarterly"]
+    next_run_date: str
+    last_run_date: Optional[str] = None
+    payment_terms: Optional[str] = None
+    notes: Optional[str] = None
+    active: bool = True
+    created_count: int = 0
+    items: list[dict] = Field(default_factory=list)
+
+
+class RecurringRunDueResponse(BaseModel):
+    generated_count: int = 0
+    generated_orders: list[dict] = Field(default_factory=list)
+
 
 
 

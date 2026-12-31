@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
+  BarChart3,
   BookOpen,
+  CalendarClock,
   CheckCircle2,
   Edit3,
   Eye,
+  FileSpreadsheet,
   FileText,
   Loader2,
   Mail,
@@ -29,6 +32,9 @@ import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { InvoiceStatusBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
 import { ProcurementTab } from "../components/ProcurementTab";
+import { PurchaseAgreementsTab } from "../components/PurchaseAgreementsTab";
+import { PurchaseAnalyticsTab } from "../components/PurchaseAnalyticsTab";
+import { RecurringPosTab } from "../components/RecurringPosTab";
 import { VendorPricelistsTab } from "../components/VendorPricelistsTab";
 import { ReorderSuggestionsTab } from "../components/ReorderSuggestionsTab";
 import { GST_RATES, INDIAN_STATES, getStateLabel } from "../constants/indianStates";
@@ -402,17 +408,20 @@ export function PurchasesPage() {
       <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
         {[
           { id: "orders", label: "RFQs & POs", icon: FileText },
+          { id: "agreements", label: "Agreements", icon: FileSpreadsheet },
           { id: "bills", label: `Vendor Bills (${bills.length})`, icon: ShoppingBag },
           { id: "suppliers", label: `Suppliers (${suppliers.length})`, icon: Truck },
-          { id: "pricelists", label: "Vendor Pricelists", icon: Tag },
-          { id: "reorder", label: "Low Stock / Reorder", icon: AlertTriangle },
+          { id: "pricelists", label: "Pricelists", icon: Tag },
+          { id: "reorder", label: "Reorder", icon: AlertTriangle },
+          { id: "recurring", label: "Recurring", icon: CalendarClock },
+          { id: "analytics", label: "Analytics", icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             id={`purchases-tab-${id}`}
             onClick={() => setActiveTab(id)}
-            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md transition-colors min-h-[38px] ${
+            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors min-h-[36px] ${
               activeTab === id
                 ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
                 : "text-zinc-400 hover:text-zinc-200 border border-transparent"
@@ -430,6 +439,20 @@ export function PurchasesPage() {
           products={products}
           prefillRfq={prefillRfq}
           onPrefillConsumed={() => setPrefillRfq(null)}
+          onChanged={loadAll}
+        />
+      ) : activeTab === "agreements" ? (
+        <PurchaseAgreementsTab
+          suppliers={suppliers}
+          products={products}
+          onChanged={loadAll}
+        />
+      ) : activeTab === "analytics" ? (
+        <PurchaseAnalyticsTab />
+      ) : activeTab === "recurring" ? (
+        <RecurringPosTab
+          suppliers={suppliers}
+          products={products}
           onChanged={loadAll}
         />
       ) : activeTab === "pricelists" ? (

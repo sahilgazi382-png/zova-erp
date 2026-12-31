@@ -693,4 +693,32 @@ export const api = {
   saveVendorPricelist: (payload) =>
     apiRequest("/procurement/vendor-pricelists", { method: "POST", body: payload }),
   getReorderSuggestions: () => apiRequest("/procurement/reorder-suggestions"),
+
+  // Stage 15.1: Enterprise Purchases Pack
+  listPurchaseAgreements: () => apiRequest("/procurement/agreements"),
+  createPurchaseAgreement: (payload) =>
+    apiRequest("/procurement/agreements", { method: "POST", body: payload }),
+  compareAgreementQuotes: (agreementId) =>
+    apiRequest(`/procurement/agreements/${agreementId}/compare`),
+  createPoFromAgreement: (agreementId, payload) =>
+    apiRequest(`/procurement/agreements/${agreementId}/create-po`, {
+      method: "POST",
+      body: payload,
+    }),
+  getApprovalRules: () => apiRequest("/procurement/approval-rules"),
+  saveApprovalRules: (payload) =>
+    apiRequest("/procurement/approval-rules", { method: "POST", body: payload }),
+  getOrderChatter: (orderId) =>
+    apiRequest(`/procurement/orders/${orderId}/chatter`),
+  postOrderChatter: (orderId, payload) =>
+    apiRequest(`/procurement/orders/${orderId}/chatter`, {
+      method: "POST",
+      body: payload,
+    }),
+  getPurchaseAnalytics: () => apiRequest("/procurement/analytics"),
+  listRecurringPos: () => apiRequest("/procurement/recurring"),
+  saveRecurringPo: (payload) =>
+    apiRequest("/procurement/recurring", { method: "POST", body: payload }),
+  runDueRecurringPos: () =>
+    apiRequest("/procurement/recurring/run-due", { method: "POST" }),
 };
