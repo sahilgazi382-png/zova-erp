@@ -1,0 +1,119 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  api,
+  clearAuthStorage,
+  getStoredProfile,
+  getStoredToken,
+  setStoredProfile,
+  setStoredToken,
+  setUnauthorizedHandler,
+} from "../api";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => getStoredToken());
+  const [profile, setProfile] = useState(() => getStoredProfile());
+  const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
+
+  const logout = useCallback(() => {
+    clearAuthStorage();
+    setToken("");
+    setProfile(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!getStoredToken()) {
+      setLoading(false);
+      return null;
+    }
+    try {
+      const data = await api.me();
+      setProfile(data);
+      setStoredProfile(data);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      refreshProfile();
+    } else {
+      setLoading(false);
+    }
+  }, [token, refreshProfile]);
+
+  const handleAuthSuccess = useCallback((data) => {
+    const nextToken = data.access_token;
+    const nextProfile = {
+      user: data.user,
+      company: data.company,
+      subscription: data.subscription || null,
+    };
+    setStoredToken(nextToken);
+    setStoredProfile(nextProfile);
+    setToken(nextToken);
+    setProfile(nextProfile);
+    setLoading(false);
+    return nextProfile;
+  }, []);
+
+  const login = useCallback(
+    async (credentials) => {
+      const data = await api.login(credentials);
+      return handleAuthSuccess(data);
+    },
+    [handleAuthSuccess]
+  );
+
+  const signup = useCallback(
+    async (payload) => {
+      const data = await api.signup(payload);
+      return handleAuthSuccess(data);
+    },
+    [handleAuthSuccess]
+  );
+
+  const user = profile?.user || null;
+  const company = profile?.company || null;
+  const subscription = profile?.subscription || null;
+  const isAuthenticated = Boolean(token && user);
+  const isAdmin = user?.role === "admin";
+
+  return (
+    <AuthContext.Provider
+      value={{
+        token,
+        user,
+        company,
+        subscription,
+        isAuthenticated,
+        isAdmin,
+        loading,
+        login,
+        signup,
+        logout,
+        refreshProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+  return ctx;
+}

@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background-color: #060a10;
+    color: #f1f5f9;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 70% 45% at 15% -10%, rgba(16, 185, 129, 0.14), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 95% 5%, rgba(14, 165, 233, 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-obsidian-900/70 backdrop-blur-xl border border-slate-700/40 rounded-2xl shadow-glass;
+  }
+
+  .glass-card {
+    @apply bg-obsidian-850/65 backdrop-blur-md border border-slate-700/35 rounded-2xl transition-colors duration-200;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl bg-obsidian-950/75 border border-slate-700/60 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-all duration-150 focus:outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] px-4 py-2.5 text-sm font-semibold text-obsidian-950 shadow-glow transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 active:scale-[0.99] border border-slate-700/60 px-4 py-2.5 text-sm font-medium text-slate-100 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-3.5 py-2 text-sm font-medium text-rose-300 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .label-text {
+    @apply block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth safe-area bottom padding for Android/iOS home indicators */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
