@@ -257,4 +257,11 @@ export const api = {
   createExpense: (payload) =>
     apiRequest("/expenses", { method: "POST", body: payload }),
   deleteExpense: (id) => apiRequest(`/expenses/${id}`, { method: "DELETE" }),
+
+  // Team
+  listTeam: () => apiRequest("/team"),
+  createTeamMember: (payload) =>
+    apiRequest("/team", { method: "POST", body: payload }),
+  updateTeamMember: (id, payload) =>
+    apiRequest(`/team/${id}`, { method: "PATCH", body: payload }),
 };

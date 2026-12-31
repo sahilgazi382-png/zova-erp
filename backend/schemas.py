@@ -803,3 +803,42 @@ class ExpenseResponse(BaseModel):
     updated_at: Optional[str] = None
 
 
+class TeamMemberCreate(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    role: Literal["admin", "staff"] = "staff"
+
+    @field_validator("full_name")
+    @classmethod
+    def strip_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Full name cannot be blank")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class TeamMemberUpdate(BaseModel):
+    role: Optional[Literal["admin", "staff"]] = None
+    is_active: Optional[bool] = None
+
+
+class TeamMemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    company_id: str
+    email: str
+    full_name: Optional[str] = None
+    role: str
+    is_active: bool
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+

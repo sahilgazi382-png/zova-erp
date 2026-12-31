@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./components/Toast";
 import { Layout } from "./components/Layout";
+import { LandingPage } from "./pages/LandingPage";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProductsPage } from "./pages/ProductsPage";
@@ -11,27 +12,34 @@ import { PurchasesPage } from "./pages/PurchasesPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-center space-y-3">
+        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold mx-auto animate-pulse">
+          Z
+        </div>
+        <p className="text-xs text-slate-400 font-medium">Loading ZOVA ERP...</p>
+      </div>
+    </div>
+  );
+}
+
 function RequireAuth({ children }) {
   const { isAuthenticated, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-extrabold mx-auto animate-pulse">
-            Z
-          </div>
-          <p className="text-xs text-slate-400 font-medium">Loading ZOVA ERP...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
+  if (loading) return <LoadingScreen />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return children;
+}
+
+function HomeGate() {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) return <LoadingScreen />;
+  if (!isAuthenticated) return <LandingPage />;
+
+  return <Layout />;
 }
 
 export default function App() {
@@ -42,6 +50,12 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />
+
+            {/* Public Landing Page when logged out, Dashboard inside Layout when logged in */}
+            <Route path="/" element={<HomeGate />}>
+              <Route index element={<DashboardPage />} />
+            </Route>
+
             <Route
               element={
                 <RequireAuth>
@@ -49,7 +63,6 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route path="/" element={<DashboardPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
@@ -57,6 +70,7 @@ export default function App() {
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
