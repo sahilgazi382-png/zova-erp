@@ -1,14 +1,29 @@
+import logging
 import os
-from functools import lru_cache
+import re
+import secrets
+from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from supabase import Client, create_client
+
+from auth import create_auth_client, get_current_user, get_supabase_client
+from schemas import (
+    AuthResponse,
+    CompanyInfo,
+    LoginRequest,
+    MeResponse,
+    SignupRequest,
+    SubscriptionInfo,
+    UserProfile,
+)
 
 load_dotenv()
 
-app = FastAPI(title="ZOVA ERP API", version="0.1.0")
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="ZOVA ERP API", version="0.2.0")
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
@@ -22,13 +37,127 @@ app.add_middleware(
 )
 
 
-@lru_cache(maxsize=1)
-def get_supabase_client() -> Client:
-    url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-    if not url or not key:
-        raise RuntimeError("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY")
-    return create_client(url, key)
+def _slugify(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    slug = slug[:48].rstrip("-")
+    return slug or "company"
+
+
+def _is_unique_violation(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    message = str(exc).lower()
+    return code == "23505" or "duplicate key" in message or "unique constraint" in message
+
+
+def _is_existing_user_error(exc: Exception) -> bool:
+    status_code = getattr(exc, "status", None)
+    message = str(exc).lower()
+    return (
+        status_code == 422
+        and ("already" in message or "exists" in message)
+        or "already been registered" in message
+        or "already registered" in message
+        or "user already exists" in message
+    )
+
+
+def _build_company_info(row: dict) -> CompanyInfo:
+    return CompanyInfo(
+        id=str(row["id"]),
+        name=row["name"],
+        slug=row["slug"],
+        is_active=bool(row.get("is_active", True)),
+    )
+
+
+def _build_subscription_info(row: Optional[dict]) -> Optional[SubscriptionInfo]:
+    if not row:
+        return None
+    return SubscriptionInfo(
+        id=str(row["id"]),
+        plan=row["plan"],
+        status=row["status"],
+        max_users=int(row["max_users"]),
+        current_period_start=str(row["current_period_start"]) if row.get("current_period_start") else None,
+        current_period_end=str(row["current_period_end"]) if row.get("current_period_end") else None,
+    )
+
+
+def _create_company_with_unique_slug(admin_client, company_name: str) -> dict:
+    base_slug = _slugify(company_name)
+    candidate = base_slug
+
+    for attempt in range(6):
+        if attempt > 0:
+            candidate = f"{base_slug}-{secrets.token_hex(3)}"
+
+        existing = (
+            admin_client.table("companies")
+            .select("id")
+            .eq("slug", candidate)
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            continue
+
+        try:
+            res = (
+                admin_client.table("companies")
+                .insert(
+                    {
+                        "name": company_name,
+                        "slug": candidate,
+                        "is_active": True,
+                    }
+                )
+                .execute()
+            )
+        except Exception as exc:
+            if _is_unique_violation(exc) and attempt < 5:
+                continue
+            raise
+
+        if not res.data:
+            raise RuntimeError("Failed to create company record")
+        return res.data[0]
+
+    raise RuntimeError("Could not generate a unique company slug")
+
+
+def _fetch_company_and_subscription(
+    admin_client, company_id: str
+) -> tuple[CompanyInfo, Optional[SubscriptionInfo]]:
+    company_res = (
+        admin_client.table("companies")
+        .select("id, name, slug, is_active")
+        .eq("id", company_id)
+        .limit(1)
+        .execute()
+    )
+    company_rows = company_res.data or []
+    if not company_rows:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Company not found",
+        )
+    company_row = company_rows[0]
+    if not company_row.get("is_active", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Company account is inactive",
+        )
+
+    sub_res = (
+        admin_client.table("subscriptions")
+        .select("id, plan, status, max_users, current_period_start, current_period_end")
+        .eq("company_id", company_id)
+        .limit(1)
+        .execute()
+    )
+    sub_rows = sub_res.data or []
+    subscription = _build_subscription_info(sub_rows[0] if sub_rows else None)
+    return _build_company_info(company_row), subscription
 
 
 @app.get("/")
@@ -51,3 +180,228 @@ def health_db():
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Database check failed: {exc}") from exc
+
+
+@app.post("/auth/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def signup(payload: SignupRequest):
+    try:
+        admin_client = get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    created_auth_user_id: Optional[str] = None
+    created_company_id: Optional[str] = None
+
+    try:
+        auth_res = admin_client.auth.admin.create_user(
+            {
+                "email": payload.email,
+                "password": payload.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": payload.full_name},
+            }
+        )
+        auth_user = getattr(auth_res, "user", None)
+        if auth_user is None or not getattr(auth_user, "id", None):
+            raise RuntimeError("Supabase Auth did not return a user ID")
+        created_auth_user_id = str(auth_user.id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if _is_existing_user_error(exc):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists",
+            ) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Could not create auth user: {exc}",
+        ) from exc
+
+    try:
+        company_row = _create_company_with_unique_slug(admin_client, payload.company_name)
+        created_company_id = str(company_row["id"])
+
+        user_res = (
+            admin_client.table("users")
+            .insert(
+                {
+                    "id": created_auth_user_id,
+                    "company_id": created_company_id,
+                    "email": payload.email,
+                    "full_name": payload.full_name,
+                    "role": "admin",
+                    "is_active": True,
+                }
+            )
+            .execute()
+        )
+        if not user_res.data:
+            raise RuntimeError("Failed to create user profile")
+        user_row = user_res.data[0]
+
+        sub_res = (
+            admin_client.table("subscriptions")
+            .insert(
+                {
+                    "company_id": created_company_id,
+                    "plan": "free",
+                    "status": "trialing",
+                    "max_users": 5,
+                }
+            )
+            .execute()
+        )
+        if not sub_res.data:
+            raise RuntimeError("Failed to create initial subscription")
+        sub_row = sub_res.data[0]
+
+        auth_client = create_auth_client()
+        sign_in_res = auth_client.auth.sign_in_with_password(
+            {"email": payload.email, "password": payload.password}
+        )
+        session = getattr(sign_in_res, "session", None)
+        if session is None or not getattr(session, "access_token", None):
+            raise RuntimeError("Failed to create session after signup")
+
+        return AuthResponse(
+            access_token=session.access_token,
+            refresh_token=getattr(session, "refresh_token", None),
+            token_type=getattr(session, "token_type", None) or "bearer",
+            expires_in=getattr(session, "expires_in", None),
+            user=UserProfile(
+                id=str(user_row["id"]),
+                company_id=str(user_row["company_id"]),
+                email=user_row["email"],
+                full_name=user_row.get("full_name"),
+                role=user_row["role"],
+                is_active=bool(user_row.get("is_active", True)),
+            ),
+            company=_build_company_info(company_row),
+            subscription=_build_subscription_info(sub_row),
+        )
+    except HTTPException as exc:
+        _rollback_signup(admin_client, created_company_id, created_auth_user_id)
+        raise exc
+    except Exception as exc:
+        _rollback_signup(admin_client, created_company_id, created_auth_user_id)
+        if _is_unique_violation(exc):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account or company with those details already exists",
+            ) from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Signup failed and was rolled back: {exc}",
+        ) from exc
+
+
+def _rollback_signup(
+    admin_client, company_id: Optional[str], auth_user_id: Optional[str]
+) -> None:
+    if company_id:
+        try:
+            # ON DELETE CASCADE removes associated public.users and public.subscriptions rows.
+            admin_client.table("companies").delete().eq("id", company_id).execute()
+        except Exception as cleanup_exc:
+            logger.error("Failed to roll back company %s: %s", company_id, cleanup_exc)
+
+    if auth_user_id:
+        try:
+            admin_client.auth.admin.delete_user(auth_user_id)
+        except Exception as cleanup_exc:
+            logger.error("Failed to roll back auth user %s: %s", auth_user_id, cleanup_exc)
+
+
+@app.post("/auth/login", response_model=AuthResponse)
+def login(payload: LoginRequest):
+    try:
+        auth_client = create_auth_client()
+        admin_client = get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    try:
+        sign_in_res = auth_client.auth.sign_in_with_password(
+            {"email": payload.email, "password": payload.password}
+        )
+        session = getattr(sign_in_res, "session", None)
+        auth_user = getattr(sign_in_res, "user", None)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        ) from exc
+
+    if session is None or not getattr(session, "access_token", None) or auth_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+    profile_res = (
+        admin_client.table("users")
+        .select("id, company_id, role, email, full_name, is_active")
+        .eq("id", str(auth_user.id))
+        .limit(1)
+        .execute()
+    )
+    profile_rows = profile_res.data or []
+    if not profile_rows:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User profile not found",
+        )
+    profile_row = profile_rows[0]
+    if not profile_row.get("is_active", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is inactive",
+        )
+
+    company, subscription = _fetch_company_and_subscription(
+        admin_client, str(profile_row["company_id"])
+    )
+
+    return AuthResponse(
+        access_token=session.access_token,
+        refresh_token=getattr(session, "refresh_token", None),
+        token_type=getattr(session, "token_type", None) or "bearer",
+        expires_in=getattr(session, "expires_in", None),
+        user=UserProfile(
+            id=str(profile_row["id"]),
+            company_id=str(profile_row["company_id"]),
+            email=profile_row["email"],
+            full_name=profile_row.get("full_name"),
+            role=profile_row["role"],
+            is_active=bool(profile_row.get("is_active", True)),
+        ),
+        company=company,
+        subscription=subscription,
+    )
+
+
+@app.get("/auth/me", response_model=MeResponse)
+def me(current_user: UserProfile = Depends(get_current_user)):
+    try:
+        admin_client = get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    company, subscription = _fetch_company_and_subscription(
+        admin_client, current_user.company_id
+    )
+    return MeResponse(
+        user=current_user,
+        company=company,
+        subscription=subscription,
+    )
