@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from auth import create_auth_client, get_current_user, get_supabase_client, require_admin
 from routers.accounting import router as accounting_router
+from routers.billing import router as billing_router
 from routers.customers import router as customers_router
 from routers.enterprise import log_audit_event, router as enterprise_router
 from routers.expenses import router as expenses_router
@@ -45,7 +46,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="1.9.0")
+app = FastAPI(title="ZOVA ERP API", version="2.0.0")
 
 
 @app.exception_handler(Exception)
@@ -101,6 +102,7 @@ app.include_router(accounting_router)
 app.include_router(hr_router)
 app.include_router(team_router)
 app.include_router(enterprise_router)
+app.include_router(billing_router)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]

@@ -161,6 +161,7 @@ const INVALIDATION_MAP = {
   "/expenses": ["/expenses", "/reports", "/accounting"],
   "/accounting": ["/accounting", "/ledger", "/reports", "/dashboard"],
   "/hr": ["/hr", "/accounting", "/ledger", "/dashboard"],
+  "/billing": ["/billing", "/auth/me", "/dashboard"],
   "/auth": ["/auth/me"],
   "/team": ["/team"],
   "/enterprise": ["/enterprise"],
@@ -889,4 +890,18 @@ export const api = {
   postHrChatter: (entityId, payload) =>
     apiRequest(`/hr/chatter/${entityId}`, { method: "POST", body: payload }),
   getHrAnalytics: (params) => apiRequest("/hr/analytics", { params }),
+
+  // Stage 20: SaaS Subscriptions & Billing
+  getBillingPlans: () => apiRequest("/billing/plans", { auth: false }),
+  getBillingSubscription: () => apiRequest("/billing/subscription"),
+  getBillingEntitlements: () => apiRequest("/billing/entitlements"),
+  createBillingCheckout: (payload) =>
+    apiRequest("/billing/checkout/create", { method: "POST", body: payload }),
+  verifyBillingCheckout: (payload) =>
+    apiRequest("/billing/checkout/verify", { method: "POST", body: payload }),
+  cancelBillingSubscription: (payload = { immediate: false }) =>
+    apiRequest("/billing/subscription/cancel", { method: "POST", body: payload }),
+  resumeBillingSubscription: () =>
+    apiRequest("/billing/subscription/resume", { method: "POST" }),
+  getBillingInvoices: () => apiRequest("/billing/invoices"),
 };

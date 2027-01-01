@@ -2913,6 +2913,41 @@ class HrChatterPostRequest(BaseModel):
     attachment: Optional[HrChatterAttachment] = None
 
 
+# =========================================================
+# Stage 20: SaaS Subscriptions & Billing (v2.0.0)
+# =========================================================
+
+BillingPlanId = Literal["free", "pro", "business"]
+BillingCycle = Literal["monthly", "annual"]
+BillingCurrency = Literal["INR", "USD"]
+BillingProvider = Literal["razorpay", "stripe"]
+
+
+class BillingCheckoutCreateRequest(BaseModel):
+    plan_id: BillingPlanId
+    billing_cycle: BillingCycle = "monthly"
+    currency: BillingCurrency = "INR"
+    provider: BillingProvider = "razorpay"
+    success_url: Optional[str] = Field(default=None, max_length=500)
+    cancel_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class BillingCheckoutVerifyRequest(BaseModel):
+    checkout_id: str = Field(..., min_length=2, max_length=150)
+    plan_id: BillingPlanId
+    billing_cycle: BillingCycle = "monthly"
+    currency: BillingCurrency = "INR"
+    provider: BillingProvider = "razorpay"
+    payment_id: Optional[str] = Field(default=None, max_length=150)
+    signature: Optional[str] = Field(default=None, max_length=300)
+
+
+class BillingCancelRequest(BaseModel):
+    immediate: bool = False
+    reason: Optional[str] = Field(default=None, max_length=400)
+
+
+
 
 
 

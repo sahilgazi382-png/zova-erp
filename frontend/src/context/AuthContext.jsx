@@ -15,17 +15,30 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getStoredToken());
   const [profile, setProfile] = useState(() => getStoredProfile());
   const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
+  const [entitlements, setEntitlements] = useState(null);
 
   const logout = useCallback(() => {
     clearAuthStorage();
     setToken("");
     setProfile(null);
+    setEntitlements(null);
   }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
     return () => setUnauthorizedHandler(null);
   }, [logout]);
+
+  const refreshSubscription = useCallback(async () => {
+    if (!getStoredToken()) return null;
+    try {
+      const data = await api.getBillingEntitlements();
+      setEntitlements(data);
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!getStoredToken()) {
@@ -47,10 +60,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (token) {
       refreshProfile();
+      refreshSubscription();
     } else {
       setLoading(false);
     }
-  }, [token, refreshProfile]);
+  }, [token, refreshProfile, refreshSubscription]);
 
   const handleAuthSuccess = useCallback((data) => {
     const nextToken = data.access_token;
@@ -96,6 +110,7 @@ export function AuthProvider({ children }) {
   const user = profile?.user || null;
   const company = profile?.company || null;
   const subscription = profile?.subscription || null;
+  const planId = entitlements?.plan_id || subscription?.plan || "free";
   const isAuthenticated = Boolean(token && user);
   const role = user?.role || "staff";
   const isAdmin = role === "admin" || role === "owner";
@@ -124,6 +139,8 @@ export function AuthProvider({ children }) {
         user,
         company,
         subscription,
+        entitlements,
+        planId,
         isAuthenticated,
         isAdmin,
         canManageSettings,
@@ -139,6 +156,7 @@ export function AuthProvider({ children }) {
         signup,
         logout,
         refreshProfile,
+        refreshSubscription,
         updateCompany,
       }}
     >

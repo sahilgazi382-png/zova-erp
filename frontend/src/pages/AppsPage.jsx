@@ -7,6 +7,7 @@ import {
   FileText,
   LayoutDashboard,
   Package,
+  Receipt,
   Search,
   Settings,
   ShoppingBag,
@@ -99,6 +100,14 @@ const ERP_APPS = [
     category: "People",
   },
   {
+    id: "billing",
+    name: "Billing",
+    description: "Plans, usage quotas, Razorpay/Stripe & invoices",
+    to: "/billing",
+    icon: Receipt,
+    category: "System",
+  },
+  {
     id: "settings",
     name: "Settings",
     description: "Localization, tax regime, team & access",
@@ -109,7 +118,7 @@ const ERP_APPS = [
 ];
 
 export function AppsPage() {
-  const { company, subscription, isViewer } = useAuth();
+  const { company, subscription, planId, isViewer } = useAuth();
   const [query, setQuery] = useState("");
 
   const filteredApps = useMemo(() => {
@@ -140,10 +149,10 @@ export function AppsPage() {
           </div>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
             {company?.name || "Workspace"}
-            {subscription?.plan && (
+            {(planId || subscription?.plan) && (
               <span className="text-zinc-500 capitalize">
                 {" "}
-                • {subscription.plan} plan
+                • {planId || subscription.plan} plan
               </span>
             )}
           </p>

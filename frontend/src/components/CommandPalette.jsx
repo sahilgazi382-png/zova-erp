@@ -10,6 +10,7 @@ import {
   Moon,
   Package,
   Plus,
+  Receipt,
   Search,
   Settings,
   ShoppingBag,
@@ -119,6 +120,15 @@ const NAV_ITEMS = [
     to: "/expenses",
     icon: Wallet,
     keywords: "rent salary bills spend overheads profit",
+  },
+  {
+    id: "nav-billing",
+    group: "Navigation",
+    label: "Subscription & Billing",
+    hint: "Plans, usage quotas, Razorpay/Stripe & invoices",
+    to: "/billing",
+    icon: Receipt,
+    keywords: "billing subscription plan upgrade razorpay stripe invoice pricing",
   },
   {
     id: "nav-settings",

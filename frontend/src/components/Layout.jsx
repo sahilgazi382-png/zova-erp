@@ -10,6 +10,7 @@ import {
   LogOut,
   Moon,
   Package,
+  Receipt,
   Search,
   Settings,
   ShoppingBag,
@@ -34,6 +35,7 @@ const SIDEBAR_ITEMS = [
   { to: "/ledger", label: "Ledger", icon: BookOpen },
   { to: "/expenses", label: "Expenses", icon: Wallet },
   { to: "/hr", label: "HR & Payroll", icon: Users },
+  { to: "/billing", label: "Billing", icon: Receipt },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -50,6 +52,7 @@ export function Layout() {
     user,
     company,
     subscription,
+    planId,
     isAdmin,
     canManageSales,
     canManageInventory,
@@ -151,9 +154,13 @@ export function Layout() {
               <span className="truncate">{company?.name || "Workspace"}</span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-1.5">
-              <span className="text-[11px] text-zinc-500 capitalize">
-                {subscription?.plan || "free"} plan
-              </span>
+              <NavLink
+                to="/billing"
+                className="text-[11px] text-zinc-400 hover:text-zinc-100 capitalize underline-offset-2 hover:underline transition-colors"
+                title="Manage subscription & billing"
+              >
+                {planId || subscription?.plan || "free"} plan
+              </NavLink>
               <span className="inline-flex items-center text-[10px] uppercase tracking-wider font-medium text-zinc-300 bg-[#18181b] border border-[#27272a] px-1.5 py-0.5 rounded">
                 {isViewer ? "viewer · read-only" : user?.role || (isAdmin ? "admin" : "staff")}
               </span>
