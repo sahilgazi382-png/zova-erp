@@ -21,6 +21,7 @@ export function AppsPage() {
     canManageExpenses,
     canManageAccounting,
     canManageHr,
+    canManageMrp,
     isViewer,
   } = useAuth();
   const [query, setQuery] = useState("");
@@ -35,6 +36,7 @@ export function AppsPage() {
       canManageExpenses,
       canManageAccounting,
       canManageHr,
+      canManageMrp,
       isViewer,
     }),
     [
@@ -46,6 +48,7 @@ export function AppsPage() {
       canManageExpenses,
       canManageAccounting,
       canManageHr,
+      canManageMrp,
       isViewer,
     ]
   );

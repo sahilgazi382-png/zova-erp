@@ -48,6 +48,7 @@ export function Layout() {
     canManageExpenses,
     canManageAccounting,
     canManageHr,
+    canManageMrp,
     isViewer,
     logout,
   } = useAuth();
@@ -536,6 +537,7 @@ export function Layout() {
         canManageExpenses={canManageExpenses}
         canManageAccounting={canManageAccounting}
         canManageHr={canManageHr}
+        canManageMrp={canManageMrp}
         isViewer={isViewer}
       />
     </div>

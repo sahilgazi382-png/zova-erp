@@ -2947,6 +2947,115 @@ class BillingCancelRequest(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=400)
 
 
+# =========================================================
+# Stage 21: Complete Enterprise Odoo Manufacturing (MRP) (v2.1.0)
+# =========================================================
+
+MrpBomType = Literal["manufacture", "kit"]
+MrpOrderState = Literal["draft", "confirmed", "in_progress", "done", "cancelled"]
+MrpWorkOrderState = Literal["pending", "in_progress", "paused", "done", "cancelled"]
+MrpWorkOrderAction = Literal["start", "pause", "done"]
+
+
+class MrpWorkCenterRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=80)
+    code: str = Field(..., min_length=1, max_length=40)
+    name: str = Field(..., min_length=1, max_length=120)
+    capacity_per_hour: Decimal = Field(default=Decimal("10.00"), gt=0)
+    cost_per_hour: Decimal = Field(default=Decimal("0.00"), ge=0)
+    efficiency_pct: Decimal = Field(default=Decimal("100.00"), gt=0, le=500)
+    active: bool = True
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class MrpBomComponent(BaseModel):
+    product_id: str = Field(..., min_length=1, max_length=80)
+    qty: Decimal = Field(..., gt=0)
+    unit_cost: Optional[Decimal] = Field(default=None, ge=0)
+    scrap_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
+
+
+class MrpBomOperation(BaseModel):
+    seq: int = Field(default=10, ge=1, le=9999)
+    name: str = Field(..., min_length=1, max_length=120)
+    work_center_id: Optional[str] = Field(default=None, max_length=80)
+    duration_mins: Decimal = Field(default=Decimal("30.00"), gt=0)
+
+
+class MrpBomCreateRequest(BaseModel):
+    bom_code: Optional[str] = Field(default=None, max_length=40)
+    product_id: str = Field(..., min_length=1, max_length=80)
+    quantity: Decimal = Field(default=Decimal("1.00"), gt=0)
+    bom_type: MrpBomType = "manufacture"
+    components: list[MrpBomComponent] = Field(default_factory=list)
+    operations: list[MrpBomOperation] = Field(default_factory=list)
+    active: bool = True
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class MrpBomUpdateRequest(BaseModel):
+    bom_code: Optional[str] = Field(default=None, max_length=40)
+    product_id: Optional[str] = Field(default=None, max_length=80)
+    quantity: Optional[Decimal] = Field(default=None, gt=0)
+    bom_type: Optional[MrpBomType] = None
+    components: Optional[list[MrpBomComponent]] = None
+    operations: Optional[list[MrpBomOperation]] = None
+    active: Optional[bool] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class MrpOrderCreateRequest(BaseModel):
+    bom_id: Optional[str] = Field(default=None, max_length=80)
+    product_id: Optional[str] = Field(default=None, max_length=80)
+    qty_to_produce: Decimal = Field(..., gt=0)
+    scheduled_date: Optional[str] = Field(default=None, max_length=32)
+    responsible: Optional[str] = Field(default=None, max_length=120)
+    source_reference: Optional[str] = Field(default=None, max_length=120)
+    components: Optional[list[MrpBomComponent]] = None
+    operations: Optional[list[MrpBomOperation]] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class MrpOrderStateRequest(BaseModel):
+    state: MrpOrderState
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class MrpOrderProduceRequest(BaseModel):
+    qty_to_produce: Optional[Decimal] = Field(default=None, gt=0)
+    actual_labor_cost: Optional[Decimal] = Field(default=None, ge=0)
+    lot_note: Optional[str] = Field(default=None, max_length=200)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class MrpWorkOrderActionRequest(BaseModel):
+    action: MrpWorkOrderAction
+    actual_duration_mins: Optional[Decimal] = Field(default=None, ge=0)
+    operator_name: Optional[str] = Field(default=None, max_length=120)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class MrpUnbuildCreateRequest(BaseModel):
+    mo_id: Optional[str] = Field(default=None, max_length=80)
+    bom_id: Optional[str] = Field(default=None, max_length=80)
+    product_id: Optional[str] = Field(default=None, max_length=80)
+    qty: Decimal = Field(..., gt=0)
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class MrpChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=200)
+    url: Optional[str] = Field(default=None, max_length=1000)
+    mime_type: Optional[str] = Field(default=None, max_length=120)
+
+
+class MrpChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "attachment"] = "note"
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[MrpChatterAttachment] = None
+
+
+
 
 
 

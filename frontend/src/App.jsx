@@ -17,6 +17,7 @@ const LegalPage = lazyNamed(() => import("./pages/LegalPage"), "LegalPage");
 const AppsPage = lazyNamed(() => import("./pages/AppsPage"), "AppsPage");
 const DashboardPage = lazyNamed(() => import("./pages/DashboardPage"), "DashboardPage");
 const ProductsPage = lazyNamed(() => import("./pages/ProductsPage"), "ProductsPage");
+const MrpPage = lazyNamed(() => import("./pages/MrpPage"), "MrpPage");
 const CustomersPage = lazyNamed(() => import("./pages/CustomersPage"), "CustomersPage");
 const InvoicesPage = lazyNamed(() => import("./pages/InvoicesPage"), "InvoicesPage");
 const PurchasesPage = lazyNamed(() => import("./pages/PurchasesPage"), "PurchasesPage");
@@ -89,6 +90,7 @@ export default function App() {
                       <Route path="/apps" element={<AppsPage />} />
                       <Route path="/dashboard" element={<DashboardPage />} />
                       <Route path="/products" element={<ProductsPage />} />
+                      <Route path="/mrp" element={<MrpPage />} />
                       <Route path="/customers" element={<CustomersPage />} />
                       <Route path="/leads" element={<LeadsPage />} />
                       <Route path="/pos" element={<PosPage />} />

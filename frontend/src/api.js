@@ -153,8 +153,9 @@ const INVALIDATION_MAP = {
   "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/inventory", "/dashboard"],
   "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/inventory", "/ledger", "/dashboard", "/reports"],
   "/products": ["/products", "/stock", "/inventory", "/reports", "/procurement", "/sales"],
-  "/inventory": ["/inventory", "/products", "/stock", "/dashboard", "/procurement"],
-  "/stock": ["/stock", "/products", "/inventory", "/reports"],
+  "/inventory": ["/inventory", "/products", "/stock", "/dashboard", "/procurement", "/mrp"],
+  "/mrp": ["/mrp", "/inventory", "/products", "/stock", "/dashboard"],
+  "/stock": ["/stock", "/products", "/inventory", "/reports", "/mrp"],
   "/customers": ["/customers", "/ledger", "/reports", "/sales"],
   "/suppliers": ["/suppliers", "/ledger", "/reports"],
   "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
@@ -904,4 +905,31 @@ export const api = {
   resumeBillingSubscription: () =>
     apiRequest("/billing/subscription/resume", { method: "POST" }),
   getBillingInvoices: () => apiRequest("/billing/invoices"),
+
+  // Stage 21: Complete Enterprise Odoo Manufacturing (MRP)
+  listMrpWorkCenters: () => apiRequest("/mrp/work-centers"),
+  upsertMrpWorkCenter: (payload) =>
+    apiRequest("/mrp/work-centers", { method: "POST", body: payload }),
+  listMrpBoms: (params) => apiRequest("/mrp/boms", { params }),
+  createMrpBom: (payload) =>
+    apiRequest("/mrp/boms", { method: "POST", body: payload }),
+  updateMrpBom: (bomId, payload) =>
+    apiRequest(`/mrp/boms/${bomId}`, { method: "PATCH", body: payload }),
+  listMrpOrders: (params) => apiRequest("/mrp/orders", { params }),
+  createMrpOrder: (payload) =>
+    apiRequest("/mrp/orders", { method: "POST", body: payload }),
+  updateMrpOrderState: (moId, payload) =>
+    apiRequest(`/mrp/orders/${moId}/state`, { method: "PATCH", body: payload }),
+  produceMrpOrder: (moId, payload) =>
+    apiRequest(`/mrp/orders/${moId}/produce`, { method: "POST", body: payload }),
+  listMrpWorkOrders: (params) => apiRequest("/mrp/work-orders", { params }),
+  actionMrpWorkOrder: (woId, payload) =>
+    apiRequest(`/mrp/work-orders/${woId}/action`, { method: "PATCH", body: payload }),
+  listMrpUnbuilds: () => apiRequest("/mrp/unbuild"),
+  createMrpUnbuild: (payload) =>
+    apiRequest("/mrp/unbuild", { method: "POST", body: payload }),
+  getMrpChatter: (entityId) => apiRequest(`/mrp/chatter/${entityId}`),
+  postMrpChatter: (entityId, payload) =>
+    apiRequest(`/mrp/chatter/${entityId}`, { method: "POST", body: payload }),
+  getMrpAnalytics: () => apiRequest("/mrp/analytics"),
 };

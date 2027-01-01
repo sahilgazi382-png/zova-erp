@@ -2,6 +2,7 @@ import {
   BookOpen,
   Briefcase,
   CreditCard,
+  Factory,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -93,6 +94,15 @@ export const MODULE_GROUPS = [
         icon: Package,
         keywords: "items stock sku hsn warehouse transfer low stock catalog lot serial",
         access: "inventory",
+      },
+      {
+        id: "mrp",
+        label: "Manufacturing (MRP)",
+        description: "BOMs, work orders & production runs",
+        to: "/mrp",
+        icon: Factory,
+        keywords: "mrp manufacturing bom production work center order unbuild assembly factory",
+        access: "mrp",
       },
     ],
   },
@@ -210,6 +220,16 @@ export const COMMAND_QUICK_ACTIONS = [
     access: "purchases",
   },
   {
+    id: "act-mrp-order",
+    group: "Quick Actions",
+    label: "New Production Run",
+    hint: "Create a Manufacturing Order (MO)",
+    to: "/mrp?tab=orders",
+    icon: Factory,
+    keywords: "mrp manufacturing production run mo bom assemble",
+    access: "mrp",
+  },
+  {
     id: "act-journal",
     group: "Quick Actions",
     label: "Journal Entry",
@@ -292,6 +312,7 @@ export function getModuleAccessBadge(access, perms = {}) {
   if (access === "settings" && !perms.canManageSettings) return "Admin";
   if (access === "accounting" && perms.canManageAccounting === false) return "View";
   if (access === "hr" && perms.canManageHr === false) return "View";
+  if (access === "mrp" && perms.canManageMrp === false) return "View";
   if (access === "purchases" && perms.canManagePurchases === false) return "View";
   if (access === "inventory" && perms.canManageInventory === false) return "View";
   if (access === "expenses" && perms.canManageExpenses === false) return "View";
@@ -309,6 +330,8 @@ export function canPerformAccess(access, perms = {}) {
       return Boolean(perms.canManageSales);
     case "inventory":
       return Boolean(perms.canManageInventory);
+    case "mrp":
+      return Boolean(perms.canManageMrp);
     case "purchases":
       return Boolean(perms.canManagePurchases);
     case "expenses":

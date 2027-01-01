@@ -26,6 +26,7 @@ export function CommandPalette({
   canManageExpenses,
   canManageAccounting,
   canManageHr,
+  canManageMrp,
   isViewer = false,
 }) {
   const navigate = useNavigate();
@@ -45,6 +46,7 @@ export function CommandPalette({
       canManageExpenses: canManageExpenses ?? isAdmin,
       canManageAccounting: canManageAccounting ?? isAdmin,
       canManageHr: canManageHr ?? isAdmin,
+      canManageMrp: canManageMrp ?? isAdmin,
       isViewer,
     }),
     [
@@ -56,6 +58,7 @@ export function CommandPalette({
       canManageExpenses,
       canManageAccounting,
       canManageHr,
+      canManageMrp,
       isViewer,
     ]
   );
