@@ -27,10 +27,11 @@ function BarcodeSvg({ value = "000000" }) {
       viewBox={`0 0 ${x} 36`}
       className="w-full h-9"
       preserveAspectRatio="none"
+      shapeRendering="crispEdges"
       aria-label={`Barcode ${str}`}
     >
       {bars.map((b, i) => (
-        <rect key={i} x={b.x} y="0" width={b.w} height="36" fill="#0f172a" />
+        <rect key={i} x={b.x} y="0" width={b.w} height="36" fill="#000000" />
       ))}
     </svg>
   );
@@ -58,44 +59,65 @@ export function PrintableInventoryDocs({
   const money = (v) => formatCurrency(v, tax.currencyCode);
   const fmtDate = (v) => formatDate(v, tax.dateFormat);
 
+  if (mode === "labels") {
+    return createPortal(
+      <div className="print-labels-root" aria-hidden="true">
+        <div id="printable-labels-sheet" className="print-labels-sheet">
+          <div className="flex justify-between items-center pb-2.5 mb-3.5 border-b border-slate-300">
+            <div className="text-sm font-extrabold text-slate-900">
+              {company?.name || "ZOVA ERP"} — Product Barcode Labels
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-slate-600">
+              {products.length} {products.length === 1 ? "label" : "labels"}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {products.map((p) => {
+              const code =
+                p.barcode ||
+                p.sku ||
+                String(p.id || "").slice(0, 8).toUpperCase() ||
+                "ZOVA";
+              return (
+                <div
+                  key={p.id || code}
+                  className="print-label-card border border-slate-400 rounded p-2.5 text-center space-y-1 bg-white text-slate-900 break-inside-avoid"
+                >
+                  <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide truncate">
+                    {company?.name || "ZOVA ERP"}
+                  </div>
+                  <div className="text-xs font-bold text-slate-900 leading-tight line-clamp-2">
+                    {p.name}
+                  </div>
+                  {(p.sku || p.hsn_code) && (
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9px] font-mono tabular-nums text-slate-600">
+                      {p.sku && <span>SKU: {p.sku}</span>}
+                      {p.hsn_code && <span>HSN: {p.hsn_code}</span>}
+                    </div>
+                  )}
+                  <div className="pt-0.5">
+                    <BarcodeSvg value={code} />
+                  </div>
+                  <div className="font-mono text-[9.5px] font-medium text-slate-800 tracking-wider truncate">
+                    {code}
+                  </div>
+                  <div className="font-mono tabular-nums text-xs font-extrabold text-slate-900 pt-0.5 border-t border-slate-200">
+                    {money(p.sale_price)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+
   return createPortal(
     <div className="print-invoice-root" aria-hidden="true">
       <div id="printable-inventory-sheet" className="print-invoice-sheet">
-        {mode === "labels" ? (
-          <div>
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-slate-300">
-              <div className="text-sm font-extrabold text-slate-900">
-                {company?.name || "ZOVA ERP"} — Product Barcode Labels
-              </div>
-              <div className="text-[11px] font-mono text-slate-500">
-                {products.length} label(s)
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {products.map((p) => {
-                const code = p.barcode || p.sku || p.id.slice(0, 8).toUpperCase();
-                return (
-                  <div
-                    key={p.id}
-                    className="border border-slate-400 rounded-md p-2.5 text-center space-y-1 bg-white break-inside-avoid"
-                  >
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">
-                      {company?.name || "ZOVA ERP"}
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 truncate">{p.name}</div>
-                    <BarcodeSvg value={code} />
-                    <div className="font-mono text-[10px] text-slate-700 tracking-wider">
-                      {code}
-                    </div>
-                    <div className="font-mono text-xs font-extrabold text-slate-900">
-                      {money(p.sale_price)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : mode === "scrap" ? (
+        {mode === "scrap" ? (
           <div>
             <header className="flex justify-between items-start pb-4 border-b-2 border-slate-900">
               <div>

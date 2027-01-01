@@ -116,6 +116,29 @@ export function ProductsPage() {
   const [detailProduct, setDetailProduct] = useState(null);
   const [printLabels, setPrintLabels] = useState([]);
 
+  useEffect(() => {
+    const clearPrintMode = () => {
+      document.body.classList.remove("printing-labels");
+    };
+    window.addEventListener("afterprint", clearPrintMode);
+    return () => {
+      window.removeEventListener("afterprint", clearPrintMode);
+      clearPrintMode();
+    };
+  }, []);
+
+  const handlePrintLabels = useCallback((items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    setPrintLabels(items);
+    document.body.classList.remove("printing-invoice", "printing-receipt");
+    document.body.classList.add("printing-labels");
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        window.print();
+      }, 100);
+    });
+  }, []);
+
   const loadProducts = useCallback(async () => {
     const params = {
       search: debouncedSearch.trim() || undefined,
@@ -309,7 +332,7 @@ export function ProductsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print:hidden">
       <PageHeader
         module="Inventory"
         title="Products & Inventory"
@@ -320,10 +343,7 @@ export function ProductsPage() {
               {products.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setPrintLabels(products);
-                    window.setTimeout(() => window.print(), 80);
-                  }}
+                  onClick={() => handlePrintLabels(products)}
                   className="btn-secondary text-xs min-h-[38px]"
                 >
                   <Printer className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -617,12 +637,10 @@ export function ProductsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setPrintLabels([product]);
-                          window.setTimeout(() => window.print(), 80);
-                        }}
+                        onClick={() => handlePrintLabels([product])}
                         className="btn-secondary py-1.5 px-2.5 text-xs"
                         title="Print Barcode Label"
+                        aria-label={`Print barcode label for ${product.name}`}
                       >
                         <Printer className="w-3.5 h-3.5" />
                       </button>

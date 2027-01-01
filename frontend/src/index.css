@@ -392,9 +392,11 @@
   color: #115e59;
 }
 
-/* Keep Recharts/SVG grid & labels crisp */
+/* Keep printable documents pure white regardless of active theme */
 [data-theme="light"] .print-invoice-root,
-[data-theme="light"] .print-invoice-sheet {
+[data-theme="light"] .print-invoice-sheet,
+[data-theme="light"] .print-labels-root,
+[data-theme="light"] .print-labels-sheet {
   background-color: #ffffff;
   color: #0f172a;
 }
@@ -541,6 +543,53 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
+
+  /* Product Barcode Labels Print Mode (pure white sheet, zero app chrome) */
+  body.printing-labels #root,
+  body.printing-labels .print-invoice-root,
+  body.printing-labels .print-receipt-root {
+    display: none !important;
+  }
+
+  body.printing-labels .print-labels-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+
+  body.printing-labels .print-labels-sheet {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-family: Inter, system-ui, sans-serif;
+  }
+
+  body.printing-labels .print-label-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Also ensure invoice print mode never accidentally shows labels or receipts */
+  body.printing-invoice .print-labels-root,
+  body.printing-invoice .print-receipt-root,
+  body.printing-receipt .print-invoice-root,
+  body.printing-receipt .print-labels-root {
+    display: none !important;
+  }
+}
+
+.print-labels-root {
+  display: none;
 }
 
 .print-receipt-root {
