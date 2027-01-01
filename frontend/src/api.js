@@ -160,6 +160,7 @@ const INVALIDATION_MAP = {
   "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
   "/expenses": ["/expenses", "/reports", "/accounting"],
   "/accounting": ["/accounting", "/ledger", "/reports", "/dashboard"],
+  "/hr": ["/hr", "/accounting", "/ledger", "/dashboard"],
   "/auth": ["/auth/me"],
   "/team": ["/team"],
   "/enterprise": ["/enterprise"],
@@ -847,4 +848,45 @@ export const api = {
   getAccountingChatter: (entityId) => apiRequest(`/accounting/chatter/${entityId}`),
   postAccountingChatter: (entityId, payload) =>
     apiRequest(`/accounting/chatter/${entityId}`, { method: "POST", body: payload }),
+
+  // Stage 19: Enterprise Odoo HR, Payroll & Attendance Pack
+  listDepartments: () => apiRequest("/hr/departments"),
+  saveDepartment: (payload) =>
+    apiRequest("/hr/departments", { method: "POST", body: payload }),
+  listEmployees: (params) => apiRequest("/hr/employees", { params }),
+  createEmployee: (payload) =>
+    apiRequest("/hr/employees", { method: "POST", body: payload }),
+  updateEmployee: (employeeId, payload) =>
+    apiRequest(`/hr/employees/${employeeId}`, { method: "PATCH", body: payload }),
+  getAttendance: (params) => apiRequest("/hr/attendance", { params }),
+  checkInAttendance: (payload) =>
+    apiRequest("/hr/attendance/check-in", { method: "POST", body: payload }),
+  checkOutAttendance: (payload) =>
+    apiRequest("/hr/attendance/check-out", { method: "POST", body: payload }),
+  markManualAttendance: (payload) =>
+    apiRequest("/hr/attendance/manual", { method: "POST", body: payload }),
+  listLeaveTypes: () => apiRequest("/hr/leave-types"),
+  saveLeaveType: (payload) =>
+    apiRequest("/hr/leave-types", { method: "POST", body: payload }),
+  listLeaves: (params) => apiRequest("/hr/leaves", { params }),
+  applyLeave: (payload) =>
+    apiRequest("/hr/leaves", { method: "POST", body: payload }),
+  actionLeave: (leaveId, payload) =>
+    apiRequest(`/hr/leaves/${leaveId}/action`, { method: "PATCH", body: payload }),
+  getLeaveBalances: (employeeId) => apiRequest(`/hr/leaves/balances/${employeeId}`),
+  listPayrollRuns: () => apiRequest("/hr/payroll-runs"),
+  createPayrollRun: (payload) =>
+    apiRequest("/hr/payroll-runs", { method: "POST", body: payload }),
+  updatePayrollRunState: (runId, status) =>
+    apiRequest(`/hr/payroll-runs/${runId}/state`, { method: "PATCH", body: { status } }),
+  listPayslips: (params) => apiRequest("/hr/payslips", { params }),
+  listHrExpenses: (params) => apiRequest("/hr/expenses", { params }),
+  submitHrExpense: (payload) =>
+    apiRequest("/hr/expenses", { method: "POST", body: payload }),
+  actionHrExpense: (claimId, payload) =>
+    apiRequest(`/hr/expenses/${claimId}/action`, { method: "PATCH", body: payload }),
+  getHrChatter: (entityId) => apiRequest(`/hr/chatter/${entityId}`),
+  postHrChatter: (entityId, payload) =>
+    apiRequest(`/hr/chatter/${entityId}`, { method: "POST", body: payload }),
+  getHrAnalytics: (params) => apiRequest("/hr/analytics", { params }),
 };

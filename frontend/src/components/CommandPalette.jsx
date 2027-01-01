@@ -76,6 +76,15 @@ const NAV_ITEMS = [
     keywords: "statement account receivable payable ageing debit credit balance",
   },
   {
+    id: "nav-hr",
+    group: "Navigation",
+    label: "HR & Payroll",
+    hint: "Employees, attendance, leaves & payslips",
+    to: "/hr",
+    icon: Users,
+    keywords: "hr payroll salary payslip employee attendance leave department",
+  },
+  {
     id: "nav-products",
     group: "Navigation",
     label: "Products & Inventory",

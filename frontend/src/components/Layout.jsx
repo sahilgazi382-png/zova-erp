@@ -33,6 +33,7 @@ const SIDEBAR_ITEMS = [
   { to: "/purchases", label: "Purchases", icon: ShoppingBag },
   { to: "/ledger", label: "Ledger", icon: BookOpen },
   { to: "/expenses", label: "Expenses", icon: Wallet },
+  { to: "/hr", label: "HR & Payroll", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

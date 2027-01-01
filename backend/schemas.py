@@ -2719,6 +2719,201 @@ class AccountingChatterEntryResponse(BaseModel):
     created_at: str
 
 
+# =========================================================
+# Stage 19: Enterprise Odoo HR, Payroll & Attendance (v1.9.0)
+# =========================================================
+
+EmploymentType = Literal["full_time", "part_time", "contract", "intern"]
+EmployeeStatus = Literal["active", "on_leave", "terminated"]
+
+
+class DepartmentUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=2, max_length=120)
+    code: str = Field(..., min_length=1, max_length=24)
+    manager_id: Optional[str] = Field(default=None, max_length=64)
+    monthly_budget: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    active: bool = True
+
+    @field_validator("code")
+    @classmethod
+    def norm_dept_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class DepartmentResponse(BaseModel):
+    id: str
+    name: str
+    code: str
+    manager_id: Optional[str] = None
+    monthly_budget: float = 0.0
+    active: bool = True
+    headcount: int = 0
+
+
+class SalaryStructure(BaseModel):
+    basic: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    hra: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    allowances: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    pf_employee: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    esi_employee: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    professional_tax: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    tds_tax: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    other_deductions: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    overtime_hourly_rate: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=12, decimal_places=2)
+
+
+class EmployeeCreate(BaseModel):
+    emp_code: Optional[str] = Field(default=None, max_length=32)
+    full_name: str = Field(..., min_length=2, max_length=140)
+    email: Optional[str] = Field(default=None, max_length=180)
+    phone: Optional[str] = Field(default=None, max_length=40)
+    department_id: str = Field(default="dept_general", max_length=64)
+    job_title: Optional[str] = Field(default=None, max_length=120)
+    manager_id: Optional[str] = Field(default=None, max_length=64)
+    employment_type: EmploymentType = "full_time"
+    joining_date: Optional[str] = Field(default=None, max_length=32)
+    status: EmployeeStatus = "active"
+    work_shift_hours: Decimal = Field(default=Decimal("8.00"), gt=0, le=24)
+    bank_name: Optional[str] = Field(default=None, max_length=120)
+    account_number_last4: Optional[str] = Field(default=None, max_length=8)
+    ifsc_or_swift: Optional[str] = Field(default=None, max_length=32)
+    tax_id_pan: Optional[str] = Field(default=None, max_length=40)
+    uan_pf: Optional[str] = Field(default=None, max_length=40)
+    esi_number: Optional[str] = Field(default=None, max_length=40)
+    emergency_contact: Optional[str] = Field(default=None, max_length=120)
+    salary_structure: SalaryStructure = Field(default_factory=SalaryStructure)
+
+
+class EmployeeUpdate(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=140)
+    email: Optional[str] = Field(default=None, max_length=180)
+    phone: Optional[str] = Field(default=None, max_length=40)
+    department_id: Optional[str] = Field(default=None, max_length=64)
+    job_title: Optional[str] = Field(default=None, max_length=120)
+    manager_id: Optional[str] = Field(default=None, max_length=64)
+    employment_type: Optional[EmploymentType] = None
+    joining_date: Optional[str] = Field(default=None, max_length=32)
+    status: Optional[EmployeeStatus] = None
+    work_shift_hours: Optional[Decimal] = Field(default=None, gt=0, le=24)
+    bank_name: Optional[str] = Field(default=None, max_length=120)
+    account_number_last4: Optional[str] = Field(default=None, max_length=8)
+    ifsc_or_swift: Optional[str] = Field(default=None, max_length=32)
+    tax_id_pan: Optional[str] = Field(default=None, max_length=40)
+    uan_pf: Optional[str] = Field(default=None, max_length=40)
+    esi_number: Optional[str] = Field(default=None, max_length=40)
+    emergency_contact: Optional[str] = Field(default=None, max_length=120)
+    salary_structure: Optional[SalaryStructure] = None
+
+
+class EmployeeResponse(BaseModel):
+    id: str
+    emp_code: str
+    full_name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    department_id: str
+    department_name: Optional[str] = None
+    job_title: Optional[str] = None
+    manager_id: Optional[str] = None
+    employment_type: str = "full_time"
+    joining_date: Optional[str] = None
+    status: str = "active"
+    work_shift_hours: float = 8.0
+    bank_name: Optional[str] = None
+    account_number_last4: Optional[str] = None
+    ifsc_or_swift: Optional[str] = None
+    tax_id_pan: Optional[str] = None
+    uan_pf: Optional[str] = None
+    esi_number: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    salary_structure: dict = Field(default_factory=dict)
+    created_at: str
+
+
+class AttendanceCheckInRequest(BaseModel):
+    employee_id: UUID
+    work_date: Optional[str] = Field(default=None, max_length=10)
+    shift_start: Optional[str] = Field(default=None, max_length=16)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class AttendanceCheckOutRequest(BaseModel):
+    employee_id: UUID
+    work_date: Optional[str] = Field(default=None, max_length=10)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class AttendanceManualRequest(BaseModel):
+    employee_id: UUID
+    work_date: str = Field(..., min_length=10, max_length=10)
+    status: Literal["present", "absent", "half_day", "late", "holiday", "leave"] = "present"
+    worked_hours: Decimal = Field(default=Decimal("8.00"), ge=0, le=24)
+    overtime_hours: Decimal = Field(default=Decimal("0.00"), ge=0, le=16)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class LeaveTypeUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=2, max_length=80)
+    code: str = Field(..., min_length=1, max_length=16)
+    annual_quota: Decimal = Field(default=Decimal("12.00"), ge=0, le=365)
+    is_paid: bool = True
+    active: bool = True
+
+
+class LeaveRequestCreate(BaseModel):
+    employee_id: UUID
+    leave_type_id: str = Field(..., min_length=1, max_length=64)
+    from_date: str = Field(..., min_length=10, max_length=10)
+    to_date: str = Field(..., min_length=10, max_length=10)
+    half_day: bool = False
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class LeaveActionRequest(BaseModel):
+    action: Literal["approved", "refused"]
+    comment: Optional[str] = Field(default=None, max_length=400)
+
+
+class PayrollRunCreateRequest(BaseModel):
+    month: str = Field(..., min_length=7, max_length=7)
+    employee_ids: list[str] = Field(default_factory=list)
+    bonus_map: dict[str, Decimal] = Field(default_factory=dict)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class PayrollRunStateRequest(BaseModel):
+    status: Literal["confirmed", "paid"]
+
+
+class HrExpenseClaimCreate(BaseModel):
+    employee_id: UUID
+    category: str = Field(..., min_length=2, max_length=80)
+    expense_date: str = Field(..., min_length=10, max_length=10)
+    amount: Decimal = Field(..., gt=0, max_digits=14, decimal_places=2)
+    description: str = Field(..., min_length=2, max_length=500)
+    receipt_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class HrExpenseActionRequest(BaseModel):
+    action: Literal["approved", "refused", "reimbursed"]
+    reimburse_via: Optional[Literal["direct_bank", "next_payroll"]] = None
+    comment: Optional[str] = Field(default=None, max_length=400)
+
+
+class HrChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    url: Optional[str] = Field(default=None, max_length=250000)
+
+
+class HrChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "attachment"] = "note"
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[HrChatterAttachment] = None
+
+
+
 
 
 

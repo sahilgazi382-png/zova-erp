@@ -91,6 +91,14 @@ const ERP_APPS = [
     category: "Finance",
   },
   {
+    id: "hr",
+    name: "HR & Payroll",
+    description: "Employees, attendance, leaves & payslips",
+    to: "/hr",
+    icon: Users,
+    category: "People",
+  },
+  {
     id: "settings",
     name: "Settings",
     description: "Localization, tax regime, team & access",

@@ -15,6 +15,7 @@ import { PurchasesPage } from "./pages/PurchasesPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { LeadsPage } from "./pages/LeadsPage";
 import { LedgerPage } from "./pages/LedgerPage";
+import { HrPage } from "./pages/HrPage";
 import { PosPage } from "./pages/PosPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AppsPage } from "./pages/AppsPage";
@@ -86,6 +87,7 @@ export default function App() {
                   <Route path="/invoices" element={<InvoicesPage />} />
                   <Route path="/purchases" element={<PurchasesPage />} />
                   <Route path="/ledger" element={<LedgerPage />} />
+                  <Route path="/hr" element={<HrPage />} />
                   <Route path="/expenses" element={<ExpensesPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                 </Route>
