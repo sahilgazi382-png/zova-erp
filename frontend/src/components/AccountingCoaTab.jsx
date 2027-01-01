@@ -104,7 +104,7 @@ export function AccountingCoaTab() {
       </div>
 
       <div className="table-shell overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full min-w-[520px] text-xs">
           <thead className="table-head">
             <tr>
               <th className="py-2.5 px-3 text-left">Code</th>
@@ -134,17 +134,17 @@ export function AccountingCoaTab() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add Account" subtitle="Create or update a Chart of Accounts code.">
         <form onSubmit={handleSave} className="space-y-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="label-text">Code *</label>
               <input type="text" required placeholder="5400" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="input-field font-mono uppercase" />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="label-text">Account Name *</label>
               <input type="text" required placeholder="Software Subscriptions" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="label-text">Account Type *</label>
               <select value={form.account_type} onChange={(e) => setForm({ ...form, account_type: e.target.value })} className="input-field">

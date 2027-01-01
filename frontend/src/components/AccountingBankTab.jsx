@@ -280,10 +280,10 @@ export function AccountingBankTab() {
               {banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <input type="date" value={stmtForm.tx_date} onChange={(e) => setStmtForm({ ...stmtForm, tx_date: e.target.value })} className="input-field text-xs font-mono" />
-            <input type="text" placeholder="Description" value={stmtForm.description} onChange={(e) => setStmtForm({ ...stmtForm, description: e.target.value })} className="input-field text-xs" />
-            <input type="number" step="0.01" placeholder="+/- Amount" value={stmtForm.amount} onChange={(e) => setStmtForm({ ...stmtForm, amount: e.target.value })} className="input-field text-xs font-mono" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="date" value={stmtForm.tx_date} onChange={(e) => setStmtForm({ ...stmtForm, tx_date: e.target.value })} className="input-field font-mono" />
+            <input type="text" placeholder="Description" value={stmtForm.description} onChange={(e) => setStmtForm({ ...stmtForm, description: e.target.value })} className="input-field" />
+            <input type="number" step="0.01" placeholder="+/- Amount" value={stmtForm.amount} onChange={(e) => setStmtForm({ ...stmtForm, amount: e.target.value })} className="input-field font-mono tabular-nums" />
           </div>
           <div>
             <label className="label-text">Or Paste CSV Batch</label>

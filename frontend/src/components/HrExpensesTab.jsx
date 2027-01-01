@@ -124,10 +124,10 @@ export function HrExpensesTab({ employees = [] }) {
       <Modal open={open} onClose={() => setOpen(false)} title="Submit Expense Claim">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div><label className="label-text">Employee *</label><select required value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })} className="input-field text-xs">{employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
-          <div className="grid grid-cols-3 gap-3">
-            <div><label className="label-text">Category</label><input type="text" required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field text-xs" /></div>
-            <div><label className="label-text">Date</label><input type="date" required value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} className="input-field font-mono text-xs" /></div>
-            <div><label className="label-text">Amount ({sym}) *</label><input type="number" min="1" step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="input-field font-mono text-xs" /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label className="label-text">Category</label><input type="text" required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field" /></div>
+            <div><label className="label-text">Date</label><input type="date" required value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} className="input-field font-mono" /></div>
+            <div><label className="label-text">Amount ({sym}) *</label><input type="number" min="1" step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="input-field font-mono tabular-nums" /></div>
           </div>
           <div><label className="label-text">Description *</label><input type="text" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field text-xs" /></div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#27272a]">

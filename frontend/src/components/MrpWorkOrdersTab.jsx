@@ -260,28 +260,28 @@ export function MrpWorkOrdersTab({ workOrders, workCenters, onRefresh }) {
         size="sm"
       >
         <form onSubmit={saveWorkCenter} className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="label-text">Code *</label>
               <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="input-field font-mono" required placeholder="WC-CNC" />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="label-text">Name *</label>
               <input value={name} onChange={(e) => setName(e.target.value)} className="input-field" required placeholder="CNC Milling" />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="label-text">Cap / hr</label>
-              <input type="number" min="0.1" step="0.1" value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input-field font-mono" />
+              <input type="number" min="0.1" step="0.1" value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input-field font-mono tabular-nums" />
             </div>
             <div>
               <label className="label-text">Cost / hr</label>
-              <input type="number" min="0" step="0.01" value={costHr} onChange={(e) => setCostHr(e.target.value)} className="input-field font-mono" />
+              <input type="number" min="0" step="0.01" value={costHr} onChange={(e) => setCostHr(e.target.value)} className="input-field font-mono tabular-nums" />
             </div>
             <div>
               <label className="label-text">Eff. %</label>
-              <input type="number" min="1" max="500" value={efficiency} onChange={(e) => setEfficiency(e.target.value)} className="input-field font-mono" />
+              <input type="number" min="1" max="500" value={efficiency} onChange={(e) => setEfficiency(e.target.value)} className="input-field font-mono tabular-nums" />
             </div>
           </div>
           <label className="inline-flex items-center gap-2 text-xs text-zinc-300">

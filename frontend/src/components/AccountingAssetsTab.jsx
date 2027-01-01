@@ -249,14 +249,14 @@ export function AccountingAssetsTab() {
       {/* Asset Modal */}
       <Modal open={assetOpen} onClose={() => setAssetOpen(false)} title="Register Fixed Asset">
         <form onSubmit={handleSaveAsset} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="label-text">Asset Name *</label><input type="text" required placeholder="MacBook Pro M4" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} className="input-field" /></div>
             <div><label className="label-text">Category</label><input type="text" value={assetForm.category} onChange={(e) => setAssetForm({ ...assetForm, category: e.target.value })} className="input-field" /></div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div><label className="label-text">Cost ({sym}) *</label><input type="number" min="1" step="0.01" required value={assetForm.cost} onChange={(e) => setAssetForm({ ...assetForm, cost: e.target.value })} className="input-field font-mono" /></div>
-            <div><label className="label-text">Salvage ({sym})</label><input type="number" min="0" step="0.01" value={assetForm.salvage_value} onChange={(e) => setAssetForm({ ...assetForm, salvage_value: e.target.value })} className="input-field font-mono" /></div>
-            <div><label className="label-text">Life (Months)</label><input type="number" min="1" required value={assetForm.useful_life_months} onChange={(e) => setAssetForm({ ...assetForm, useful_life_months: e.target.value })} className="input-field font-mono" /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label className="label-text">Cost ({sym}) *</label><input type="number" min="1" step="0.01" required value={assetForm.cost} onChange={(e) => setAssetForm({ ...assetForm, cost: e.target.value })} className="input-field font-mono tabular-nums" /></div>
+            <div><label className="label-text">Salvage ({sym})</label><input type="number" min="0" step="0.01" value={assetForm.salvage_value} onChange={(e) => setAssetForm({ ...assetForm, salvage_value: e.target.value })} className="input-field font-mono tabular-nums" /></div>
+            <div><label className="label-text">Life (Months)</label><input type="number" min="1" required value={assetForm.useful_life_months} onChange={(e) => setAssetForm({ ...assetForm, useful_life_months: e.target.value })} className="input-field font-mono tabular-nums" /></div>
           </div>
           <div><label className="label-text">Purchase Date</label><input type="date" value={assetForm.purchase_date} onChange={(e) => setAssetForm({ ...assetForm, purchase_date: e.target.value })} className="input-field font-mono" /></div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#27272a]">
@@ -270,14 +270,14 @@ export function AccountingAssetsTab() {
       <Modal open={recOpen} onClose={() => setRecOpen(false)} title="New Recurring Journal">
         <form onSubmit={handleSaveRec} className="space-y-3">
           <div><label className="label-text">Template Name *</label><input type="text" required placeholder="Monthly Office Rent" value={recForm.name} onChange={(e) => setRecForm({ ...recForm, name: e.target.value })} className="input-field" /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="label-text">Frequency</label><select value={recForm.frequency} onChange={(e) => setRecForm({ ...recForm, frequency: e.target.value })} className="input-field"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option></select></div>
             <div><label className="label-text">Next Run</label><input type="date" value={recForm.next_run_date} onChange={(e) => setRecForm({ ...recForm, next_run_date: e.target.value })} className="input-field font-mono" /></div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div><label className="label-text">Debit Acc</label><input type="text" value={recForm.debit_account} onChange={(e) => setRecForm({ ...recForm, debit_account: e.target.value })} className="input-field font-mono" /></div>
             <div><label className="label-text">Credit Acc</label><input type="text" value={recForm.credit_account} onChange={(e) => setRecForm({ ...recForm, credit_account: e.target.value })} className="input-field font-mono" /></div>
-            <div><label className="label-text">Amount ({sym}) *</label><input type="number" min="0.01" step="0.01" required value={recForm.amount} onChange={(e) => setRecForm({ ...recForm, amount: e.target.value })} className="input-field font-mono" /></div>
+            <div><label className="label-text">Amount ({sym}) *</label><input type="number" min="0.01" step="0.01" required value={recForm.amount} onChange={(e) => setRecForm({ ...recForm, amount: e.target.value })} className="input-field font-mono tabular-nums" /></div>
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#27272a]">
             <button type="button" onClick={() => setRecOpen(false)} className="btn-secondary">Cancel</button>

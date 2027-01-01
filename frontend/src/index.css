@@ -120,7 +120,7 @@
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-hairline);
     color: var(--text-primary);
-    @apply w-full rounded-md px-3 py-2 min-h-[40px] text-sm placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500;
+    @apply w-full rounded-md px-3 py-2 min-h-[40px] text-base sm:text-sm placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500;
   }
 
   [data-theme="light"] .input-field {
@@ -357,6 +357,9 @@
 [data-theme="light"] .text-emerald-400 {
   color: #047857;
 }
+[data-theme="light"] .text-emerald-300 {
+  color: #065f46;
+}
 [data-theme="light"] .text-amber-400 {
   color: #b45309;
 }
@@ -366,17 +369,27 @@
 [data-theme="light"] .text-rose-400 {
   color: #be123c;
 }
-[data-theme="light"] .text-rose-300 {
+[data-theme="light"] .text-rose-300,
+[data-theme="light"] .hover\:text-rose-300:hover {
   color: #9f1239;
 }
 [data-theme="light"] .text-sky-400 {
   color: #0369a1;
 }
+[data-theme="light"] .text-sky-300 {
+  color: #075985;
+}
 [data-theme="light"] .text-violet-400 {
   color: #6d28d9;
 }
+[data-theme="light"] .text-violet-300 {
+  color: #5b21b6;
+}
 [data-theme="light"] .text-teal-400 {
   color: #0f766e;
+}
+[data-theme="light"] .text-teal-300 {
+  color: #115e59;
 }
 
 /* Keep Recharts/SVG grid & labels crisp */

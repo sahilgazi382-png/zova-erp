@@ -325,7 +325,10 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
               </button>
             </div>
             {components.map((c, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+              <div
+                key={idx}
+                className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-2.5 sm:p-0 rounded-md sm:rounded-none bg-[#18181b]/60 sm:bg-transparent border sm:border-0 border-[#27272a]"
+              >
                 <select
                   value={c.product_id}
                   onChange={(e) =>
@@ -333,7 +336,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, product_id: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-5 text-xs"
+                  className="input-field col-span-2 sm:col-span-5 text-xs"
                   required
                 >
                   <option value="">Component...</option>
@@ -354,7 +357,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, qty: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-2 text-xs font-mono"
+                  className="input-field col-span-1 sm:col-span-2 text-xs font-mono tabular-nums"
                 />
                 <input
                   type="number"
@@ -367,7 +370,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, unit_cost: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-2 text-xs font-mono"
+                  className="input-field col-span-1 sm:col-span-2 text-xs font-mono tabular-nums"
                 />
                 <input
                   type="number"
@@ -381,16 +384,16 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, scrap_pct: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-2 text-xs font-mono"
+                  className="input-field col-span-1 sm:col-span-2 text-xs font-mono tabular-nums"
                 />
                 <button
                   type="button"
                   onClick={() => setComponents((prev) => prev.filter((_, i) => i !== idx))}
                   disabled={components.length === 1}
-                  className="col-span-1 p-2 rounded text-zinc-500 hover:text-rose-400 disabled:opacity-30"
+                  className="col-span-1 btn-danger py-2 px-2 disabled:opacity-30"
                   aria-label="Remove component"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 mx-auto" />
                 </button>
               </div>
             ))}
@@ -411,7 +414,10 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
               </button>
             </div>
             {operations.map((o, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+              <div
+                key={idx}
+                className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-2.5 sm:p-0 rounded-md sm:rounded-none bg-[#18181b]/60 sm:bg-transparent border sm:border-0 border-[#27272a]"
+              >
                 <input
                   type="number"
                   min="1"
@@ -421,7 +427,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, seq: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-2 text-xs font-mono"
+                  className="input-field col-span-1 sm:col-span-2 text-xs font-mono tabular-nums"
                   placeholder="Seq"
                 />
                 <input
@@ -432,7 +438,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-4 text-xs"
+                  className="input-field col-span-2 sm:col-span-4 text-xs"
                   placeholder="Operation name"
                 />
                 <select
@@ -442,7 +448,7 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, work_center_id: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-3 text-xs"
+                  className="input-field col-span-1 sm:col-span-3 text-xs"
                 >
                   <option value="">Work Center</option>
                   {workCenters.map((wc) => (
@@ -460,16 +466,16 @@ export function MrpBomsTab({ boms, products, workCenters, onRefresh }) {
                       prev.map((row, i) => (i === idx ? { ...row, duration_mins: e.target.value } : row))
                     )
                   }
-                  className="input-field col-span-2 text-xs font-mono"
+                  className="input-field col-span-1 sm:col-span-2 text-xs font-mono tabular-nums"
                   placeholder="Mins"
                 />
                 <button
                   type="button"
                   onClick={() => setOperations((prev) => prev.filter((_, i) => i !== idx))}
-                  className="col-span-1 p-2 rounded text-zinc-500 hover:text-rose-400"
+                  className="col-span-1 btn-danger py-2 px-2"
                   aria-label="Remove operation"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 mx-auto" />
                 </button>
               </div>
             ))}

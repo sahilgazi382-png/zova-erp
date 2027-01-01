@@ -259,11 +259,14 @@ export function AccountingJournalsTab() {
               </button>
             </div>
             {lines.map((l) => (
-              <div key={l.key} className="grid grid-cols-12 gap-2 items-center">
+              <div
+                key={l.key}
+                className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-2.5 sm:p-0 rounded-md sm:rounded-none bg-[#18181b]/60 sm:bg-transparent border sm:border-0 border-[#27272a]"
+              >
                 <select
                   value={l.account_code}
                   onChange={(e) => setLines((prev) => prev.map((r) => (r.key === l.key ? { ...r, account_code: e.target.value } : r)))}
-                  className="input-field col-span-4 text-xs"
+                  className="input-field col-span-2 sm:col-span-4 text-xs"
                 >
                   {accounts.map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
                 </select>
@@ -272,22 +275,22 @@ export function AccountingJournalsTab() {
                   placeholder="Label"
                   value={l.label}
                   onChange={(e) => setLines((prev) => prev.map((r) => (r.key === l.key ? { ...r, label: e.target.value } : r)))}
-                  className="input-field col-span-3 text-xs"
+                  className="input-field col-span-2 sm:col-span-3 text-xs"
                 />
                 <input
                   type="number" min="0" step="0.01" placeholder="Debit"
                   value={l.debit}
                   onChange={(e) => setLines((prev) => prev.map((r) => (r.key === l.key ? { ...r, debit: e.target.value, credit: e.target.value ? "" : r.credit } : r)))}
-                  className="input-field col-span-2 font-mono text-xs tabular-nums"
+                  className="input-field col-span-1 sm:col-span-2 font-mono text-xs tabular-nums"
                 />
                 <input
                   type="number" min="0" step="0.01" placeholder="Credit"
                   value={l.credit}
                   onChange={(e) => setLines((prev) => prev.map((r) => (r.key === l.key ? { ...r, credit: e.target.value, debit: e.target.value ? "" : r.debit } : r)))}
-                  className="input-field col-span-2 font-mono text-xs tabular-nums"
+                  className="input-field col-span-1 sm:col-span-2 font-mono text-xs tabular-nums"
                 />
-                <button type="button" disabled={lines.length <= 2} onClick={() => setLines((prev) => prev.filter((r) => r.key !== l.key))} className="btn-danger col-span-1 py-2 px-1 disabled:opacity-30">
-                  <Trash2 className="w-3 h-3 mx-auto" />
+                <button type="button" disabled={lines.length <= 2} onClick={() => setLines((prev) => prev.filter((r) => r.key !== l.key))} className="btn-danger col-span-2 sm:col-span-1 py-2 px-2 disabled:opacity-30" aria-label="Remove journal line">
+                  <Trash2 className="w-3.5 h-3.5 mx-auto" />
                 </button>
               </div>
             ))}

@@ -107,17 +107,17 @@ export function HrAttendanceTab({ employees = [] }) {
         <div className="surface-panel p-3"><div className="text-zinc-500">Present</div><div className="font-mono text-lg font-semibold text-emerald-400">{sum.present_days || 0}</div></div>
         <div className="surface-panel p-3"><div className="text-zinc-500">Absent</div><div className="font-mono text-lg font-semibold text-rose-400">{sum.absent_days || 0}</div></div>
         <div className="surface-panel p-3"><div className="text-zinc-500">Half Days</div><div className="font-mono text-lg font-semibold text-amber-400">{sum.half_days || 0}</div></div>
-        <div className="surface-panel p-3"><div className="text-zinc-500">Total Hours</div><div className="font-mono text-lg font-semibold text-zinc-100">{sum.total_hours || 0}h</div></div>
-        <div className="surface-panel p-3"><div className="text-zinc-500">Overtime</div><div className="font-mono text-lg font-semibold text-sky-400">{sum.overtime_hours || 0}h</div></div>
+        <div className="surface-panel p-3"><div className="text-zinc-500">Total Hours</div><div className="font-mono tabular-nums text-lg font-semibold text-zinc-100">{sum.total_hours || 0}h</div></div>
+        <div className="surface-panel p-3"><div className="text-zinc-500">Overtime</div><div className="font-mono tabular-nums text-lg font-semibold text-sky-400">{sum.overtime_hours || 0}h</div></div>
       </div>
 
       <div className="table-shell overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full min-w-[520px] text-xs">
           <thead className="table-head"><tr><th className="py-2 px-3 text-left">Date</th><th className="py-2 px-3 text-left">Employee</th><th className="py-2 px-3 text-left">Status</th><th className="py-2 px-3 text-right">Worked</th><th className="py-2 px-3 text-right">OT</th></tr></thead>
           <tbody>
             {(data.records || []).map((r, i) => (
               <tr key={`${r.employee_id}-${r.work_date}-${i}`} className="table-row">
-                <td className="py-2 px-3 font-mono text-zinc-400">{fmtDate(r.work_date)}</td>
+                <td className="py-2 px-3 font-mono tabular-nums text-zinc-400">{fmtDate(r.work_date)}</td>
                 <td className="py-2 px-3 font-medium text-zinc-200">{r.employee_name}</td>
                 <td className="py-2 px-3 capitalize text-zinc-300">{String(r.status).replace("_", " ")}</td>
                 <td className="py-2 px-3 text-right font-mono tabular-nums">{r.worked_hours}h</td>
@@ -131,8 +131,8 @@ export function HrAttendanceTab({ employees = [] }) {
 
       <Modal open={manualOpen} onClose={() => setManualOpen(false)} title="Manual Attendance Entry">
         <form onSubmit={handleManual} className="space-y-3">
-          <div><label className="label-text">Employee *</label><select required value={manual.employee_id} onChange={(e) => setManual({ ...manual, employee_id: e.target.value })} className="input-field text-xs">{employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div><label className="label-text">Employee *</label><select required value={manual.employee_id} onChange={(e) => setManual({ ...manual, employee_id: e.target.value })} className="input-field">{employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="label-text">Date</label><input type="date" value={manual.work_date} onChange={(e) => setManual({ ...manual, work_date: e.target.value })} className="input-field font-mono text-xs" /></div>
             <div><label className="label-text">Status</label><select value={manual.status} onChange={(e) => setManual({ ...manual, status: e.target.value })} className="input-field text-xs"><option value="present">Present</option><option value="absent">Absent</option><option value="half_day">Half Day</option><option value="late">Late</option><option value="holiday">Holiday</option><option value="leave">Leave</option></select></div>
           </div>

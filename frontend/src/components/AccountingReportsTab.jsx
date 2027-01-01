@@ -139,7 +139,7 @@ export function AccountingReportsTab() {
         </div>
       ) : subTab === "tb" ? (
         <div className="table-shell overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[480px] text-xs">
             <thead className="table-head"><tr><th className="py-2 px-3 text-left">Code</th><th className="py-2 px-3 text-left">Account</th><th className="py-2 px-3 text-right">Debit</th><th className="py-2 px-3 text-right">Credit</th><th className="py-2 px-3 text-right">Closing</th></tr></thead>
             <tbody>
               {(data.rows || []).map((r) => (
@@ -160,7 +160,7 @@ export function AccountingReportsTab() {
         </div>
       ) : subTab === "tax" ? (
         <div className="table-shell overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[480px] text-xs">
             <thead className="table-head"><tr><th className="py-2 px-3 text-left">Section</th><th className="py-2 px-3 text-right">Taxable</th><th className="py-2 px-3 text-right">CGST</th><th className="py-2 px-3 text-right">SGST</th><th className="py-2 px-3 text-right">IGST / Tax</th><th className="py-2 px-3 text-right">Total</th></tr></thead>
             <tbody>
               <tr className="table-row"><td className="py-2.5 px-3 font-semibold">Output Tax (GSTR-1)</td><td className="py-2.5 px-3 text-right font-mono tabular-nums">{money(data.output_tax?.taxable)}</td><td className="py-2.5 px-3 text-right font-mono tabular-nums">{money(data.output_tax?.cgst)}</td><td className="py-2.5 px-3 text-right font-mono tabular-nums">{money(data.output_tax?.sgst)}</td><td className="py-2.5 px-3 text-right font-mono tabular-nums">{money(data.output_tax?.igst)}</td><td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">{money(data.output_tax?.total)}</td></tr>

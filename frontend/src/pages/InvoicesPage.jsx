@@ -1054,7 +1054,7 @@ export function InvoicesPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-zinc-500 block mb-1">
                         Qty {prod ? `(${prod.unit})` : ""}

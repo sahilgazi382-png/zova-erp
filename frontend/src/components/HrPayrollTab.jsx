@@ -114,7 +114,7 @@ export function HrPayrollTab() {
               {runs.map((r) => (
                 <tr key={r.id} className="table-row">
                   <td className="py-2 px-3 font-mono font-semibold text-zinc-100">{r.month}</td>
-                  <td className="py-2 px-3 text-right font-mono">{r.employee_count}</td>
+                  <td className="py-2 px-3 text-right font-mono tabular-nums">{r.employee_count}</td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums">{money(r.total_gross)}</td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-rose-400">{money(r.total_deductions)}</td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-emerald-400">{money(r.total_net)}</td>

@@ -81,7 +81,7 @@ export function HrAnalyticsTab() {
           <p className="text-xs text-zinc-500 py-6 text-center">Add employees to see department cost breakdown.</p>
         ) : (
           <div className="table-shell overflow-x-auto">
-            <table className="w-full text-xs">
+            <table className="w-full min-w-[480px] text-xs">
               <thead className="table-head">
                 <tr>
                   <th className="py-2 px-3 text-left">Department</th>

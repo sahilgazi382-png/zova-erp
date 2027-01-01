@@ -234,9 +234,9 @@ export function HrEmployeesTab({ employees = [], departments = [], onRefresh }) 
 
       <Modal open={deptOpen} onClose={() => setDeptOpen(false)} title="Add Department">
         <form onSubmit={handleSaveDept} className="space-y-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div><label className="label-text">Code *</label><input type="text" required placeholder="ENG" value={deptForm.code} onChange={(e) => setDeptForm({ ...deptForm, code: e.target.value })} className="input-field font-mono uppercase" /></div>
-            <div className="col-span-2"><label className="label-text">Name *</label><input type="text" required placeholder="Engineering" value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} className="input-field" /></div>
+            <div className="sm:col-span-2"><label className="label-text">Name *</label><input type="text" required placeholder="Engineering" value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} className="input-field" /></div>
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#27272a]">
             <button type="button" onClick={() => setDeptOpen(false)} className="btn-secondary">Cancel</button>
