@@ -2236,6 +2236,271 @@ class SalesAnalyticsResponse(BaseModel):
     crm_stage_breakdown: list[dict] = Field(default_factory=list)
 
 
+# =========================================================
+# Stage 17: Enterprise Odoo Inventory & Products Pack (v1.7.0)
+# =========================================================
+
+
+class WarehouseUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    code: str = Field(..., min_length=1, max_length=24)
+    name: str = Field(..., min_length=2, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=400)
+    locations: list[str] = Field(default_factory=list)
+    is_default: bool = False
+    active: bool = True
+
+    @field_validator("code")
+    @classmethod
+    def norm_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class WarehouseResponse(BaseModel):
+    id: str
+    code: str
+    name: str
+    address: Optional[str] = None
+    locations: list[str] = Field(default_factory=list)
+    is_default: bool = False
+    active: bool = True
+    updated_at: Optional[str] = None
+
+
+class ProductMetaUpsertRequest(BaseModel):
+    product_type: Literal["storable", "consumable", "service"] = "storable"
+    barcode: Optional[str] = Field(default=None, max_length=80)
+    uom: Optional[str] = Field(default="pcs", max_length=32)
+    weight: Optional[Decimal] = Field(default=None, ge=0)
+    volume: Optional[Decimal] = Field(default=None, ge=0)
+    costing_method: Literal["fifo", "avco", "standard"] = "avco"
+    tracking: Literal["none", "lot", "serial"] = "none"
+    min_stock: Optional[Decimal] = Field(default=None, ge=0)
+    max_stock: Optional[Decimal] = Field(default=None, ge=0)
+    preferred_supplier_id: Optional[str] = Field(default=None, max_length=64)
+    lead_time_days: Optional[int] = Field(default=None, ge=0, le=365)
+    sale_notes: Optional[str] = Field(default=None, max_length=1000)
+    purchase_notes: Optional[str] = Field(default=None, max_length=1000)
+    accounting_notes: Optional[str] = Field(default=None, max_length=1000)
+    attributes: list[dict] = Field(default_factory=list)
+
+
+class ProductMetaResponse(BaseModel):
+    product_id: str
+    product_type: str = "storable"
+    barcode: Optional[str] = None
+    uom: str = "pcs"
+    weight: Optional[float] = None
+    volume: Optional[float] = None
+    costing_method: str = "avco"
+    tracking: str = "none"
+    min_stock: Optional[float] = None
+    max_stock: Optional[float] = None
+    preferred_supplier_id: Optional[str] = None
+    lead_time_days: Optional[int] = None
+    sale_notes: Optional[str] = None
+    purchase_notes: Optional[str] = None
+    accounting_notes: Optional[str] = None
+    attributes: list[dict] = Field(default_factory=list)
+    updated_at: Optional[str] = None
+
+
+class InventoryTransferItemCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    lot_number: Optional[str] = Field(default=None, max_length=80)
+    note: Optional[str] = Field(default=None, max_length=250)
+
+
+class InventoryTransferCreate(BaseModel):
+    source_warehouse_id: str = Field(..., min_length=1, max_length=64)
+    source_location: str = Field(default="WH/Stock", max_length=120)
+    dest_warehouse_id: str = Field(..., min_length=1, max_length=64)
+    dest_location: str = Field(default="WH/Stock", max_length=120)
+    scheduled_date: Optional[str] = Field(default=None, max_length=32)
+    notes: Optional[str] = Field(default=None, max_length=500)
+    items: list[InventoryTransferItemCreate] = Field(..., min_length=1)
+
+
+class InventoryTransferValidateRequest(BaseModel):
+    status: Literal["ready", "done", "cancelled"] = "done"
+
+
+class InventoryTransferResponse(BaseModel):
+    id: str
+    transfer_number: str
+    status: Literal["draft", "ready", "done", "cancelled"]
+    source_warehouse_id: str
+    source_warehouse_name: Optional[str] = None
+    source_location: str
+    dest_warehouse_id: str
+    dest_warehouse_name: Optional[str] = None
+    dest_location: str
+    scheduled_date: Optional[str] = None
+    notes: Optional[str] = None
+    items: list[dict] = Field(default_factory=list)
+    created_by: Optional[str] = None
+    validated_at: Optional[str] = None
+    created_at: str
+
+
+class InventoryAdjustmentCreate(BaseModel):
+    product_id: UUID
+    warehouse_id: str = Field(default="wh_main", max_length=64)
+    counted_qty: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    reason: Literal["cycle_count", "found", "damaged", "audit"] = "cycle_count"
+    note: Optional[str] = Field(default=None, max_length=400)
+
+
+class InventoryAdjustmentResponse(BaseModel):
+    id: str
+    product_id: str
+    product_name: str
+    warehouse_id: str
+    warehouse_name: Optional[str] = None
+    theoretical_qty: float
+    counted_qty: float
+    diff_qty: float
+    variance_value: float
+    reason: str
+    note: Optional[str] = None
+    created_by: Optional[str] = None
+    created_at: str
+
+
+class InventoryScrapCreate(BaseModel):
+    product_id: UUID
+    qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    warehouse_id: str = Field(default="wh_main", max_length=64)
+    lot_number: Optional[str] = Field(default=None, max_length=80)
+    reason: str = Field(..., min_length=2, max_length=400)
+
+
+class InventoryScrapResponse(BaseModel):
+    id: str
+    scrap_number: str
+    product_id: str
+    product_name: str
+    qty: float
+    unit_cost: float
+    loss_value: float
+    warehouse_id: str
+    warehouse_name: Optional[str] = None
+    lot_number: Optional[str] = None
+    reason: str
+    created_by: Optional[str] = None
+    created_at: str
+
+
+class InventoryLotCreate(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    product_id: UUID
+    lot_number: str = Field(..., min_length=1, max_length=80)
+    type: Literal["lot", "serial"] = "lot"
+    qty: Decimal = Field(default=Decimal("1.00"), ge=0, max_digits=12, decimal_places=2)
+    warehouse_id: str = Field(default="wh_main", max_length=64)
+    mfg_date: Optional[str] = Field(default=None, max_length=32)
+    expiry_date: Optional[str] = Field(default=None, max_length=32)
+    warranty_until: Optional[str] = Field(default=None, max_length=32)
+    note: Optional[str] = Field(default=None, max_length=400)
+
+
+class InventoryLotResponse(BaseModel):
+    id: str
+    product_id: str
+    product_name: str
+    lot_number: str
+    type: Literal["lot", "serial"]
+    qty: float
+    warehouse_id: str
+    warehouse_name: Optional[str] = None
+    mfg_date: Optional[str] = None
+    expiry_date: Optional[str] = None
+    warranty_until: Optional[str] = None
+    expiry_status: Literal["ok", "expiring_soon", "expired", "none"] = "none"
+    note: Optional[str] = None
+    created_at: str
+
+
+class ReorderRuleUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    product_id: UUID
+    warehouse_id: str = Field(default="wh_main", max_length=64)
+    min_qty: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    max_qty: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    multiple_qty: Decimal = Field(default=Decimal("1.00"), gt=0, max_digits=12, decimal_places=2)
+    preferred_supplier_id: Optional[str] = Field(default=None, max_length=64)
+    auto_trigger: bool = False
+    active: bool = True
+
+
+class ReorderRuleResponse(BaseModel):
+    id: str
+    product_id: str
+    product_name: str
+    current_stock: float = 0.0
+    warehouse_id: str
+    warehouse_name: Optional[str] = None
+    min_qty: float
+    max_qty: float
+    multiple_qty: float = 1.0
+    preferred_supplier_id: Optional[str] = None
+    preferred_supplier_name: Optional[str] = None
+    auto_trigger: bool = False
+    active: bool = True
+    is_breached: bool = False
+    suggested_order_qty: float = 0.0
+
+
+class ReorderCheckRequest(BaseModel):
+    create_rfqs: bool = False
+
+
+class ReorderCheckResponse(BaseModel):
+    breached_count: int = 0
+    suggestions: list[dict] = Field(default_factory=list)
+    created_rfqs: list[dict] = Field(default_factory=list)
+
+
+class InventoryChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    url: Optional[str] = Field(default=None, max_length=250000)
+    mime_type: Optional[str] = Field(default=None, max_length=100)
+
+
+class InventoryChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "activity", "attachment"] = "note"
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[InventoryChatterAttachment] = None
+
+
+class InventoryChatterEntryResponse(BaseModel):
+    id: str
+    entity_type: str
+    entity_id: str
+    entry_type: str
+    message: str
+    author_name: Optional[str] = None
+    attachment: Optional[dict] = None
+    created_at: str
+
+
+class InventoryAnalyticsResponse(BaseModel):
+    total_valuation: float = 0.0
+    total_retail_value: float = 0.0
+    potential_margin: float = 0.0
+    total_skus: int = 0
+    low_stock_count: int = 0
+    out_of_stock_count: int = 0
+    expiring_lots_count: int = 0
+    expired_lots_count: int = 0
+    total_scrap_loss: float = 0.0
+    by_product_type: list[dict] = Field(default_factory=list)
+    warehouse_summary: list[dict] = Field(default_factory=list)
+    slow_moving_items: list[dict] = Field(default_factory=list)
+
+
+
 
 
 

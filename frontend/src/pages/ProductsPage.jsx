@@ -3,13 +3,20 @@ import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowUpDown,
+  BarChart3,
+  Boxes,
+  ClipboardCheck,
   Edit3,
   History,
   Loader2,
   Package,
   Plus,
+  Printer,
+  RefreshCw,
   Search,
+  SlidersHorizontal,
   Trash2,
+  Warehouse,
 } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +26,13 @@ import { Modal } from "../components/Modal";
 import { CardGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { GstBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
+import { InventoryTransfersTab } from "../components/InventoryTransfersTab";
+import { InventoryOpsTab } from "../components/InventoryOpsTab";
+import { InventoryLotsTab } from "../components/InventoryLotsTab";
+import { InventoryReorderTab } from "../components/InventoryReorderTab";
+import { InventoryAnalyticsTab } from "../components/InventoryAnalyticsTab";
+import { ProductDetailModal } from "../components/ProductDetailModal";
+import { PrintableInventoryDocs } from "../components/PrintableInventoryDocs";
 import { GST_RATES } from "../constants/indianStates";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -97,6 +111,10 @@ export function ProductsPage() {
   const [movements, setMovements] = useState([]);
   const [movementTypeFilter, setMovementTypeFilter] = useState("");
   const [movementsLoading, setMovementsLoading] = useState(false);
+
+  // Stage 17: 6-tab product detail modal & barcode labels print
+  const [detailProduct, setDetailProduct] = useState(null);
+  const [printLabels, setPrintLabels] = useState([]);
 
   const loadProducts = useCallback(async () => {
     const params = {
@@ -295,52 +313,81 @@ export function ProductsPage() {
       <PageHeader
         module="Inventory"
         title="Products & Inventory"
-        subtitle="HSN codes, tax slabs, manual stock adjustments, and full audit history."
+        subtitle="Warehouses, internal transfers, lots/serials, cycle counts, scrap, reorder rules, and barcode labels."
         actions={
-          isAdmin &&
           activeTab === "inventory" && (
-            <button
-              type="button"
-              id="add-product-btn"
-              onClick={openCreateModal}
-              className="btn-primary"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.6} />
-              <span>Add Product</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {products.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrintLabels(products);
+                    window.setTimeout(() => window.print(), 80);
+                  }}
+                  className="btn-secondary text-xs min-h-[38px]"
+                >
+                  <Printer className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>Print Labels</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  id="add-product-btn"
+                  onClick={openCreateModal}
+                  className="btn-primary"
+                >
+                  <Plus className="w-4 h-4" strokeWidth={1.6} />
+                  <span>Add Product</span>
+                </button>
+              )}
+            </div>
           )
         }
       />
 
       {/* Section Tabs */}
-      <div className="grid grid-cols-2 sm:inline-grid gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a]">
-        <button
-          type="button"
-          onClick={() => setActiveTab("inventory")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "inventory"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>Inventory ({products.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("history")}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors min-h-[38px] ${
-            activeTab === "history"
-              ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <History className="w-4 h-4" />
-          <span>Stock History</span>
-        </button>
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+        {[
+          { id: "inventory", label: `Products (${products.length})`, icon: Package },
+          { id: "transfers", label: "Transfers & WH", icon: Warehouse },
+          { id: "ops", label: "Adjust & Scrap", icon: ClipboardCheck },
+          { id: "lots", label: "Lots & Serials", icon: Boxes },
+          { id: "reorder", label: "Reorder Rules", icon: RefreshCw },
+          { id: "history", label: "Stock History", icon: History },
+          { id: "analytics", label: "Analytics", icon: BarChart3 },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap min-h-[36px] ${
+                active
+                  ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+                  : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "history" ? (
+      {activeTab === "transfers" ? (
+        <InventoryTransfersTab products={products} />
+      ) : activeTab === "ops" ? (
+        <InventoryOpsTab products={products} onStockChanged={loadProducts} />
+      ) : activeTab === "lots" ? (
+        <InventoryLotsTab products={products} />
+      ) : activeTab === "reorder" ? (
+        <InventoryReorderTab products={products} />
+      ) : activeTab === "analytics" ? (
+        <InventoryAnalyticsTab />
+      ) : activeTab === "history" ? (
         <div className="space-y-4">
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {MOVEMENT_FILTERS.map((f) => (
@@ -559,39 +606,60 @@ export function ProductsPage() {
                       </div>
                     </div>
 
-                    {isAdmin && (
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[#27272a]/70">
-                        <button
-                          type="button"
-                          onClick={() => openAdjustModal(product)}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-400 transition-colors"
-                        >
-                          <ArrowUpDown className="w-3.5 h-3.5" />
-                          <span>Adjust Stock</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(product)}
-                          className="btn-secondary py-1.5 px-3 text-xs"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === product.id}
-                          onClick={() => handleDelete(product)}
-                          className="btn-danger py-1.5 px-3 text-xs"
-                        >
-                          {deletingId === product.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="w-3.5 h-3.5" />
-                          )}
-                          <span>{deletingId === product.id ? "Archiving..." : "Delete"}</span>
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[#27272a]/70">
+                      <button
+                        type="button"
+                        onClick={() => setDetailProduct(product)}
+                        className="btn-secondary py-1.5 px-3 text-xs"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>Details</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrintLabels([product]);
+                          window.setTimeout(() => window.print(), 80);
+                        }}
+                        className="btn-secondary py-1.5 px-2.5 text-xs"
+                        title="Print Barcode Label"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openAdjustModal(product)}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-400 transition-colors"
+                          >
+                            <ArrowUpDown className="w-3.5 h-3.5" />
+                            <span>Adjust Stock</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(product)}
+                            className="btn-secondary py-1.5 px-3 text-xs"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === product.id}
+                            onClick={() => handleDelete(product)}
+                            className="btn-danger py-1.5 px-3 text-xs"
+                          >
+                            {deletingId === product.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>{deletingId === product.id ? "Archiving..." : "Delete"}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -844,6 +912,17 @@ export function ProductsPage() {
           </div>
         </form>
       </Modal>
+
+      <ProductDetailModal
+        product={detailProduct}
+        onClose={() => setDetailProduct(null)}
+      />
+
+      <PrintableInventoryDocs
+        mode="labels"
+        company={company}
+        products={printLabels}
+      />
     </div>
   );
 }

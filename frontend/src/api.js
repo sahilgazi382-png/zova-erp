@@ -150,10 +150,11 @@ const INVALIDATION_MAP = {
   "/sales": ["/sales", "/invoices", "/leads", "/products", "/stock", "/ledger", "/reports", "/dashboard"],
   "/quotations": ["/quotations", "/invoices", "/sales", "/reports", "/ledger", "/products", "/stock"],
   "/payments": ["/payments", "/invoices", "/reports", "/ledger"],
-  "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/dashboard"],
-  "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/ledger", "/dashboard", "/reports"],
-  "/products": ["/products", "/stock", "/reports", "/procurement", "/sales"],
-  "/stock": ["/stock", "/products", "/reports"],
+  "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/inventory", "/dashboard"],
+  "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/inventory", "/ledger", "/dashboard", "/reports"],
+  "/products": ["/products", "/stock", "/inventory", "/reports", "/procurement", "/sales"],
+  "/inventory": ["/inventory", "/products", "/stock", "/dashboard", "/procurement"],
+  "/stock": ["/stock", "/products", "/inventory", "/reports"],
   "/customers": ["/customers", "/ledger", "/reports", "/sales"],
   "/suppliers": ["/suppliers", "/ledger", "/reports"],
   "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
@@ -767,4 +768,39 @@ export const api = {
   runDueRecurringSales: () =>
     apiRequest("/sales/recurring/run-due", { method: "POST" }),
   getSalesAnalytics: () => apiRequest("/sales/analytics"),
+
+  // Stage 17: Enterprise Odoo Inventory & Products Pack
+  listWarehouses: () => apiRequest("/inventory/warehouses"),
+  saveWarehouse: (payload) =>
+    apiRequest("/inventory/warehouses", { method: "POST", body: payload }),
+  getProductMeta: (productId) => apiRequest(`/inventory/product-meta/${productId}`),
+  saveProductMeta: (productId, payload) =>
+    apiRequest(`/inventory/product-meta/${productId}`, { method: "POST", body: payload }),
+  listTransfers: (params) => apiRequest("/inventory/transfers", { params }),
+  createTransfer: (payload) =>
+    apiRequest("/inventory/transfers", { method: "POST", body: payload }),
+  validateTransfer: (transferId, payload) =>
+    apiRequest(`/inventory/transfers/${transferId}/validate`, { method: "PATCH", body: payload }),
+  listInventoryAdjustments: () => apiRequest("/inventory/adjustments"),
+  createInventoryAdjustment: (payload) =>
+    apiRequest("/inventory/adjustments", { method: "POST", body: payload }),
+  listScrapOrders: () => apiRequest("/inventory/scrap"),
+  createScrapOrder: (payload) =>
+    apiRequest("/inventory/scrap", { method: "POST", body: payload }),
+  listInventoryLots: (params) => apiRequest("/inventory/lots", { params }),
+  saveInventoryLot: (payload) =>
+    apiRequest("/inventory/lots", { method: "POST", body: payload }),
+  listReorderRules: () => apiRequest("/inventory/reorder-rules"),
+  saveReorderRule: (payload) =>
+    apiRequest("/inventory/reorder-rules", { method: "POST", body: payload }),
+  runReorderCheck: (payload = { create_rfqs: false }) =>
+    apiRequest("/inventory/reorder-rules/run-check", { method: "POST", body: payload }),
+  getInventoryAnalytics: () => apiRequest("/inventory/analytics"),
+  getInventoryChatter: (entityType, entityId) =>
+    apiRequest(`/inventory/chatter/${entityType}/${entityId}`),
+  postInventoryChatter: (entityType, entityId, payload) =>
+    apiRequest(`/inventory/chatter/${entityType}/${entityId}`, {
+      method: "POST",
+      body: payload,
+    }),
 };
