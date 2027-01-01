@@ -37,23 +37,27 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children })
         onClick={onClose}
       />
       <div
-        className={`relative z-10 w-full ${widthClass} max-h-[92vh] flex flex-col rounded-t-lg sm:rounded-lg bg-[#111113] border border-[#27272a] shadow-overlay overflow-hidden`}
+        className={`relative z-10 w-full ${widthClass} max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg bg-[#111113] border border-[#27272a] shadow-overlay overflow-hidden`}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#141417] border-b border-[#27272a] shrink-0">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-100 tracking-tight">{title}</h2>
+        {/* Subtle mobile sheet grab indicator */}
+        <div className="sm:hidden flex justify-center pt-2 bg-[#141417] shrink-0" aria-hidden="true">
+          <div className="w-9 h-1 rounded-full bg-zinc-700/80" />
+        </div>
+        <div className="flex items-start justify-between gap-4 px-4 sm:px-5 py-3 sm:py-3.5 bg-[#141417] border-b border-[#27272a] shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-zinc-100 tracking-tight truncate">{title}</h2>
             {subtitle && <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-400 hover:text-zinc-100 hover:bg-[#27272a] transition-colors"
+            className="rounded-md p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:bg-[#27272a] transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-4 pb-safe">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 pb-safe">{children}</div>
       </div>
     </div>
   );

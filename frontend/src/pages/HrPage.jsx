@@ -56,7 +56,7 @@ export function HrPage() {
         subtitle="Employees, departments, shifts, leave approvals, batch payroll runs, payslips, and expense claims."
       />
 
-      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto no-scrollbar -mx-1 px-1">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;

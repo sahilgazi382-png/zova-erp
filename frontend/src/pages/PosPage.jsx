@@ -1402,10 +1402,10 @@ export function PosPage() {
               setViewMode(t.id === "recent" ? "recent" : t.id === "tables" ? "tables" : "counter");
               if (t.id === "recent") loadRecent();
             }}
-            className={`min-h-[38px] rounded text-xs font-medium ${
+            className={`min-h-[40px] rounded text-xs font-medium transition-colors ${
               mobileTab === t.id
                 ? "bg-[#18181b] text-zinc-100 border border-[#27272a]"
-                : "text-zinc-400"
+                : "text-zinc-400 hover:text-zinc-200 border border-transparent"
             }`}
           >
             {t.label}
@@ -2400,6 +2400,27 @@ export function PosPage() {
           setTimeout(() => searchRef.current?.focus(), 80);
         }}
       />
+      {/* Sticky Mobile / Tablet Cart Bar when browsing Catalog */}
+      {mobileTab === "catalog" && viewMode === "counter" && cart.length > 0 && (
+        <div className="no-print lg:hidden fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4 z-30">
+          <button
+            type="button"
+            onClick={() => setMobileTab("cart")}
+            className="btn-primary w-full min-h-[48px] px-4 py-2.5 rounded-lg shadow-overlay justify-between gap-3 text-sm font-semibold active:scale-[0.99] transition-transform"
+          >
+            <span className="inline-flex items-center gap-2">
+              <ShoppingCart className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+              <span className="tabular-nums">
+                {formatQty(totals.itemCount)} item{totals.itemCount === 1 ? "" : "s"}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="font-mono tabular-nums">{money(totals.grandTotal)}</span>
+              <span className="text-xs font-medium opacity-75">View Cart →</span>
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

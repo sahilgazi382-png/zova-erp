@@ -399,7 +399,7 @@ export function SettingsPage() {
       />
 
       {/* Horizontal Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[#27272a]">
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1 border-b border-[#27272a]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -1128,7 +1128,7 @@ export function SettingsPage() {
           ) : (
             <div className="table-shell">
               <div className="hidden md:block overflow-x-auto max-h-[540px] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead className="table-head">
                     <tr>
                       <th className="py-2.5 px-3.5 font-medium">Timestamp</th>

@@ -347,7 +347,7 @@ export function ProductsPage() {
       />
 
       {/* Section Tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto no-scrollbar -mx-1 px-1">
         {[
           { id: "inventory", label: `Products (${products.length})`, icon: Package },
           { id: "transfers", label: "Transfers & WH", icon: Warehouse },
@@ -389,7 +389,7 @@ export function ProductsPage() {
         <InventoryAnalyticsTab />
       ) : activeTab === "history" ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {MOVEMENT_FILTERS.map((f) => (
               <button
                 key={f.value || "all"}

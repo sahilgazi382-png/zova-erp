@@ -395,6 +395,15 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+/* Hide scrollbars on horizontal mobile tab/filter strips while keeping touch scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Subtle custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

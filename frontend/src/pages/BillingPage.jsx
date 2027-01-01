@@ -536,7 +536,7 @@ export function BillingPage() {
               </h2>
               <span className="text-xs text-zinc-500">Updated in real time</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {USAGE_ITEMS.map(({ key, limitKey, label }) => {
                 const used = Number(usage[key] || 0);
                 const cap = Number(limits[limitKey] ?? -1);
@@ -824,7 +824,7 @@ export function BillingPage() {
               <>
                 {/* Desktop Table */}
                 <div className="hidden md:block table-shell overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[640px] text-left text-xs">
                     <thead className="table-head">
                       <tr>
                         <th className="py-2.5 px-4 font-medium">Invoice #</th>

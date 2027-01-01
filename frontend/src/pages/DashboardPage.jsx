@@ -286,25 +286,25 @@ export function DashboardPage() {
       {loading ? (
         <KpiGridSkeleton count={4} />
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {kpis.map(({ label, value, sub, icon: Icon, warn, mono, to }) => (
             <Link
               key={label}
               to={to}
-              className="surface-panel p-4 flex flex-col justify-between gap-3 hover:border-zinc-700 hover:bg-[#141417] transition-colors"
+              className="surface-panel p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3 hover:border-zinc-700 hover:bg-[#141417] transition-colors min-w-0"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-zinc-400">{label}</span>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-medium text-zinc-400 truncate">{label}</span>
                 <Icon
-                  className={`w-4 h-4 ${warn ? "text-amber-400" : "text-zinc-500"}`}
+                  className={`w-4 h-4 shrink-0 ${warn ? "text-amber-400" : "text-zinc-500"}`}
                   strokeWidth={1.6}
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div
-                  className={`text-2xl font-semibold tracking-tight tabular-nums ${
+                  className={`font-semibold tracking-tight tabular-nums truncate ${
                     warn ? "text-amber-400" : "text-zinc-100"
-                  } ${mono ? "font-mono text-xl sm:text-2xl" : ""}`}
+                  } ${mono ? "font-mono text-lg sm:text-2xl" : "text-xl sm:text-2xl"}`}
                 >
                   {value}
                 </div>

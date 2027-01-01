@@ -571,7 +571,7 @@ export function InvoicesPage() {
       />
 
       {/* Section Tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto no-scrollbar -mx-1 px-1">
         {[
           { id: "orders", label: "Orders & Quotes", icon: ShoppingBag },
           { id: "invoices", label: `Invoices (${invoices.length})`, icon: FileText },
@@ -655,7 +655,7 @@ export function InvoicesPage() {
           </div>
 
           {/* Status Filter Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {STATUS_FILTERS.map((st) => (
               <button
                 key={st}
@@ -714,7 +714,7 @@ export function InvoicesPage() {
         <div className="table-shell">
           {/* Desktop Enterprise Table */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[640px] text-left border-collapse">
               <thead className="table-head">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Invoice</th>

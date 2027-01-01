@@ -384,7 +384,7 @@ export function LedgerPage() {
       />
 
       {/* Section Tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto no-scrollbar -mx-1 px-1">
         {[
           { id: "partners", label: "Partner Ledger", icon: BookOpen },
           { id: "coa", label: "Chart of Accounts", icon: Layers },
@@ -836,7 +836,7 @@ export function LedgerPage() {
               {/* Statement Entries Table */}
               <div className="table-shell">
                 <div className="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                     <thead className="table-head">
                       <tr>
                         <th className="py-2.5 px-3.5 font-medium">Date</th>
