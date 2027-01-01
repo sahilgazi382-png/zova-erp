@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -23,6 +23,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { CommandPalette } from "./CommandPalette";
 import { ServerWakeupBanner } from "./ServerWakeupBanner";
+import { KpiGridSkeleton, ListSkeleton } from "./Skeleton";
 
 const SIDEBAR_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -327,7 +328,21 @@ export function Layout() {
       {/* Main Content */}
       <main className="flex-1 pb-20 lg:pb-10 print:p-0 min-w-0">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 print:max-w-none print:p-0">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="space-y-5" aria-busy="true" aria-label="Loading module">
+                <div className="space-y-2 pb-4 border-b border-[#27272a] animate-pulse">
+                  <div className="h-3 w-24 rounded bg-zinc-800/70" />
+                  <div className="h-7 w-48 rounded bg-zinc-800" />
+                  <div className="h-3.5 w-72 max-w-full rounded bg-zinc-800/60" />
+                </div>
+                <KpiGridSkeleton count={4} />
+                <ListSkeleton count={4} />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </div>
       </main>
       </div>
