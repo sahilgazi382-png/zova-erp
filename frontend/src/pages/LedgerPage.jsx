@@ -3,8 +3,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  BarChart3,
   BookOpen,
+  Building2,
   Download,
+  FileSpreadsheet,
+  Landmark,
+  Layers,
   Loader2,
   Mail,
   MessageCircle,
@@ -20,6 +25,11 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import { PageHeader } from "../components/PageHeader";
 import { PrintableStatement } from "../components/PrintableStatement";
+import { AccountingCoaTab } from "../components/AccountingCoaTab";
+import { AccountingJournalsTab } from "../components/AccountingJournalsTab";
+import { AccountingBankTab } from "../components/AccountingBankTab";
+import { AccountingReportsTab } from "../components/AccountingReportsTab";
+import { AccountingAssetsTab } from "../components/AccountingAssetsTab";
 import { KpiGridSkeleton, ListSkeleton } from "../components/Skeleton";
 import { formatCurrency, formatDate, getTaxLabels } from "../utils/format";
 import {
@@ -67,6 +77,10 @@ export function LedgerPage() {
     searchParams.get("type") === "supplier" ? "supplier" : "customer";
   const initialId = searchParams.get("id") || "";
 
+  const [sectionTab, setSectionTab] = useState(() => {
+    const t = searchParams.get("tab");
+    return ["partners", "coa", "journals", "bank", "reports", "assets"].includes(t) ? t : "partners";
+  });
   const [partnerType, setPartnerType] = useState(initialType);
   const [selectedId, setSelectedId] = useState(initialId);
   const [partnerSearch, setPartnerSearch] = useState("");
@@ -339,31 +353,78 @@ export function LedgerPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        module="Ledger"
-        title="Partner Ledger & Statements"
-        subtitle="Track customer receivables, supplier payables, running balances, and ageing buckets."
+        module="Accounting"
+        title="Accounting & Partner Ledger"
+        subtitle="Partner statements, Chart of Accounts, double-entry journals, bank reconciliation, financial reports, fixed assets, and fiscal lock."
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              loadSummary();
-              if (selectedId) loadStatement();
-            }}
-            disabled={summaryLoading || statementLoading}
-            className="btn-secondary px-3"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${
-                summaryLoading || statementLoading ? "animate-spin" : ""
-              }`}
-              strokeWidth={1.6}
-            />
-            <span className="text-xs">Refresh</span>
-          </button>
+          sectionTab === "partners" && (
+            <button
+              type="button"
+              onClick={() => {
+                loadSummary();
+                if (selectedId) loadStatement();
+              }}
+              disabled={summaryLoading || statementLoading}
+              className="btn-secondary px-3"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  summaryLoading || statementLoading ? "animate-spin" : ""
+                }`}
+                strokeWidth={1.6}
+              />
+              <span className="text-xs">Refresh</span>
+            </button>
+          )
         }
       />
 
-      {/* Summary KPIs */}
+      {/* Section Tabs */}
+      <div className="flex items-center gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] overflow-x-auto">
+        {[
+          { id: "partners", label: "Partner Ledger", icon: BookOpen },
+          { id: "coa", label: "Chart of Accounts", icon: Layers },
+          { id: "journals", label: "Journal Entries", icon: FileSpreadsheet },
+          { id: "bank", label: "Bank & Recon", icon: Landmark },
+          { id: "reports", label: "Reports & GST", icon: BarChart3 },
+          { id: "assets", label: "Assets & Lock", icon: Building2 },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = sectionTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setSectionTab(tab.id);
+                setSearchParams(tab.id === "partners" ? {} : { tab: tab.id }, { replace: true });
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap min-h-[36px] ${
+                active
+                  ? "bg-[#27272a] text-zinc-100 border border-zinc-700"
+                  : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {sectionTab === "coa" ? (
+        <AccountingCoaTab />
+      ) : sectionTab === "journals" ? (
+        <AccountingJournalsTab />
+      ) : sectionTab === "bank" ? (
+        <AccountingBankTab />
+      ) : sectionTab === "reports" ? (
+        <AccountingReportsTab />
+      ) : sectionTab === "assets" ? (
+        <AccountingAssetsTab />
+      ) : (
+        <>
+          {/* Summary KPIs */}
       {summaryLoading ? (
         <KpiGridSkeleton count={5} />
       ) : (
@@ -901,6 +962,8 @@ export function LedgerPage() {
 
       {/* Hidden A4 Printable Statement */}
       <PrintableStatement statement={statement} company={company} />
+        </>
+      )}
     </div>
   );
 }

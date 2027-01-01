@@ -2500,6 +2500,226 @@ class InventoryAnalyticsResponse(BaseModel):
     slow_moving_items: list[dict] = Field(default_factory=list)
 
 
+# =========================================================
+# Stage 18: Enterprise Odoo Accounting & Finance Pack (v1.8.0)
+# =========================================================
+
+AccountType = Literal["asset", "liability", "equity", "income", "expense"]
+
+
+class AccountUpsertRequest(BaseModel):
+    code: str = Field(..., min_length=2, max_length=20)
+    name: str = Field(..., min_length=2, max_length=120)
+    account_type: AccountType
+    parent_code: Optional[str] = Field(default=None, max_length=20)
+    is_active: bool = True
+
+    @field_validator("code")
+    @classmethod
+    def norm_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class AccountResponse(BaseModel):
+    code: str
+    name: str
+    account_type: AccountType
+    parent_code: Optional[str] = None
+    is_system: bool = False
+    is_active: bool = True
+
+
+class JournalResponse(BaseModel):
+    code: str
+    name: str
+    journal_type: str
+
+
+class JournalLineCreate(BaseModel):
+    account_code: str = Field(..., min_length=2, max_length=20)
+    partner_name: Optional[str] = Field(default=None, max_length=150)
+    label: Optional[str] = Field(default=None, max_length=250)
+    debit: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    credit: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+
+
+class JournalEntryCreate(BaseModel):
+    journal_code: str = Field(default="MISC", max_length=16)
+    entry_date: str = Field(..., min_length=10, max_length=10)
+    reference: Optional[str] = Field(default=None, max_length=120)
+    narration: Optional[str] = Field(default=None, max_length=600)
+    lines: list[JournalLineCreate] = Field(..., min_length=2)
+    post_immediately: bool = False
+
+
+class JournalEntryResponse(BaseModel):
+    id: str
+    entry_number: str
+    journal_code: str
+    entry_date: str
+    reference: Optional[str] = None
+    narration: Optional[str] = None
+    status: Literal["draft", "posted", "reversed"]
+    total_debit: float = 0.0
+    total_credit: float = 0.0
+    reversal_of_id: Optional[str] = None
+    reversed_by_id: Optional[str] = None
+    lines: list[dict] = Field(default_factory=list)
+    created_by: Optional[str] = None
+    posted_at: Optional[str] = None
+    created_at: str
+
+
+class BankAccountUpsertRequest(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=2, max_length=120)
+    bank_name: Optional[str] = Field(default=None, max_length=120)
+    account_number_last4: Optional[str] = Field(default=None, max_length=8)
+    ifsc_or_swift: Optional[str] = Field(default=None, max_length=32)
+    currency: str = Field(default="INR", max_length=8)
+    opening_balance: Decimal = Field(default=Decimal("0.00"), max_digits=14, decimal_places=2)
+    account_code: str = Field(default="1010", max_length=20)
+    is_active: bool = True
+
+
+class BankAccountResponse(BaseModel):
+    id: str
+    name: str
+    bank_name: Optional[str] = None
+    account_number_last4: Optional[str] = None
+    ifsc_or_swift: Optional[str] = None
+    currency: str = "INR"
+    opening_balance: float = 0.0
+    current_balance: float = 0.0
+    unmatched_count: int = 0
+    account_code: str = "1010"
+    is_active: bool = True
+
+
+class BankStatementLineInput(BaseModel):
+    bank_account_id: str = Field(..., min_length=1, max_length=64)
+    tx_date: str = Field(..., min_length=10, max_length=10)
+    description: str = Field(..., min_length=1, max_length=250)
+    reference: Optional[str] = Field(default=None, max_length=120)
+    amount: Decimal = Field(..., max_digits=14, decimal_places=2)
+
+
+class BankStatementBatchCreate(BaseModel):
+    lines: list[BankStatementLineInput] = Field(..., min_length=1)
+
+
+class BankStatementLineResponse(BaseModel):
+    id: str
+    bank_account_id: str
+    bank_account_name: Optional[str] = None
+    tx_date: str
+    description: str
+    reference: Optional[str] = None
+    amount: float
+    status: Literal["unmatched", "matched"] = "unmatched"
+    matched_type: Optional[str] = None
+    matched_ref: Optional[str] = None
+    matched_note: Optional[str] = None
+    reconciled_at: Optional[str] = None
+    created_at: str
+
+
+class BankReconcileRequest(BaseModel):
+    match_type: Literal["invoice", "purchase_bill", "payment", "expense", "manual_account"]
+    match_id: Optional[str] = Field(default=None, max_length=80)
+    match_ref: Optional[str] = Field(default=None, max_length=120)
+    account_code: Optional[str] = Field(default=None, max_length=20)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class FixedAssetCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    category: str = Field(default="Equipment", max_length=80)
+    purchase_date: str = Field(..., min_length=10, max_length=10)
+    cost: Decimal = Field(..., gt=0, max_digits=14, decimal_places=2)
+    salvage_value: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
+    useful_life_months: int = Field(..., ge=1, le=600)
+    asset_account_code: str = Field(default="1500", max_length=20)
+    dep_expense_code: str = Field(default="5200", max_length=20)
+    status: Literal["active", "disposed"] = "active"
+
+
+class FixedAssetResponse(BaseModel):
+    id: str
+    name: str
+    category: str
+    purchase_date: str
+    cost: float
+    salvage_value: float
+    useful_life_months: int
+    monthly_depreciation: float
+    accumulated_depreciation: float
+    book_value: float
+    asset_account_code: str
+    dep_expense_code: str
+    status: str = "active"
+    periods_posted: int = 0
+    created_at: str
+
+
+class RecurringJournalCreate(BaseModel):
+    id: Optional[UUID] = None
+    name: str = Field(..., min_length=2, max_length=150)
+    journal_code: str = Field(default="MISC", max_length=16)
+    frequency: Literal["weekly", "monthly", "quarterly"] = "monthly"
+    next_run_date: str = Field(..., min_length=10, max_length=10)
+    narration: Optional[str] = Field(default=None, max_length=400)
+    active: bool = True
+    lines: list[JournalLineCreate] = Field(..., min_length=2)
+
+
+class RecurringJournalResponse(BaseModel):
+    id: str
+    name: str
+    journal_code: str
+    frequency: str
+    next_run_date: str
+    last_run_date: Optional[str] = None
+    narration: Optional[str] = None
+    active: bool = True
+    created_count: int = 0
+    lines: list[dict] = Field(default_factory=list)
+
+
+class FiscalLockRequest(BaseModel):
+    lock_date: Optional[str] = Field(default=None, max_length=10)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class FiscalLockResponse(BaseModel):
+    lock_date: Optional[str] = None
+    note: Optional[str] = None
+    updated_by: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class AccountingChatterAttachment(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    url: Optional[str] = Field(default=None, max_length=250000)
+
+
+class AccountingChatterPostRequest(BaseModel):
+    entry_type: Literal["note", "attachment"] = "note"
+    message: str = Field(..., min_length=1, max_length=2000)
+    attachment: Optional[AccountingChatterAttachment] = None
+
+
+class AccountingChatterEntryResponse(BaseModel):
+    id: str
+    entity_id: str
+    entry_type: str
+    message: str
+    author_name: Optional[str] = None
+    attachment: Optional[dict] = None
+    created_at: str
+
+
+
 
 
 

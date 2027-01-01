@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from auth import create_auth_client, get_current_user, get_supabase_client, require_admin
+from routers.accounting import router as accounting_router
 from routers.customers import router as customers_router
 from routers.enterprise import log_audit_event, router as enterprise_router
 from routers.expenses import router as expenses_router
@@ -43,7 +44,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ZOVA ERP API", version="1.7.0")
+app = FastAPI(title="ZOVA ERP API", version="1.8.0")
 
 
 @app.exception_handler(Exception)
@@ -95,6 +96,7 @@ app.include_router(purchases_router)
 app.include_router(procurement_router)
 app.include_router(reports_router)
 app.include_router(ledger_router)
+app.include_router(accounting_router)
 app.include_router(team_router)
 app.include_router(enterprise_router)
 

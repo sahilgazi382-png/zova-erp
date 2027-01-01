@@ -111,6 +111,8 @@ export function AuthProvider({ children }) {
     role === "accountant";
   const canManageExpenses =
     role === "owner" || role === "admin" || role === "accountant";
+  const canManageAccounting =
+    role === "owner" || role === "admin" || role === "accountant";
   const isViewer = role === "viewer";
 
   return (
@@ -127,6 +129,7 @@ export function AuthProvider({ children }) {
         canManageInventory,
         canManagePurchases,
         canManageExpenses,
+        canManageAccounting,
         isViewer,
         loading,
         login,

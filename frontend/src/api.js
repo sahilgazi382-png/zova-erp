@@ -158,7 +158,8 @@ const INVALIDATION_MAP = {
   "/customers": ["/customers", "/ledger", "/reports", "/sales"],
   "/suppliers": ["/suppliers", "/ledger", "/reports"],
   "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
-  "/expenses": ["/expenses", "/reports"],
+  "/expenses": ["/expenses", "/reports", "/accounting"],
+  "/accounting": ["/accounting", "/ledger", "/reports", "/dashboard"],
   "/auth": ["/auth/me"],
   "/team": ["/team"],
   "/enterprise": ["/enterprise"],
@@ -803,4 +804,47 @@ export const api = {
       method: "POST",
       body: payload,
     }),
+
+  // Stage 18: Enterprise Odoo Accounting & Finance Pack
+  listAccounts: () => apiRequest("/accounting/accounts"),
+  saveAccount: (payload) =>
+    apiRequest("/accounting/accounts", { method: "POST", body: payload }),
+  listJournals: () => apiRequest("/accounting/journals"),
+  listJournalEntries: (params) => apiRequest("/accounting/entries", { params }),
+  createJournalEntry: (payload) =>
+    apiRequest("/accounting/entries", { method: "POST", body: payload }),
+  postJournalEntry: (entryId) =>
+    apiRequest(`/accounting/entries/${entryId}/post`, { method: "PATCH" }),
+  reverseJournalEntry: (entryId) =>
+    apiRequest(`/accounting/entries/${entryId}/reverse`, { method: "POST" }),
+  listBankAccounts: () => apiRequest("/accounting/bank-accounts"),
+  saveBankAccount: (payload) =>
+    apiRequest("/accounting/bank-accounts", { method: "POST", body: payload }),
+  listBankStatements: (params) => apiRequest("/accounting/bank-statements", { params }),
+  addBankStatements: (payload) =>
+    apiRequest("/accounting/bank-statements", { method: "POST", body: payload }),
+  reconcileBankStatement: (lineId, payload) =>
+    apiRequest(`/accounting/bank-statements/${lineId}/reconcile`, { method: "POST", body: payload }),
+  getTrialBalance: (params) => apiRequest("/accounting/reports/trial-balance", { params }),
+  getProfitLoss: (params) => apiRequest("/accounting/reports/profit-loss", { params }),
+  getBalanceSheet: (params) => apiRequest("/accounting/reports/balance-sheet", { params }),
+  getCashFlow: (params) => apiRequest("/accounting/reports/cash-flow", { params }),
+  getAgedPartners: (params) => apiRequest("/accounting/reports/aged-partners", { params }),
+  getTaxSummary: (params) => apiRequest("/accounting/reports/tax-summary", { params }),
+  listFixedAssets: () => apiRequest("/accounting/assets"),
+  createFixedAsset: (payload) =>
+    apiRequest("/accounting/assets", { method: "POST", body: payload }),
+  postAssetDepreciation: (assetId) =>
+    apiRequest(`/accounting/assets/${assetId}/post-depreciation`, { method: "POST" }),
+  listRecurringJournals: () => apiRequest("/accounting/recurring"),
+  saveRecurringJournal: (payload) =>
+    apiRequest("/accounting/recurring", { method: "POST", body: payload }),
+  runDueRecurringJournals: () =>
+    apiRequest("/accounting/recurring/run-due", { method: "POST" }),
+  getFiscalLock: () => apiRequest("/accounting/fiscal-lock"),
+  setFiscalLock: (payload) =>
+    apiRequest("/accounting/fiscal-lock", { method: "POST", body: payload }),
+  getAccountingChatter: (entityId) => apiRequest(`/accounting/chatter/${entityId}`),
+  postAccountingChatter: (entityId, payload) =>
+    apiRequest(`/accounting/chatter/${entityId}`, { method: "POST", body: payload }),
 };
