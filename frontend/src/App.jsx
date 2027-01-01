@@ -13,6 +13,7 @@ function lazyNamed(factory, exportName) {
 }
 
 const LandingPage = lazyNamed(() => import("./pages/LandingPage"), "LandingPage");
+const ResetPasswordPage = lazyNamed(() => import("./pages/ResetPasswordPage"), "ResetPasswordPage");
 const LegalPage = lazyNamed(() => import("./pages/LegalPage"), "LegalPage");
 const AppsPage = lazyNamed(() => import("./pages/AppsPage"), "AppsPage");
 const DashboardPage = lazyNamed(() => import("./pages/DashboardPage"), "DashboardPage");
@@ -71,6 +72,8 @@ export default function App() {
                   <Routes>
                     <Route path="/login" element={<AuthPage />} />
                     <Route path="/signup" element={<AuthPage />} />
+                    <Route path="/forgot-password" element={<AuthPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/privacy" element={<LegalPage page="privacy" />} />
                     <Route path="/terms" element={<LegalPage page="terms" />} />
                     <Route path="/refund" element={<LegalPage page="refund" />} />

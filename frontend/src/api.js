@@ -458,6 +458,10 @@ export const api = {
     apiRequest("/auth/signup", { method: "POST", body: payload, auth: false }),
   login: (payload) =>
     apiRequest("/auth/login", { method: "POST", body: payload, auth: false }),
+  forgotPassword: (payload) =>
+    apiRequest("/auth/forgot-password", { method: "POST", body: payload, auth: false }),
+  resetPassword: (payload) =>
+    apiRequest("/auth/reset-password", { method: "POST", body: payload, auth: false }),
   me: () => apiRequest("/auth/me"),
   updateCompany: (payload) =>
     apiRequest("/auth/company", { method: "PATCH", body: payload }),

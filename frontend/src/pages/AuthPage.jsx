@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  CheckCircle2,
   Eye,
   EyeOff,
   Factory,
@@ -18,7 +19,7 @@ import {
   Sun,
   User,
 } from "lucide-react";
-import { extractErrorMessage } from "../api";
+import { api, extractErrorMessage } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useToast } from "../components/Toast";
@@ -43,6 +44,14 @@ const CAPABILITIES = [
   },
 ];
 
+function resolveInitialMode(pathname, search) {
+  if (pathname === "/forgot-password") return "forgot";
+  if (pathname === "/signup") return "signup";
+  const params = new URLSearchParams(search || "");
+  if (params.get("mode") === "forgot") return "forgot";
+  return "login";
+}
+
 export function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,8 +59,8 @@ export function AuthPage() {
   const { isLight, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
-  const [mode, setMode] = useState(
-    location.pathname === "/signup" ? "signup" : "login"
+  const [mode, setMode] = useState(() =>
+    resolveInitialMode(location.pathname, location.search)
   );
   const [companyName, setCompanyName] = useState("");
   const [fullName, setFullName] = useState("");
@@ -63,12 +72,14 @@ export function AuthPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [resetSent, setResetSent] = useState(false);
 
   useEffect(() => {
-    setMode(location.pathname === "/signup" ? "signup" : "login");
+    setMode(resolveInitialMode(location.pathname, location.search));
     setError("");
     setFieldErrors({});
-  }, [location.pathname]);
+    setResetSent(false);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -87,8 +98,15 @@ export function AuthPage() {
     setMode(nextMode);
     setError("");
     setFieldErrors({});
+    setResetSent(false);
     setConfirmPassword("");
-    navigate(nextMode === "signup" ? "/signup" : "/login", { replace: true });
+    const targetPath =
+      nextMode === "signup"
+        ? "/signup"
+        : nextMode === "forgot"
+        ? "/forgot-password"
+        : "/login";
+    navigate(targetPath, { replace: true });
   };
 
   const validateForm = () => {
@@ -110,10 +128,12 @@ export function AuthPage() {
       errs.email = "Enter a valid email address (e.g. you@company.com).";
     }
 
-    if (!password) {
-      errs.password = "Enter your password.";
-    } else if (mode === "signup" && password.length < 8) {
-      errs.password = "Password must be at least 8 characters long.";
+    if (mode !== "forgot") {
+      if (!password) {
+        errs.password = "Enter your password.";
+      } else if (mode === "signup" && password.length < 8) {
+        errs.password = "Password must be at least 8 characters long.";
+      }
     }
 
     if (mode === "signup") {
@@ -136,6 +156,16 @@ export function AuthPage() {
 
     setSubmitting(true);
     try {
+      if (mode === "forgot") {
+        await api.forgotPassword({
+          email: email.trim().toLowerCase(),
+          redirect_to: `${window.location.origin}/reset-password`,
+        });
+        setResetSent(true);
+        showToast("Password reset link sent to your email. Check Inbox / Spam.", "success");
+        return;
+      }
+
       if (mode === "signup") {
         await signup({
           company_name: companyName.trim(),
@@ -155,7 +185,7 @@ export function AuthPage() {
     } catch (err) {
       const msg = extractErrorMessage(
         err?.data,
-        err?.message || "Authentication failed. Please check your credentials and try again."
+        err?.message || "Authentication failed. Please check your details and try again."
       );
       setError(msg);
     } finally {
@@ -226,9 +256,8 @@ export function AuthPage() {
         </div>
       </aside>
 
-      {/* Right Auth Column (Single Clean Card on Mobile) */}
+      {/* Right Auth Column */}
       <main className="relative flex flex-col justify-between min-h-screen px-4 sm:px-8 py-5 sm:py-8">
-        {/* Top Bar: Back + Theme Toggle */}
         <div className="flex items-center justify-between gap-3">
           <Link
             to="/"
@@ -254,7 +283,6 @@ export function AuthPage() {
           </button>
         </div>
 
-        {/* Centered Auth Card */}
         <div className="w-full max-w-[400px] mx-auto my-auto py-6">
           <div className="flex flex-col items-center text-center mb-6 lg:items-start lg:text-left">
             <Link
@@ -265,45 +293,51 @@ export function AuthPage() {
               Z
             </Link>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              {mode === "signup" ? "Create your workspace" : "Sign in to ZOVA ERP"}
+              {mode === "forgot"
+                ? "Reset your password"
+                : mode === "signup"
+                ? "Create your workspace"
+                : "Sign in to ZOVA ERP"}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-              {mode === "signup"
+              {mode === "forgot"
+                ? "Enter your account email and we'll send a recovery link."
+                : mode === "signup"
                 ? "Launch a free workspace with global tax & billing."
                 : "Global multi-currency billing, inventory & accounting."}
             </p>
           </div>
 
           <div className="surface-panel p-5 sm:p-6">
-            {/* Mode Switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] mb-5">
-              <button
-                type="button"
-                id="tab-login"
-                onClick={() => switchMode("login")}
-                className={`min-h-[40px] sm:min-h-[36px] py-1.5 text-xs font-medium rounded transition-colors ${
-                  mode === "login"
-                    ? "bg-[#27272a] text-zinc-100"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                id="tab-signup"
-                onClick={() => switchMode("signup")}
-                className={`min-h-[40px] sm:min-h-[36px] py-1.5 text-xs font-medium rounded transition-colors ${
-                  mode === "signup"
-                    ? "bg-[#27272a] text-zinc-100"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                Create Company
-              </button>
-            </div>
+            {mode !== "forgot" && (
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-[#18181b] border border-[#27272a] mb-5">
+                <button
+                  type="button"
+                  id="tab-login"
+                  onClick={() => switchMode("login")}
+                  className={`min-h-[40px] sm:min-h-[36px] py-1.5 text-xs font-medium rounded transition-colors ${
+                    mode === "login"
+                      ? "bg-[#27272a] text-zinc-100"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  id="tab-signup"
+                  onClick={() => switchMode("signup")}
+                  className={`min-h-[40px] sm:min-h-[36px] py-1.5 text-xs font-medium rounded transition-colors ${
+                    mode === "signup"
+                      ? "bg-[#27272a] text-zinc-100"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  Create Company
+                </button>
+              </div>
+            )}
 
-            {/* Inline Server Error Banner */}
             {error && (
               <div
                 role="alert"
@@ -314,217 +348,282 @@ export function AuthPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-              {mode === "signup" && (
-                <>
-                  <div>
-                    <label htmlFor="auth-company-name" className="label-text">
-                      Company Name
-                    </label>
-                    <div className="relative">
-                      <Building2
-                        className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                        strokeWidth={1.6}
-                      />
-                      <input
-                        id="auth-company-name"
-                        type="text"
-                        autoComplete="organization"
-                        placeholder="e.g. Acme Global Pvt Ltd"
-                        value={companyName}
-                        onChange={(e) => {
-                          setCompanyName(e.target.value);
-                          clearFieldError("companyName");
-                        }}
-                        aria-invalid={Boolean(fieldErrors.companyName)}
-                        className={`input-field min-h-[42px] pl-9 ${
-                          fieldErrors.companyName ? "border-rose-500/60" : ""
-                        }`}
-                      />
-                    </div>
-                    {fieldErrors.companyName && (
-                      <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.companyName}</p>
-                    )}
+            {mode === "forgot" && resetSent ? (
+              <div className="space-y-4">
+                <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-3 text-xs text-emerald-400 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.6} />
+                  <div className="space-y-1">
+                    <div className="font-medium text-zinc-100">Reset email sent</div>
+                    <p className="leading-relaxed">
+                      Password reset link sent to your email. Check Inbox / Spam.
+                    </p>
                   </div>
-
-                  <div>
-                    <label htmlFor="auth-full-name" className="label-text">
-                      Your Full Name
-                    </label>
-                    <div className="relative">
-                      <User
-                        className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                        strokeWidth={1.6}
-                      />
-                      <input
-                        id="auth-full-name"
-                        type="text"
-                        autoComplete="name"
-                        placeholder="e.g. Alex Morgan"
-                        value={fullName}
-                        onChange={(e) => {
-                          setFullName(e.target.value);
-                          clearFieldError("fullName");
-                        }}
-                        aria-invalid={Boolean(fieldErrors.fullName)}
-                        className={`input-field min-h-[42px] pl-9 ${
-                          fieldErrors.fullName ? "border-rose-500/60" : ""
-                        }`}
-                      />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="btn-primary w-full min-h-[42px]"
+                >
+                  <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
+                  <span>Back to Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResetSent(false)}
+                  className="btn-secondary w-full min-h-[40px] text-xs"
+                >
+                  Send to a different email
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+                {mode === "signup" && (
+                  <>
+                    <div>
+                      <label htmlFor="auth-company-name" className="label-text">
+                        Company Name
+                      </label>
+                      <div className="relative">
+                        <Building2
+                          className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          strokeWidth={1.6}
+                        />
+                        <input
+                          id="auth-company-name"
+                          type="text"
+                          autoComplete="organization"
+                          placeholder="e.g. Acme Global Pvt Ltd"
+                          value={companyName}
+                          onChange={(e) => {
+                            setCompanyName(e.target.value);
+                            clearFieldError("companyName");
+                          }}
+                          aria-invalid={Boolean(fieldErrors.companyName)}
+                          className={`input-field min-h-[42px] pl-9 ${
+                            fieldErrors.companyName ? "border-rose-500/60" : ""
+                          }`}
+                        />
+                      </div>
+                      {fieldErrors.companyName && (
+                        <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.companyName}</p>
+                      )}
                     </div>
-                    {fieldErrors.fullName && (
-                      <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.fullName}</p>
-                    )}
-                  </div>
-                </>
-              )}
 
-              <div>
-                <label htmlFor="auth-email" className="label-text">
-                  Work Email
-                </label>
-                <div className="relative">
-                  <Mail
-                    className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    strokeWidth={1.6}
-                  />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@company.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      clearFieldError("email");
-                    }}
-                    aria-invalid={Boolean(fieldErrors.email)}
-                    className={`input-field min-h-[42px] pl-9 ${
-                      fieldErrors.email ? "border-rose-500/60" : ""
-                    }`}
-                  />
-                </div>
-                {fieldErrors.email && (
-                  <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.email}</p>
+                    <div>
+                      <label htmlFor="auth-full-name" className="label-text">
+                        Your Full Name
+                      </label>
+                      <div className="relative">
+                        <User
+                          className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          strokeWidth={1.6}
+                        />
+                        <input
+                          id="auth-full-name"
+                          type="text"
+                          autoComplete="name"
+                          placeholder="e.g. Alex Morgan"
+                          value={fullName}
+                          onChange={(e) => {
+                            setFullName(e.target.value);
+                            clearFieldError("fullName");
+                          }}
+                          aria-invalid={Boolean(fieldErrors.fullName)}
+                          className={`input-field min-h-[42px] pl-9 ${
+                            fieldErrors.fullName ? "border-rose-500/60" : ""
+                          }`}
+                        />
+                      </div>
+                      {fieldErrors.fullName && (
+                        <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.fullName}</p>
+                      )}
+                    </div>
+                  </>
                 )}
-              </div>
 
-              <div>
-                <label htmlFor="auth-password" className="label-text">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock
-                    className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    strokeWidth={1.6}
-                  />
-                  <input
-                    id="auth-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={
-                      mode === "signup" ? "new-password" : "current-password"
-                    }
-                    placeholder={
-                      mode === "signup" ? "Minimum 8 characters" : "Enter your password"
-                    }
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      clearFieldError("password");
-                    }}
-                    aria-invalid={Boolean(fieldErrors.password)}
-                    className={`input-field min-h-[42px] pl-9 pr-11 ${
-                      fieldErrors.password ? "border-rose-500/60" : ""
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-9 h-9 rounded-md text-zinc-500 hover:text-zinc-200 transition-colors"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" strokeWidth={1.6} />
-                    ) : (
-                      <Eye className="w-4 h-4" strokeWidth={1.6} />
-                    )}
-                  </button>
-                </div>
-                {fieldErrors.password && (
-                  <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.password}</p>
-                )}
-              </div>
-
-              {mode === "signup" && (
                 <div>
-                  <label htmlFor="auth-confirm-password" className="label-text">
-                    Confirm Password
+                  <label htmlFor="auth-email" className="label-text">
+                    Work Email
                   </label>
                   <div className="relative">
-                    <Lock
+                    <Mail
                       className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       strokeWidth={1.6}
                     />
                     <input
-                      id="auth-confirm-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      placeholder="Re-enter password"
-                      value={confirmPassword}
+                      id="auth-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@company.com"
+                      value={email}
                       onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        clearFieldError("confirmPassword");
+                        setEmail(e.target.value);
+                        clearFieldError("email");
                       }}
-                      aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                      className={`input-field min-h-[42px] pl-9 pr-11 ${
-                        fieldErrors.confirmPassword ? "border-rose-500/60" : ""
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      className={`input-field min-h-[42px] pl-9 ${
+                        fieldErrors.email ? "border-rose-500/60" : ""
                       }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword((v) => !v)}
-                      aria-label={
-                        showConfirmPassword ? "Hide confirm password" : "Show confirm password"
-                      }
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-9 h-9 rounded-md text-zinc-500 hover:text-zinc-200 transition-colors"
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="w-4 h-4" strokeWidth={1.6} />
-                      ) : (
-                        <Eye className="w-4 h-4" strokeWidth={1.6} />
-                      )}
-                    </button>
                   </div>
-                  {fieldErrors.confirmPassword && (
-                    <p className="text-[11px] text-rose-400 mt-1">
-                      {fieldErrors.confirmPassword}
-                    </p>
+                  {fieldErrors.email && (
+                    <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.email}</p>
                   )}
                 </div>
-              )}
 
-              <button
-                type="submit"
-                id="auth-submit-btn"
-                disabled={submitting}
-                className="btn-primary w-full mt-2 min-h-[44px]"
-              >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>
-                  {submitting
-                    ? mode === "signup"
-                      ? "Creating account..."
-                      : "Signing in..."
-                    : mode === "signup"
-                    ? "Create Free Workspace"
-                    : "Sign In"}
-                </span>
-                {!submitting && <ArrowRight className="w-4 h-4" strokeWidth={1.6} />}
-              </button>
-            </form>
+                {mode !== "forgot" && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label htmlFor="auth-password" className="text-xs font-medium text-zinc-400">
+                        Password
+                      </label>
+                      {mode === "login" && (
+                        <button
+                          type="button"
+                          id="auth-forgot-link"
+                          onClick={() => switchMode("forgot")}
+                          className="text-[11px] font-medium text-zinc-400 hover:text-zinc-100 underline-offset-2 hover:underline transition-colors"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <Lock
+                        className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        strokeWidth={1.6}
+                      />
+                      <input
+                        id="auth-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete={
+                          mode === "signup" ? "new-password" : "current-password"
+                        }
+                        placeholder={
+                          mode === "signup" ? "Minimum 8 characters" : "Enter your password"
+                        }
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          clearFieldError("password");
+                        }}
+                        aria-invalid={Boolean(fieldErrors.password)}
+                        className={`input-field min-h-[42px] pl-9 pr-12 ${
+                          fieldErrors.password ? "border-rose-500/60" : ""
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        id="auth-password-toggle"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        title={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-md text-zinc-400 hover:text-zinc-100 transition-colors"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+                        ) : (
+                          <Eye className="w-4 h-4" strokeWidth={1.6} />
+                        )}
+                      </button>
+                    </div>
+                    {fieldErrors.password && (
+                      <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.password}</p>
+                    )}
+                  </div>
+                )}
+
+                {mode === "signup" && (
+                  <div>
+                    <label htmlFor="auth-confirm-password" className="label-text">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock
+                        className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        strokeWidth={1.6}
+                      />
+                      <input
+                        id="auth-confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        placeholder="Re-enter password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          clearFieldError("confirmPassword");
+                        }}
+                        aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                        className={`input-field min-h-[42px] pl-9 pr-12 ${
+                          fieldErrors.confirmPassword ? "border-rose-500/60" : ""
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        id="auth-confirm-password-toggle"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={
+                          showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                        }
+                        title={
+                          showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                        }
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-md text-zinc-400 hover:text-zinc-100 transition-colors"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+                        ) : (
+                          <Eye className="w-4 h-4" strokeWidth={1.6} />
+                        )}
+                      </button>
+                    </div>
+                    {fieldErrors.confirmPassword && (
+                      <p className="text-[11px] text-rose-400 mt-1">
+                        {fieldErrors.confirmPassword}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  id="auth-submit-btn"
+                  disabled={submitting}
+                  className="btn-primary w-full mt-2 min-h-[44px]"
+                >
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>
+                    {submitting
+                      ? mode === "forgot"
+                        ? "Sending reset link..."
+                        : mode === "signup"
+                        ? "Creating account..."
+                        : "Signing in..."
+                      : mode === "forgot"
+                      ? "Send Reset Link"
+                      : mode === "signup"
+                      ? "Create Free Workspace"
+                      : "Sign In"}
+                  </span>
+                  {!submitting && <ArrowRight className="w-4 h-4" strokeWidth={1.6} />}
+                </button>
+
+                {mode === "forgot" && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="btn-secondary w-full min-h-[40px] text-xs"
+                  >
+                    Back to Sign In
+                  </button>
+                )}
+              </form>
+            )}
 
             <p className="text-[11px] text-zinc-500 text-center mt-5">
-              {mode === "signup"
+              {mode === "forgot"
+                ? "Recovery links expire automatically for your security."
+                : mode === "signup"
                 ? "Free trial includes up to 5 team members."
                 : "Protected by Supabase Auth & row-level tenant isolation."}
             </p>

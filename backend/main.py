@@ -36,8 +36,10 @@ from schemas import (
     AuthResponse,
     CompanyInfo,
     CompanyUpdate,
+    ForgotPasswordRequest,
     LoginRequest,
     MeResponse,
+    ResetPasswordRequest,
     SignupRequest,
     SubscriptionInfo,
     UserProfile,
@@ -484,6 +486,105 @@ def login(payload: LoginRequest):
         company=company,
         subscription=subscription,
     )
+
+
+def _resolve_safe_reset_redirect(requested: Optional[str]) -> str:
+    default_url = f"{os.getenv('FRONTEND_URL', 'https://zova-erp.vercel.app').rstrip('/')}/reset-password"
+    if not requested:
+        return default_url
+    candidate = requested.strip()
+    allowed_prefixes = [
+        origin.rstrip("/")
+        for origin in allowed_origins
+        if origin and origin != "*"
+    ]
+    allowed_prefixes.extend([
+        "https://zova-erp.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ])
+    if any(candidate.startswith(f"{prefix}/reset-password") for prefix in allowed_prefixes):
+        return candidate
+    return default_url
+
+
+@app.post("/auth/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest):
+    try:
+        auth_client = create_auth_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    redirect_url = _resolve_safe_reset_redirect(payload.redirect_to)
+    try:
+        auth_client.auth.reset_password_for_email(
+            payload.email,
+            {"redirect_to": redirect_url},
+        )
+    except Exception as exc:
+        msg = str(exc).lower()
+        if "rate limit" in msg or "too many" in msg or "429" in msg:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many reset requests. Please wait a minute and try again.",
+            ) from exc
+        logger.warning("Password reset request error for %s: %s", payload.email, exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not send password reset email right now. Please try again later.",
+        ) from exc
+
+    return {
+        "status": "ok",
+        "message": "Password reset link sent to your email. Check Inbox / Spam.",
+    }
+
+
+@app.post("/auth/reset-password")
+def reset_password(payload: ResetPasswordRequest):
+    try:
+        auth_client = create_auth_client()
+        admin_client = get_supabase_client()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    try:
+        user_response = auth_client.auth.get_user(payload.access_token)
+        auth_user = getattr(user_response, "user", None)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This reset link is invalid or has expired. Please request a new one.",
+        ) from exc
+
+    if auth_user is None or not getattr(auth_user, "id", None):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This reset link is invalid or has expired. Please request a new one.",
+        )
+
+    try:
+        admin_client.auth.admin.update_user_by_id(
+            str(auth_user.id),
+            {"password": payload.new_password},
+        )
+    except Exception as exc:
+        logger.error("Password update failed for user %s: %s", auth_user.id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Could not update password: {exc}",
+        ) from exc
+
+    return {
+        "status": "ok",
+        "message": "Your password has been updated. You can now sign in.",
+    }
 
 
 @app.get("/auth/me", response_model=MeResponse)
