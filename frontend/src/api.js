@@ -335,7 +335,7 @@ function formatValidationLoc(loc) {
     .replace(/\.(\d+)/g, " #$1");
 }
 
-function extractErrorMessage(data, fallback) {
+export function extractErrorMessage(data, fallback) {
   if (!data) return fallback;
   if (typeof data === "string") {
     const trimmed = data.trim();
