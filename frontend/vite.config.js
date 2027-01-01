@@ -11,6 +11,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep Vite's dynamic-import preload helper in the core vendor chunk so
+          // Rollup never hoists it into the lazy-only `pdf` chunk.
+          if (id.includes("vite/preload-helper")) {
+            return "react-vendor";
+          }
+
           if (!id.includes("node_modules")) return undefined;
 
           if (
