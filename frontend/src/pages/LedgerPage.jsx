@@ -118,8 +118,12 @@ export function LedgerPage() {
     loadSummary();
   }, [loadSummary]);
 
-  // Sync URL query params when navigated directly from Customers / Purchases pages
+  // Sync URL query params when navigated directly from Customers / Purchases / CommandPalette
   useEffect(() => {
+    const qTab = searchParams.get("tab");
+    if (qTab && ["partners", "coa", "journals", "bank", "reports", "assets"].includes(qTab)) {
+      setSectionTab(qTab);
+    }
     const qType = searchParams.get("type");
     const qId = searchParams.get("id");
     if (qType === "customer" || qType === "supplier") {

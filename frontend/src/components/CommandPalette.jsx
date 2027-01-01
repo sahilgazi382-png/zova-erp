@@ -1,201 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  BookOpen,
-  CornerDownLeft,
-  CreditCard,
-  FileText,
-  LayoutDashboard,
-  LayoutGrid,
-  Moon,
-  Package,
-  Plus,
-  Receipt,
-  Search,
-  Settings,
-  ShoppingBag,
-  Sun,
-  Target,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { CornerDownLeft, Moon, Search, Sun } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import {
+  ALL_MODULES,
+  COMMAND_QUICK_ACTIONS,
+  MODULE_GROUPS,
+  canPerformAccess,
+  getModuleAccessBadge,
+} from "../constants/modules";
 
-const NAV_ITEMS = [
-  {
-    id: "nav-apps",
-    group: "Navigation",
-    label: "All Apps",
-    hint: "Odoo-style app launcher grid",
-    to: "/apps",
-    icon: LayoutGrid,
-    keywords: "home launcher modules menu grid",
-  },
-  {
-    id: "nav-dashboard",
-    group: "Navigation",
-    label: "Dashboard",
-    hint: "KPIs, revenue charts & tax summary",
-    to: "/dashboard",
-    icon: LayoutDashboard,
-    keywords: "overview analytics revenue kpi profit home",
-  },
-  {
-    id: "nav-pos",
-    group: "Navigation",
-    label: "Point of Sale (POS)",
-    hint: "Counter billing, split payments & receipts",
-    to: "/pos",
-    icon: CreditCard,
-    keywords: "pos counter register cashier receipt checkout thermal cash card",
-  },
-  {
-    id: "nav-invoices",
-    group: "Navigation",
-    label: "Sales & Invoices",
-    hint: "Quotations, tax invoices & payments",
-    to: "/invoices",
-    icon: FileText,
-    keywords: "billing gst vat pdf quote quotation payment",
-  },
-  {
-    id: "nav-purchases",
-    group: "Navigation",
-    label: "Purchases & Suppliers",
-    hint: "Purchase bills & auto stock-in",
-    to: "/purchases",
-    icon: ShoppingBag,
-    keywords: "vendor po buy supplier bill input tax",
-  },
-  {
-    id: "nav-ledger",
-    group: "Navigation",
-    label: "Partner Ledger",
-    hint: "Customer & supplier statements, ageing",
-    to: "/ledger",
-    icon: BookOpen,
-    keywords: "statement account receivable payable ageing debit credit balance",
-  },
-  {
-    id: "nav-hr",
-    group: "Navigation",
-    label: "HR & Payroll",
-    hint: "Employees, attendance, leaves & payslips",
-    to: "/hr",
-    icon: Users,
-    keywords: "hr payroll salary payslip employee attendance leave department",
-  },
-  {
-    id: "nav-products",
-    group: "Navigation",
-    label: "Products & Inventory",
-    hint: "Catalog, HSN codes & stock history",
-    to: "/products",
-    icon: Package,
-    keywords: "items stock sku hsn low stock catalog",
-  },
-  {
-    id: "nav-customers",
-    group: "Navigation",
-    label: "Customers",
-    hint: "Client directory & tax IDs",
-    to: "/customers",
-    icon: Users,
-    keywords: "clients buyers gstin directory contacts",
-  },
-  {
-    id: "nav-leads",
-    group: "Navigation",
-    label: "CRM Leads",
-    hint: "Sales pipeline & conversions",
-    to: "/leads",
-    icon: Target,
-    keywords: "crm deals prospects funnel pipeline",
-  },
-  {
-    id: "nav-expenses",
-    group: "Navigation",
-    label: "Expenses",
-    hint: "Operating costs & overheads",
-    to: "/expenses",
-    icon: Wallet,
-    keywords: "rent salary bills spend overheads profit",
-  },
-  {
-    id: "nav-billing",
-    group: "Navigation",
-    label: "Subscription & Billing",
-    hint: "Plans, usage quotas, Razorpay/Stripe & invoices",
-    to: "/billing",
-    icon: Receipt,
-    keywords: "billing subscription plan upgrade razorpay stripe invoice pricing",
-  },
-  {
-    id: "nav-settings",
-    group: "Navigation",
-    label: "Settings",
-    hint: "Localization, branding, RBAC, audit & keys",
-    to: "/settings",
-    icon: Settings,
-    keywords: "company currency tax bank logo rbac team audit api backup",
-  },
-];
-
-const QUICK_ACTIONS = [
-  {
-    id: "act-invoice",
-    group: "Quick Actions",
-    label: "New Invoice",
-    hint: "Create a tax invoice",
-    to: "/invoices?new=1",
-    icon: Plus,
-    keywords: "create add bill sale invoice",
-  },
-  {
-    id: "act-product",
-    group: "Quick Actions",
-    label: "Add Product",
-    hint: "Create an inventory item",
-    to: "/products?new=1",
-    icon: Plus,
-    keywords: "create new item sku stock product",
-  },
-  {
-    id: "act-customer",
-    group: "Quick Actions",
-    label: "Add Customer",
-    hint: "Create a client record",
-    to: "/customers?new=1",
-    icon: Plus,
-    keywords: "create new client buyer customer",
-  },
-  {
-    id: "act-expense",
-    group: "Quick Actions",
-    label: "Record Expense",
-    hint: "Log a business expense",
-    to: "/expenses?new=1",
-    icon: Plus,
-    keywords: "create new cost spend expense",
-  },
-  {
-    id: "act-lead",
-    group: "Quick Actions",
-    label: "Add Lead",
-    hint: "Add a prospect to CRM",
-    to: "/leads?new=1",
-    icon: Plus,
-    keywords: "create new deal prospect crm lead",
-  },
+const GROUP_ORDER = [
+  "Quick Actions",
+  ...MODULE_GROUPS.map((group) => group.label),
 ];
 
 export function CommandPalette({
   open,
   onClose,
   isAdmin = true,
+  canManageSettings,
   canManageSales,
   canManageInventory,
+  canManagePurchases,
   canManageExpenses,
+  canManageAccounting,
+  canManageHr,
+  isViewer = false,
 }) {
   const navigate = useNavigate();
   const { isLight, toggleTheme } = useTheme();
@@ -204,9 +35,30 @@ export function CommandPalette({
   const inputRef = useRef(null);
   const itemRefs = useRef([]);
 
-  const allowSales = canManageSales ?? isAdmin;
-  const allowInventory = canManageInventory ?? isAdmin;
-  const allowExpenses = canManageExpenses ?? isAdmin;
+  const perms = useMemo(
+    () => ({
+      isAdmin,
+      canManageSettings: canManageSettings ?? isAdmin,
+      canManageSales: canManageSales ?? isAdmin,
+      canManageInventory: canManageInventory ?? isAdmin,
+      canManagePurchases: canManagePurchases ?? isAdmin,
+      canManageExpenses: canManageExpenses ?? isAdmin,
+      canManageAccounting: canManageAccounting ?? isAdmin,
+      canManageHr: canManageHr ?? isAdmin,
+      isViewer,
+    }),
+    [
+      isAdmin,
+      canManageSettings,
+      canManageSales,
+      canManageInventory,
+      canManagePurchases,
+      canManageExpenses,
+      canManageAccounting,
+      canManageHr,
+      isViewer,
+    ]
+  );
 
   const allItems = useMemo(() => {
     const themeAction = {
@@ -218,16 +70,24 @@ export function CommandPalette({
       keywords: "theme appearance color light dark mode toggle",
       action: toggleTheme,
     };
-    const allowedQuickActions = QUICK_ACTIONS.filter((item) => {
-      if (item.id === "act-invoice" || item.id === "act-customer" || item.id === "act-lead") {
-        return allowSales;
-      }
-      if (item.id === "act-product") return allowInventory;
-      if (item.id === "act-expense") return allowExpenses;
-      return isAdmin;
-    });
-    return [...allowedQuickActions, themeAction, ...NAV_ITEMS];
-  }, [isAdmin, allowSales, allowInventory, allowExpenses, isLight, toggleTheme]);
+
+    const allowedQuickActions = COMMAND_QUICK_ACTIONS.filter((item) =>
+      canPerformAccess(item.access, perms)
+    );
+
+    const moduleNavItems = ALL_MODULES.map((mod) => ({
+      id: `nav-${mod.id}`,
+      group: mod.groupLabel,
+      label: mod.label,
+      hint: mod.description,
+      to: mod.to,
+      icon: mod.icon,
+      keywords: mod.keywords,
+      badge: getModuleAccessBadge(mod.access, perms),
+    }));
+
+    return [...allowedQuickActions, themeAction, ...moduleNavItems];
+  }, [perms, isLight, toggleTheme]);
 
   const executeItem = (item) => {
     if (!item) return;
@@ -296,12 +156,10 @@ export function CommandPalette({
   if (!open) return null;
 
   let runningIndex = -1;
-  const groups = ["Quick Actions", "Navigation"]
-    .map((groupName) => ({
-      name: groupName,
-      items: filtered.filter((i) => i.group === groupName),
-    }))
-    .filter((g) => g.items.length > 0);
+  const groups = GROUP_ORDER.map((groupName) => ({
+    name: groupName,
+    items: filtered.filter((i) => i.group === groupName),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <div
@@ -380,8 +238,15 @@ export function CommandPalette({
                           <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[13px] font-medium leading-tight truncate">
-                            {item.label}
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[13px] font-medium leading-tight truncate">
+                              {item.label}
+                            </span>
+                            {item.badge && (
+                              <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#18181b] border border-[#27272a] text-zinc-500 shrink-0">
+                                {item.badge}
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-zinc-500 truncate mt-0.5">
                             {item.hint}

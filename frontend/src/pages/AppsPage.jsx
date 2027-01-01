@@ -1,136 +1,75 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowUpRight,
-  BookOpen,
-  CreditCard,
-  FileText,
-  LayoutDashboard,
-  Package,
-  Receipt,
-  Search,
-  Settings,
-  ShoppingBag,
-  Target,
-  Users,
-  Wallet,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-
-const ERP_APPS = [
-  {
-    id: "dashboard",
-    name: "Dashboard",
-    description: "Revenue, tax summary & monthly charts",
-    to: "/dashboard",
-    icon: LayoutDashboard,
-    category: "Overview",
-  },
-  {
-    id: "pos",
-    name: "Point of Sale",
-    description: "Counter billing, split payments & receipts",
-    to: "/pos",
-    icon: CreditCard,
-    category: "Revenue",
-  },
-  {
-    id: "sales",
-    name: "Sales",
-    description: "Quotations, tax invoices & payments",
-    to: "/invoices",
-    icon: FileText,
-    category: "Revenue",
-  },
-  {
-    id: "crm",
-    name: "CRM",
-    description: "Leads pipeline & customer conversion",
-    to: "/leads",
-    icon: Target,
-    category: "Revenue",
-  },
-  {
-    id: "customers",
-    name: "Customers",
-    description: "Client directory & tax details",
-    to: "/customers",
-    icon: Users,
-    category: "Revenue",
-  },
-  {
-    id: "purchase",
-    name: "Purchase",
-    description: "Purchase bills & suppliers",
-    to: "/purchases",
-    icon: ShoppingBag,
-    category: "Operations",
-  },
-  {
-    id: "inventory",
-    name: "Inventory",
-    description: "Products, stock levels & audit trail",
-    to: "/products",
-    icon: Package,
-    category: "Operations",
-  },
-  {
-    id: "ledger",
-    name: "Ledger",
-    description: "Partner statements, balances & ageing",
-    to: "/ledger",
-    icon: BookOpen,
-    category: "Finance",
-  },
-  {
-    id: "expenses",
-    name: "Expenses",
-    description: "Business expenses & categories",
-    to: "/expenses",
-    icon: Wallet,
-    category: "Finance",
-  },
-  {
-    id: "hr",
-    name: "HR & Payroll",
-    description: "Employees, attendance, leaves & payslips",
-    to: "/hr",
-    icon: Users,
-    category: "People",
-  },
-  {
-    id: "billing",
-    name: "Billing",
-    description: "Plans, usage quotas, Razorpay/Stripe & invoices",
-    to: "/billing",
-    icon: Receipt,
-    category: "System",
-  },
-  {
-    id: "settings",
-    name: "Settings",
-    description: "Localization, tax regime, team & access",
-    to: "/settings",
-    icon: Settings,
-    category: "System",
-  },
-];
+import {
+  ALL_MODULES,
+  MODULE_GROUPS,
+  getModuleAccessBadge,
+} from "../constants/modules";
 
 export function AppsPage() {
-  const { company, subscription, planId, isViewer } = useAuth();
+  const {
+    company,
+    subscription,
+    planId,
+    isAdmin,
+    canManageSettings,
+    canManageSales,
+    canManageInventory,
+    canManagePurchases,
+    canManageExpenses,
+    canManageAccounting,
+    canManageHr,
+    isViewer,
+  } = useAuth();
   const [query, setQuery] = useState("");
 
-  const filteredApps = useMemo(() => {
+  const perms = useMemo(
+    () => ({
+      isAdmin,
+      canManageSettings,
+      canManageSales,
+      canManageInventory,
+      canManagePurchases,
+      canManageExpenses,
+      canManageAccounting,
+      canManageHr,
+      isViewer,
+    }),
+    [
+      isAdmin,
+      canManageSettings,
+      canManageSales,
+      canManageInventory,
+      canManagePurchases,
+      canManageExpenses,
+      canManageAccounting,
+      canManageHr,
+      isViewer,
+    ]
+  );
+
+  const groupedApps = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return ERP_APPS;
-    return ERP_APPS.filter(
-      (app) =>
-        app.name.toLowerCase().includes(q) ||
-        app.description.toLowerCase().includes(q) ||
-        app.category.toLowerCase().includes(q)
-    );
+    return MODULE_GROUPS.map((group) => {
+      const items = group.modules.filter((mod) => {
+        if (!q) return true;
+        return (
+          mod.label.toLowerCase().includes(q) ||
+          mod.description.toLowerCase().includes(q) ||
+          mod.keywords.toLowerCase().includes(q) ||
+          group.label.toLowerCase().includes(q)
+        );
+      });
+      return { ...group, modules: items };
+    }).filter((group) => group.modules.length > 0);
   }, [query]);
+
+  const visibleCount = useMemo(
+    () => groupedApps.reduce((acc, group) => acc + group.modules.length, 0),
+    [groupedApps]
+  );
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 py-2 sm:py-4">
@@ -159,7 +98,7 @@ export function AppsPage() {
         </div>
 
         <div className="text-xs font-mono tabular-nums text-zinc-500">
-          {filteredApps.length} of {ERP_APPS.length} modules
+          {visibleCount} of {ALL_MODULES.length} modules
         </div>
       </div>
 
@@ -173,7 +112,7 @@ export function AppsPage() {
           type="search"
           id="apps-search-input"
           autoComplete="off"
-          placeholder="Search apps, modules, or actions..."
+          placeholder="Search apps, modules, or workflows..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="input-field pl-9 pr-9 rounded-md"
@@ -190,14 +129,14 @@ export function AppsPage() {
         )}
       </div>
 
-      {/* App Grid */}
-      {filteredApps.length === 0 ? (
+      {/* Grouped App Grids */}
+      {groupedApps.length === 0 ? (
         <div className="surface-panel p-10 text-center space-y-3">
           <Search className="w-6 h-6 text-zinc-600 mx-auto" strokeWidth={1.6} />
           <div>
             <p className="text-sm font-medium text-zinc-200">No matching apps</p>
             <p className="text-xs text-zinc-500 mt-1">
-              Try searching for Sales, Inventory, CRM, or Settings.
+              Try searching for Sales, Inventory, CRM, Payroll, or Billing.
             </p>
           </div>
           <button
@@ -209,38 +148,63 @@ export function AppsPage() {
           </button>
         </div>
       ) : (
-        <div
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5"
-          role="list"
-          aria-label="ERP Applications"
-        >
-          {filteredApps.map(({ id, name, description, to, icon: Icon }) => (
-            <Link
-              key={id}
-              to={to}
-              id={`app-card-${id}`}
-              role="listitem"
-              className="group relative flex flex-col justify-between min-h-[116px] sm:min-h-[128px] p-4 rounded-lg bg-[#111113] border border-[#27272a] hover:border-zinc-700 hover:bg-[#18181b] transition-colors"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="w-9 h-9 rounded-md bg-[#18181b] group-hover:bg-[#111113] border border-[#27272a] flex items-center justify-center text-zinc-200 transition-colors shrink-0">
-                  <Icon className="w-[18px] h-[18px]" strokeWidth={1.6} />
-                </div>
-                <ArrowUpRight
-                  className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors shrink-0 mt-0.5"
-                  strokeWidth={1.6}
-                />
+        <div className="space-y-6">
+          {groupedApps.map((group) => (
+            <section key={group.id} className="space-y-2.5" aria-label={group.label}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                  {group.label}
+                </h2>
+                <span className="text-[11px] font-mono tabular-nums text-zinc-600">
+                  {group.modules.length}
+                </span>
               </div>
 
-              <div className="mt-3.5 min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-100 tracking-tight truncate">
-                  {name}
-                </h2>
-                <p className="text-[11px] sm:text-xs text-zinc-400 mt-1 line-clamp-2 leading-snug">
-                  {description}
-                </p>
+              <div
+                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5"
+                role="list"
+                aria-label={`${group.label} modules`}
+              >
+                {group.modules.map(({ id, label, description, to, icon: Icon, access }) => {
+                  const accessBadge = getModuleAccessBadge(access, perms);
+                  return (
+                    <Link
+                      key={id}
+                      to={to}
+                      id={`app-card-${id}`}
+                      role="listitem"
+                      className="group relative flex flex-col justify-between min-h-[116px] sm:min-h-[128px] p-4 rounded-lg bg-[#111113] border border-[#27272a] hover:border-zinc-700 hover:bg-[#18181b] transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="w-9 h-9 rounded-md bg-[#18181b] group-hover:bg-[#111113] border border-[#27272a] flex items-center justify-center text-zinc-200 transition-colors shrink-0">
+                          <Icon className="w-[18px] h-[18px]" strokeWidth={1.6} />
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {accessBadge && (
+                            <span className="text-[9px] uppercase tracking-wider font-medium px-1.5 py-0.5 rounded bg-[#18181b] text-zinc-400 border border-[#27272a]">
+                              {accessBadge}
+                            </span>
+                          )}
+                          <ArrowUpRight
+                            className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors mt-0.5"
+                            strokeWidth={1.6}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-3.5 min-w-0">
+                        <h3 className="text-sm font-semibold text-zinc-100 tracking-tight truncate">
+                          {label}
+                        </h3>
+                        <p className="text-[11px] sm:text-xs text-zinc-400 mt-1 line-clamp-2 leading-snug">
+                          {description}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
-            </Link>
+            </section>
           ))}
         </div>
       )}

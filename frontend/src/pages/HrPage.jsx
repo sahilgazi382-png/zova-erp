@@ -25,6 +25,13 @@ export function HrPage() {
     const t = searchParams.get("tab");
     return TABS.some((x) => x.id === t) ? t : "analytics";
   });
+
+  useEffect(() => {
+    const t = searchParams.get("tab");
+    if (t && TABS.some((x) => x.id === t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
 

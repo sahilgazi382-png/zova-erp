@@ -224,6 +224,13 @@ export function InvoicesPage() {
   }, [customers.length, products.length, refreshReferenceData]);
 
   useEffect(() => {
+    const paramTab = searchParams.get("tab");
+    if (
+      paramTab &&
+      ["orders", "invoices", "quotations", "pricelists", "recurring", "analytics"].includes(paramTab)
+    ) {
+      setActiveTab(paramTab);
+    }
     const paramStatus = searchParams.get("status");
     if (searchParams.get("new") === "1" && isAdmin) {
       openCreateModal();
