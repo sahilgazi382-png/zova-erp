@@ -146,20 +146,21 @@ export function invalidateCachePrefixes(prefixes) {
 }
 
 const INVALIDATION_MAP = {
-  "/invoices": ["/invoices", "/sales", "/quotations", "/payments", "/reports", "/ledger", "/products", "/stock"],
-  "/sales": ["/sales", "/invoices", "/leads", "/products", "/stock", "/ledger", "/reports", "/dashboard"],
-  "/quotations": ["/quotations", "/invoices", "/sales", "/reports", "/ledger", "/products", "/stock"],
-  "/payments": ["/payments", "/invoices", "/reports", "/ledger"],
-  "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/products", "/stock", "/inventory", "/dashboard"],
-  "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/inventory", "/ledger", "/dashboard", "/reports"],
-  "/products": ["/products", "/stock", "/inventory", "/reports", "/procurement", "/sales"],
+  "/pos": ["/pos", "/invoices", "/dashboard", "/products", "/stock", "/inventory", "/accounting", "/ledger", "/reports"],
+  "/invoices": ["/invoices", "/sales", "/quotations", "/payments", "/reports", "/ledger", "/accounting", "/products", "/stock", "/dashboard"],
+  "/sales": ["/sales", "/invoices", "/leads", "/products", "/stock", "/ledger", "/accounting", "/reports", "/dashboard"],
+  "/quotations": ["/quotations", "/invoices", "/sales", "/reports", "/ledger", "/products", "/stock", "/dashboard"],
+  "/payments": ["/payments", "/invoices", "/reports", "/ledger", "/accounting", "/dashboard"],
+  "/purchases": ["/purchases", "/procurement", "/reports", "/ledger", "/accounting", "/products", "/stock", "/inventory", "/dashboard"],
+  "/procurement": ["/procurement", "/purchases", "/products", "/stock", "/inventory", "/ledger", "/accounting", "/dashboard", "/reports"],
+  "/products": ["/products", "/stock", "/inventory", "/reports", "/procurement", "/sales", "/mrp", "/dashboard"],
   "/inventory": ["/inventory", "/products", "/stock", "/dashboard", "/procurement", "/mrp"],
   "/mrp": ["/mrp", "/inventory", "/products", "/stock", "/dashboard"],
-  "/stock": ["/stock", "/products", "/inventory", "/reports", "/mrp"],
-  "/customers": ["/customers", "/ledger", "/reports", "/sales"],
-  "/suppliers": ["/suppliers", "/ledger", "/reports"],
-  "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports"],
-  "/expenses": ["/expenses", "/reports", "/accounting"],
+  "/stock": ["/stock", "/products", "/inventory", "/reports", "/mrp", "/dashboard"],
+  "/customers": ["/customers", "/ledger", "/reports", "/sales", "/dashboard"],
+  "/suppliers": ["/suppliers", "/ledger", "/reports", "/purchases"],
+  "/leads": ["/leads", "/sales", "/customers", "/ledger", "/reports", "/dashboard"],
+  "/expenses": ["/expenses", "/reports", "/accounting", "/ledger", "/dashboard"],
   "/accounting": ["/accounting", "/ledger", "/reports", "/dashboard"],
   "/hr": ["/hr", "/accounting", "/ledger", "/dashboard"],
   "/billing": ["/billing", "/auth/me", "/dashboard"],
@@ -324,18 +325,45 @@ export class ApiError extends Error {
   }
 }
 
+function formatValidationLoc(loc) {
+  if (!Array.isArray(loc)) return "";
+  const parts = loc.filter((seg) => seg !== "body" && seg !== "query" && seg !== "path");
+  if (!parts.length) return "";
+  return parts
+    .map((seg) => String(seg).replace(/_/g, " "))
+    .join(".")
+    .replace(/\.(\d+)/g, " #$1");
+}
+
 function extractErrorMessage(data, fallback) {
   if (!data) return fallback;
-  if (typeof data === "string") return data;
-  if (typeof data.detail === "string") return data.detail;
-  if (Array.isArray(data.detail)) {
-    return data.detail
-      .map((err) => {
-        const loc = Array.isArray(err.loc) ? err.loc.slice(1).join(".") : "";
-        return loc ? `${loc}: ${err.msg}` : err.msg;
-      })
-      .join(" • ");
+  if (typeof data === "string") {
+    const trimmed = data.trim();
+    if (!trimmed || trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html")) {
+      return fallback;
+    }
+    return trimmed.length > 260 ? `${trimmed.slice(0, 260)}...` : trimmed;
   }
+  if (typeof data.detail === "string" && data.detail.trim()) {
+    return data.detail.trim();
+  }
+  if (Array.isArray(data.detail) && data.detail.length > 0) {
+    const messages = data.detail
+      .map((err) => {
+        if (typeof err === "string") return err.trim();
+        const field = formatValidationLoc(err?.loc);
+        const rawMsg = String(err?.msg || "Invalid value").replace(/^Value error,\s*/i, "");
+        return field ? `${field}: ${rawMsg}` : rawMsg;
+      })
+      .filter(Boolean);
+    if (messages.length > 0) return messages.join(" • ");
+  }
+  if (data.detail && typeof data.detail === "object") {
+    const nested = data.detail.message || data.detail.error;
+    if (typeof nested === "string" && nested.trim()) return nested.trim();
+  }
+  if (typeof data.message === "string" && data.message.trim()) return data.message.trim();
+  if (typeof data.error === "string" && data.error.trim()) return data.error.trim();
   return fallback;
 }
 

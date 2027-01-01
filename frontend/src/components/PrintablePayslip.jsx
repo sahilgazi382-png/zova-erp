@@ -107,7 +107,7 @@ export function PrintablePayslip({ payslip, company }) {
           <span className="font-mono text-2xl font-extrabold text-slate-900">{money(payslip.net_pay)}</span>
         </section>
 
-        <footer className="mt-10 pt-4 border-t border-slate-300 flex justify-between text-[11px] text-slate-600">
+        <footer className="mt-10 pt-4 border-t border-slate-300 flex justify-between text-[11px] text-slate-600 break-inside-avoid print-avoid-break">
           <span>System-generated payslip • {company?.name || "ZOVA ERP"}</span>
           <span className="font-semibold text-slate-800">Authorized Signatory</span>
         </footer>

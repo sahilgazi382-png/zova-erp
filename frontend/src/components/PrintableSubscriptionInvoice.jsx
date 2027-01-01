@@ -75,7 +75,7 @@ export function PrintableSubscriptionInvoice({ invoice, company }) {
           </div>
         </section>
 
-        <footer className="mt-10 pt-4 border-t border-slate-300 flex justify-between text-[11px] text-slate-500">
+        <footer className="mt-10 pt-4 border-t border-slate-300 flex justify-between text-[11px] text-slate-500 break-inside-avoid print-avoid-break">
           <span>This is a computer-generated SaaS tax invoice.</span>
           <span>ZOVA ERP Billing</span>
         </footer>

@@ -346,7 +346,7 @@ export function PrintableInvoice({ invoice, company, customer }) {
         </section>
 
         {/* Signatory Footer */}
-        <footer className="flex justify-between items-end pt-8 text-xs gap-6">
+        <footer className="flex justify-between items-end pt-8 text-xs gap-6 break-inside-avoid print-avoid-break">
           <div className="space-y-1 text-[11px] text-slate-500 max-w-md">
             {company?.invoice_footer && (
               <p className="text-slate-700 whitespace-pre-line font-medium">

@@ -9,9 +9,12 @@ const CAPTURE_WIDTH_PX = 794; // ~A4 width at 96dpi
 export function sanitizeFilename(name, fallback = "document") {
   const cleaned = String(name || "")
     .trim()
+    .replace(/[\\/:*?"<>|]+/g, "-")
     .replace(/[^a-zA-Z0-9._-]+/g, "-")
     .replace(/-+/g, "-")
-    .replace(/^[-_.]+|[-_.]+$/g, "");
+    .replace(/^[-_.]+|[-_.]+$/g, "")
+    .slice(0, 120)
+    .replace(/[-_.]+$/g, "");
   return cleaned || fallback;
 }
 
@@ -56,9 +59,8 @@ export async function downloadElementAsPdf(element, filename = "document.pdf") {
     import("jspdf"),
   ]);
 
-  const finalName = filename.toLowerCase().endsWith(".pdf")
-    ? filename
-    : `${filename}.pdf`;
+  const rawStem = String(filename || "document").replace(/\.pdf$/i, "");
+  const finalName = `${sanitizeFilename(rawStem, "document")}.pdf`;
 
   const host = document.createElement("div");
   host.setAttribute("data-pdf-export-host", "true");

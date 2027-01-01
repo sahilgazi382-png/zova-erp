@@ -153,7 +153,7 @@ export function PrintableMrpOrder({ order, company }) {
         </section>
 
         {/* Signatures */}
-        <footer className="mt-12 pt-4 grid grid-cols-3 gap-6 text-[11px] text-slate-600">
+        <footer className="mt-12 pt-4 grid grid-cols-3 gap-6 text-[11px] text-slate-600 break-inside-avoid print-avoid-break">
           <div className="border-t border-slate-400 pt-1.5 text-center">Prepared By</div>
           <div className="border-t border-slate-400 pt-1.5 text-center">Shop Floor Operator</div>
           <div className="border-t border-slate-400 pt-1.5 text-center">QC & Supervisor</div>

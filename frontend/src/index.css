@@ -437,6 +437,19 @@
 }
 
 /* Printable A4 Tax Invoice (always crisp white regardless of active theme) */
+[data-pdf-export-host="true"],
+[data-pdf-export-host="true"] .print-invoice-sheet {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  color-scheme: light !important;
+}
+
+[data-pdf-export-host="true"] td,
+[data-pdf-export-host="true"] th,
+[data-pdf-export-host="true"] .font-mono {
+  font-variant-numeric: tabular-nums !important;
+}
+
 .print-invoice-root {
   display: none;
 }
@@ -460,6 +473,20 @@
 
   .no-print {
     display: none !important;
+  }
+
+  .print-invoice-sheet tr,
+  .print-invoice-sheet tfoot,
+  .print-invoice-sheet footer,
+  .print-invoice-sheet .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-invoice-sheet td,
+  .print-invoice-sheet th,
+  .print-invoice-sheet .font-mono {
+    font-variant-numeric: tabular-nums !important;
   }
 
   body.printing-invoice #root {
